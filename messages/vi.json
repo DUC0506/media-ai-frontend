@@ -1,0 +1,71 @@
+{
+  "common": {
+    "appName": "Media AI Studio",
+    "loading": "Đang tải...",
+    "retry": "Thử lại",
+    "cancel": "Hủy",
+    "confirm": "Xác nhận",
+    "close": "Đóng",
+    "comingSoon": "Sắp ra mắt",
+    "copy": "Sao chép"
+  },
+  "nav": {
+    "home": "Tổng quan",
+    "studio": "Studio AI",
+    "library": "Thư viện Media",
+    "jobs": "Tác vụ xử lý",
+    "languageSelector": "Chọn ngôn ngữ"
+  },
+  "theme": {
+    "toggle": "Chuyển giao diện sáng/tối",
+    "dark": "Chế độ tối",
+    "light": "Chế độ sáng"
+  },
+  "errors": {
+    "genericTitle": "Đã có lỗi xảy ra",
+    "genericDescription": "Đã xảy ra lỗi không mong muốn khi tải giao diện này.",
+    "notFoundTitle": "Không tìm thấy trang",
+    "notFoundDescription": "Đường dẫn bạn truy cập không tồn tại hoặc đã được di chuyển.",
+    "backHome": "Về trang chủ"
+  },
+  "notifications": {
+    "closeToast": "Đóng thông báo",
+    "reasonLabel": "Lý do thực hiện (bắt buộc để ghi nhận Audit Log) *",
+    "reasonPlaceholder": "Nhập lý do chi tiết...",
+    "reasonRequired": "Vui lòng nhập lý do xác nhận trước khi tiếp tục.",
+    "demoTitle": "Media AI Studio đã sẵn sàng",
+    "demoMessage": "Hệ thống thông báo, theme tối/sáng và i18n VI/EN đang hoạt động ổn định."
+  },
+  "home": {
+    "badge": "Nền tảng khởi tạo v0.1",
+    "title": "Xây dựng Studio Xử lý & Sáng tạo Media AI",
+    "subtitle": "Frontend Next.js 16 (App Router) kết nối chuẩn ResultMessage, phân trang Offset/Cursor, xác thực JWT trong bộ nhớ và upload trực tiếp qua S3/MinIO presigned URL.",
+    "testNotification": "Kiểm tra thông báo",
+    "architectureTitle": "Kiến trúc nền tảng đã sẵn sàng",
+    "pillars": {
+      "contract": {
+        "title": "Chuẩn Backend Contract",
+        "description": "Tự động mở gói ResultMessage<T>, ánh xạ ValidationErrorDetail, traceId và mã lỗi từ media-ai-backend."
+      },
+      "security": {
+        "title": "Bảo mật & Storage Isolation",
+        "description": "JWT giữ hoàn toàn trong bộ nhớ với hàng đợi silent refresh 401; media riêng tư đi qua presigned URL."
+      },
+      "dx": {
+        "title": "Tối ưu cho AI Workspace",
+        "description": "Giao diện Dark-first mượt mà, song ngữ VI/EN đồng bộ key và bộ kiểm thử Vitest + MSW + Playwright."
+      }
+    }
+  },
+  "health": {
+    "title": "Trạng thái kết nối Backend",
+    "endpointLabel": "Endpoint",
+    "statusChecking": "Đang kiểm tra...",
+    "statusOnline": "Trực tuyến",
+    "statusOffline": "Không kết nối được",
+    "serviceLabel": "Dịch vụ",
+    "timestampLabel": "Thời gian phản hồi",
+    "offlineHint": "Hãy đảm bảo media-ai-backend đang chạy tại {origin}.",
+    "refresh": "Kiểm tra lại"
+  }
+}

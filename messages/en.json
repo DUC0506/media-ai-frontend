@@ -1,0 +1,71 @@
+{
+  "common": {
+    "appName": "Media AI Studio",
+    "loading": "Loading...",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "comingSoon": "Coming soon",
+    "copy": "Copy"
+  },
+  "nav": {
+    "home": "Overview",
+    "studio": "AI Studio",
+    "library": "Media Library",
+    "jobs": "Processing Jobs",
+    "languageSelector": "Select language"
+  },
+  "theme": {
+    "toggle": "Toggle light/dark theme",
+    "dark": "Dark mode",
+    "light": "Light mode"
+  },
+  "errors": {
+    "genericTitle": "Something went wrong",
+    "genericDescription": "An unexpected error occurred while loading this view.",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you are looking for does not exist or has been moved.",
+    "backHome": "Back to home"
+  },
+  "notifications": {
+    "closeToast": "Close notification",
+    "reasonLabel": "Reason (required for Audit Log) *",
+    "reasonPlaceholder": "Enter detailed reason...",
+    "reasonRequired": "Please enter a reason before proceeding.",
+    "demoTitle": "Media AI Studio is ready",
+    "demoMessage": "Toast notifications, dark/light theme, and VI/EN i18n are working properly."
+  },
+  "home": {
+    "badge": "Foundation Init v0.1",
+    "title": "Build the Media AI Creation & Processing Studio",
+    "subtitle": "Next.js 16 (App Router) frontend aligned with ResultMessage contracts, Offset/Cursor pagination, in-memory JWT auth, and direct S3/MinIO presigned uploads.",
+    "testNotification": "Test Notification",
+    "architectureTitle": "Core Foundation Ready",
+    "pillars": {
+      "contract": {
+        "title": "Strict Backend Contract",
+        "description": "Unwraps ResultMessage<T> envelopes, maps ValidationErrorDetail, traceId, and backend error codes automatically."
+      },
+      "security": {
+        "title": "Security & Storage Isolation",
+        "description": "In-memory JWT with 401 silent refresh queue; private media stays isolated behind presigned URLs."
+      },
+      "dx": {
+        "title": "Built for AI Workspaces",
+        "description": "Dark-first semantic design tokens, key-parity VI/EN localization, and Vitest + MSW + Playwright tooling."
+      }
+    }
+  },
+  "health": {
+    "title": "Backend Connectivity Status",
+    "endpointLabel": "Endpoint",
+    "statusChecking": "Checking...",
+    "statusOnline": "Online",
+    "statusOffline": "Unreachable",
+    "serviceLabel": "Service",
+    "timestampLabel": "Response Time",
+    "offlineHint": "Make sure media-ai-backend is running at {origin}.",
+    "refresh": "Check again"
+  }
+}
