@@ -1,43 +1,86 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: var(--font-sans), "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+@theme inline {
+  --font-sans: var(--font-reddit-sans), "Reddit Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-overpass-mono), "Overpass Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-background: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-surface-elevated: var(--bg-elevated);
   --color-foreground: var(--text-primary);
+  --color-body: var(--text-body);
   --color-muted: var(--text-muted);
   --color-border: var(--border-subtle);
   --color-primary: var(--brand-primary);
   --color-primary-hover: var(--brand-primary-hover);
   --color-accent: var(--brand-accent);
+  --color-accent-soft: var(--brand-accent-soft);
+  --color-accent-ink: var(--brand-accent-ink);
+  --color-mint: var(--surface-mint);
+  --color-mint-deep: var(--surface-mint-deep);
+  --color-apricot: var(--surface-apricot);
+  --color-sage: var(--surface-sage);
+
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --radius-panel: 28px;
 }
 
 :root {
-  --bg-canvas: #f8fafc;
+  --bg-canvas: #fbfaf7;
   --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --text-primary: #0f172a;
-  --text-muted: #475569;
-  --border-subtle: #e2e8f0;
-  --brand-primary: #4f46e5;
-  --brand-primary-hover: #4338ca;
-  --brand-accent: #0891b2;
+  --bg-elevated: #f2f4f0;
+  --text-primary: #13302b;
+  --text-secondary: #1f4a42;
+  --text-body: #4c5b57;
+  --text-muted: #7a8884;
+  --border-subtle: #e3e6e0;
+
+  --brand-primary: #13302b;
+  --brand-primary-hover: #1f4a42;
+  --brand-primary-foreground: #fbfaf7;
+
+  --brand-accent: #f2612e;
+  --brand-accent-soft: #ffe2d3;
+  --brand-accent-ink: #b8401a;
+
+  --surface-mint: #cdeee0;
+  --surface-mint-deep: #8fd3b8;
+  --surface-apricot: #ffe4d2;
+  --surface-sage: #e6f2ec;
+
+  --header-surface: rgba(255, 255, 255, 0.86);
+  --pattern-dot: rgba(19, 48, 43, 0.1);
+  --shadow-ink: rgba(19, 48, 43, 0.08);
 }
 
 .dark {
-  --bg-canvas: #09090b;
-  --bg-surface: #111114;
-  --bg-elevated: #18181b;
-  --text-primary: #f4f4f5;
-  --text-muted: #a1a1aa;
-  --border-subtle: #27272a;
-  --brand-primary: #6366f1;
-  --brand-primary-hover: #818cf8;
-  --brand-accent: #22d3ee;
+  --bg-canvas: #0d1e1b;
+  --bg-surface: #132a25;
+  --bg-elevated: #1a3832;
+  --text-primary: #f4f6f2;
+  --text-secondary: #cdeee0;
+  --text-body: #b8c9c4;
+  --text-muted: #849a94;
+  --border-subtle: #254740;
+
+  --brand-primary: #cdeee0;
+  --brand-primary-hover: #8fd3b8;
+  --brand-primary-foreground: #13302b;
+
+  --brand-accent: #f2612e;
+  --brand-accent-soft: rgba(242, 97, 46, 0.18);
+  --brand-accent-ink: #ffb396;
+
+  --surface-mint: #16372f;
+  --surface-mint-deep: #26594c;
+  --surface-apricot: #35231b;
+  --surface-sage: #18322c;
+
+  --header-surface: rgba(19, 42, 37, 0.86);
+  --pattern-dot: rgba(205, 238, 224, 0.12);
+  --shadow-ink: rgba(0, 0, 0, 0.35);
 }
 
 body {
@@ -48,4 +91,33 @@ body {
   padding: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.surface-morning-panel {
+  background: linear-gradient(
+    180deg,
+    var(--surface-mint) 0%,
+    var(--surface-sage) 48%,
+    var(--surface-apricot) 86%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.surface-dot-grid {
+  background-image: radial-gradient(circle, var(--pattern-dot) 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 35%, transparent 100%);
+}
+
+.shadow-ink-card {
+  box-shadow:
+    0 20px 44px -24px var(--shadow-ink),
+    0 4px 12px -4px var(--shadow-ink);
+}
+
+.shadow-ink-button {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 16px -6px var(--shadow-ink);
 }

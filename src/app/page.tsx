@@ -6,6 +6,7 @@ import { AppHeader } from '@/components/layout/app-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { MorningPanel } from '@/components/ui/morning-panel';
 import { BackendStatusCard } from '@/features/health/components/backend-status-card';
 import { notify } from '@/stores/notification.store';
 
@@ -38,17 +39,17 @@ export default function HomePage() {
     <div className="flex min-h-screen flex-col">
       <AppHeader />
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-4 py-12 sm:px-6 lg:px-8">
-        <section className="space-y-5">
-          <Badge variant="primary" className="w-fit">
+      <main className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-12 px-4 py-10 sm:px-7 lg:px-10">
+        <MorningPanel className="space-y-6 border border-[var(--border-subtle)]/70">
+          <Badge variant="pill" showDiamond className="w-fit">
             {tHome('badge')}
           </Badge>
 
-          <div className="max-w-3xl space-y-3">
-            <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-5xl">
+          <div className="max-w-3xl space-y-4">
+            <h1 className="text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[52px]">
               {tHome('title')}
             </h1>
-            <p className="text-base leading-relaxed text-[var(--text-muted)] sm:text-lg">
+            <p className="text-[17px] leading-[1.6] text-[var(--text-body)]">
               {tHome('subtitle')}
             </p>
           </div>
@@ -65,7 +66,7 @@ export default function HomePage() {
               {tHome('testNotification')}
             </Button>
           </div>
-        </section>
+        </MorningPanel>
 
         <BackendStatusCard />
 
@@ -80,13 +81,13 @@ export default function HomePage() {
               return (
                 <Card key={pillar.key}>
                   <CardHeader className="pb-3">
-                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-[var(--brand-primary)]">
+                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--surface-mint)] text-[var(--text-primary)]">
                       <Icon className="h-5 w-5" />
                     </div>
                     <CardTitle className="text-base">{pillar.title}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm leading-relaxed text-[var(--text-muted)]">
+                    <p className="text-sm leading-relaxed text-[var(--text-body)]">
                       {pillar.description}
                     </p>
                   </CardContent>

@@ -39,7 +39,7 @@ export function LanguageSwitcher({ className, showIcon = false }: LanguageSwitch
             aria-pressed={isActive}
             aria-label={`Switch to ${lang === 'vi' ? 'Vietnamese' : 'English'}`}
             className={cn(
-              'rounded-full px-2.5 py-1 text-xs font-bold transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer',
+              'rounded-full px-2.5 py-1 text-xs font-bold transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)] cursor-pointer',
               isActive
                 ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] shadow-xs'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

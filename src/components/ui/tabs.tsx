@@ -38,7 +38,7 @@ export function TabsList({ className, ...props }: React.HTMLAttributes<HTMLDivEl
   return (
     <div
       className={cn(
-        'inline-flex h-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[var(--text-muted)]',
+        'inline-flex h-10 items-center justify-center rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[var(--text-muted)]',
         className
       )}
       {...props}
@@ -60,7 +60,7 @@ export function TabsTrigger({
       type="button"
       onClick={() => context?.onValueChange(value)}
       className={cn(
-        'inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-all cursor-pointer',
+        'inline-flex items-center justify-center whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm font-medium transition-all cursor-pointer',
         isActive
           ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]',

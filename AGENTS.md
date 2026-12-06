@@ -3,7 +3,7 @@
 Operating guide for AI coding agents working on this Next.js 16 frontend repository.
 
 ## 1. Tech Stack & Scope
-- **Framework**: Next.js 16 (App Router), React 19, TypeScript (`strict: true`), Tailwind CSS v4 (dark-first with light toggle).
+- **Framework**: Next.js 16 (App Router), React 19, TypeScript (`strict: true`), Tailwind CSS v4 (light-first per `DESIGN.md` with Forest-Dark toggle).
 - **State & Data**: TanStack Query v5 (server state), Zustand v5 (client UI/auth state), Axios (`src/lib/api/client.ts`).
 - **Validation & Forms**: Zod + React Hook Form (`@hookform/resolvers/zod`).
 - **i18n**: `next-intl` with `messages/vi.json` (default) and `messages/en.json` — keep keys in strict parity.
@@ -26,6 +26,7 @@ Choose the lightest workflow that fits the request:
 - **Storage Isolation**: Private user uploads and AI outputs live in `media-ai-private` and must be uploaded/read only via backend-issued presigned URLs (`uploadFileToPresignedUrl`). Never proxy `media-ai-private` via Next.js rewrites.
 - **Idempotency**: Attach `withIdempotencyKey()` on AI generation jobs, billing, or credit-consuming mutations.
 - **SSR & Hydration Safety**: Never branch initial JSX on `window`, `localStorage`, or `sessionStorage` without `useEffect` or `useSyncExternalStore`.
+- **UI Design Source of Truth**: Read `DESIGN.md` before creating or restyling any UI. Use semantic CSS variables (`src/app/globals.css`) and shared primitives (`src/components/ui/*`); never introduce legacy `indigo-*` or `cyan-*` utility classes.
 - **No Secrets in Client Bundles**: Never expose backend secrets or private storage credentials in `NEXT_PUBLIC_*` or client modules.
 
 ## 4. Approval Gates

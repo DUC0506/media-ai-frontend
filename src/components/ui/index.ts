@@ -19,3 +19,5 @@ export {
 export { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs';
 export { Slider, type SliderProps } from './slider';
 export { NotificationProvider } from './notification-provider';
+export { MorningPanel, type MorningPanelProps } from './morning-panel';
+export { StepBars, type StepBarsProps } from './step-bars';

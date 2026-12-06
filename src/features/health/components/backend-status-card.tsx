@@ -22,7 +22,7 @@ export function BackendStatusCard() {
     <Card className="border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-[var(--brand-primary)]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[var(--surface-mint)] text-[var(--text-primary)]">
             <Server className="h-4 w-4" />
           </span>
           <div>

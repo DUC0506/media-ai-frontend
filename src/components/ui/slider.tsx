@@ -31,7 +31,7 @@ export function Slider({
       value={value}
       defaultValue={value === undefined ? defaultValue : undefined}
       onChange={(e) => onValueChange?.(Number(e.target.value))}
-      className={cn('w-full accent-indigo-500 cursor-pointer', className)}
+      className={cn('w-full accent-[var(--brand-accent)] cursor-pointer', className)}
       {...props}
     />
   );

@@ -1,24 +1,24 @@
 import type { Metadata } from 'next';
 import type { AbstractIntlMessages } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Overpass_Mono, Reddit_Sans } from 'next/font/google';
 import { siteConfig } from '@/config/site.config';
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/config';
 import { AppProviders } from '@/providers/app-providers';
 import { I18nProvider } from '@/providers/i18n-provider';
 import './globals.css';
 
-const inter = Inter({
+const redditSans = Reddit_Sans({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-sans',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-reddit-sans',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const overpassMono = Overpass_Mono({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600'],
-  variable: '--font-mono',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-overpass-mono',
   display: 'swap',
 });
 
@@ -49,9 +49,9 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`dark ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${redditSans.variable} ${overpassMono.variable}`}
     >
-      <body className={`${inter.className} min-h-screen flex flex-col antialiased font-sans`}>
+      <body className={`${redditSans.className} min-h-screen flex flex-col antialiased font-sans`}>
         <I18nProvider initialLocale={locale} initialMessages={messages}>
           <AppProviders>{children}</AppProviders>
         </I18nProvider>

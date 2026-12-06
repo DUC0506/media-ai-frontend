@@ -20,7 +20,7 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set) => ({
-  theme: 'dark',
+  theme: 'light',
   isSidebarCollapsed: false,
   isMobileNavOpen: false,
 

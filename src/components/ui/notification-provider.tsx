@@ -70,7 +70,7 @@ function ConfirmDialogModal({
                 ? 'bg-rose-500/15 text-rose-500'
                 : confirmDialog.variant === 'warning'
                   ? 'bg-amber-500/15 text-amber-500'
-                  : 'bg-indigo-500/15 text-indigo-400'
+                  : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-ink)]'
             )}
           >
             {confirmDialog.variant === 'danger' || confirmDialog.variant === 'warning' ? (
@@ -99,7 +99,7 @@ function ConfirmDialogModal({
               }}
               rows={2}
               placeholder={confirmDialog.reasonPlaceholder || t('reasonPlaceholder')}
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-accent)]"
             />
             {reasonError && (
               <p className="text-[11px] font-medium text-rose-500">{t('reasonRequired')}</p>
@@ -166,7 +166,7 @@ export function NotificationProvider() {
                     ? 'border-rose-500/35'
                     : isWarning
                       ? 'border-amber-500/35'
-                      : 'border-indigo-500/35'
+                      : 'border-[var(--brand-accent)]/35'
               )}
             >
               <div className="mt-0.5 shrink-0">
@@ -174,7 +174,7 @@ export function NotificationProvider() {
                 {isError && <AlertCircle className="h-5 w-5 text-rose-500" />}
                 {isWarning && <AlertTriangle className="h-5 w-5 text-amber-500" />}
                 {!isSuccess && !isError && !isWarning && (
-                  <Info className="h-5 w-5 text-indigo-400" />
+                  <Info className="h-5 w-5 text-[var(--brand-accent)]" />
                 )}
               </div>
 

@@ -14,7 +14,8 @@
 - Normalize nullable backend strings (`value ?? ''`) before passing to controlled `<input>`/`<textarea>`/`<select>` components.
 
 ## Theme, SSR, i18n & Quality
-- Use semantic CSS variables (`--bg-canvas`, `--bg-surface`, `--bg-elevated`, `--text-primary`, `--text-muted`, `--border-subtle`, `--brand-primary`) so Dark and Light themes stay consistent.
+- Follow `DESIGN.md` as the UI source of truth (Light-first `#fbfaf7` with Forest-Dark `.dark` companion, `Reddit Sans` + `Overpass Mono`, and two density profiles for Public vs. Studio).
+- Use semantic CSS variables (`--bg-canvas`, `--bg-surface`, `--bg-elevated`, `--text-primary`, `--text-secondary`, `--text-body`, `--text-muted`, `--border-subtle`, `--brand-primary`, `--brand-accent`, `--surface-mint`, `--surface-apricot`, `--surface-sage`) so Light and Forest-Dark themes stay consistent. Never use `indigo-*` or `cyan-*`.
 - Guard `window` / `localStorage` / `sessionStorage` reads in rendered components with `useEffect` or `useSyncExternalStore`.
 - Keep `messages/vi.json` and `messages/en.json` keys strictly in sync (`npm test` verifies i18n key parity).
 - Avoid `any`; verify edits with `npm run typecheck`, `npm run lint`, and `npm test`.
