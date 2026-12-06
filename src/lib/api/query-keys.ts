@@ -159,4 +159,25 @@ export const queryKeys = {
     all: ['zaloOa'] as const,
     identities: (orgId: string) => [...queryKeys.zaloOa.all, orgId, 'identities'] as const,
   },
+  tasks: {
+    all: ['tasks'] as const,
+    list: (brandId: string, filtersKey: string) =>
+      [...queryKeys.tasks.all, brandId, 'list', filtersKey] as const,
+    progress: (brandId: string, campaignId: string) =>
+      [...queryKeys.tasks.all, brandId, 'progress', campaignId] as const,
+  },
+  publishing: {
+    all: ['publishing'] as const,
+    calendar: (brandId: string, fromIso: string, toIso: string) =>
+      [...queryKeys.publishing.all, brandId, 'calendar', fromIso, toIso] as const,
+  },
+  ops: {
+    all: ['ops'] as const,
+    reports: (brandId: string, page: number) =>
+      [...queryKeys.ops.all, brandId, 'reports', page] as const,
+    weeklyDigest: (brandId: string) =>
+      [...queryKeys.ops.all, brandId, 'weeklyDigest'] as const,
+    weeklyStreak: (brandId: string) =>
+      [...queryKeys.ops.all, brandId, 'weeklyStreak'] as const,
+  },
 } as const;

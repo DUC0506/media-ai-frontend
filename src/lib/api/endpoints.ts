@@ -461,4 +461,77 @@ export const API_ENDPOINTS = {
     DISPATCH_CARD: (orgId: string, workspaceId: string, brandId: string) =>
       `/organizations/${orgId}/integrations/zalo-oa/workspaces/${workspaceId}/brands/${brandId}/notifications/dispatch`,
   },
+  TASKS: {
+    DECOMPOSE_BRIEF: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/pm/decompose-brief`,
+    PROGRESS_REPORT: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/progress-report`,
+    LIST: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks`,
+    BY_ID: (orgId: string, workspaceId: string, brandId: string, taskId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks/${taskId}`,
+    STATUS: (orgId: string, workspaceId: string, brandId: string, taskId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks/${taskId}/status`,
+    ASSIGNEE: (orgId: string, workspaceId: string, brandId: string, taskId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks/${taskId}/assignee`,
+    RETRY: (orgId: string, workspaceId: string, brandId: string, taskId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks/${taskId}/retry`,
+    DEPENDENCIES: (orgId: string, workspaceId: string, brandId: string, taskId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks/${taskId}/dependencies`,
+    DEPENDENCY_BY_ID: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      taskId: string,
+      dependsOnTaskId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks/${taskId}/dependencies/${dependsOnTaskId}`,
+    COMMENTS: (orgId: string, workspaceId: string, brandId: string, taskId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks/${taskId}/comments`,
+    ATTACHMENTS: (orgId: string, workspaceId: string, brandId: string, taskId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/tasks/${taskId}/attachments`,
+  },
+  PUBLISHING: {
+    CALENDAR: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/calendar`,
+    SCHEDULES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/publish-schedules`,
+    RECONCILE: (orgId: string, workspaceId: string, brandId: string, scheduleId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/publish-schedules/${scheduleId}/reconcile`,
+    CANCEL: (orgId: string, workspaceId: string, brandId: string, scheduleId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/publish-schedules/${scheduleId}/cancel`,
+  },
+  WORKFLOWS: {
+    DEFINITIONS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflows`,
+    DEFINITION_BY_ID: (orgId: string, workspaceId: string, brandId: string, defId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflows/${defId}`,
+    START_RUN: (orgId: string, workspaceId: string, brandId: string, defId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflows/${defId}/runs`,
+    RUN_ACTION: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      runId: string,
+      action: 'pause' | 'resume' | 'cancel'
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflow-runs/${runId}/${action}`,
+  },
+  CHATOPS: {
+    CHANNELS: (orgId: string) => `/organizations/${orgId}/chatops/channels`,
+    LINK_TOKEN: (orgId: string) => `/organizations/${orgId}/chatops/link-token`,
+    UNLINK: (orgId: string, linkId: string) => `/organizations/${orgId}/chatops/links/${linkId}/unlink`,
+    RECONCILE_DELIVERY: (orgId: string, deliveryId: string) =>
+      `/organizations/${orgId}/notifications/deliveries/${deliveryId}/reconcile`,
+  },
+  OPS: {
+    REPORTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/ops/reports`,
+    WEEKLY_DIGEST_CURRENT: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/ops/weekly-digests/current`,
+    WEEKLY_DIGEST_APPROVE: (orgId: string, workspaceId: string, brandId: string, digestId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/ops/weekly-digests/${digestId}/approve`,
+    WEEKLY_STREAK: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/ops/weekly-digests/streak`,
+  },
 } as const;

@@ -667,7 +667,10 @@
       "jobs": "Async Jobs",
       "approvals": "Approvals",
       "governance": "Governance",
+      "tasks": "AI PM Tasks",
       "calendar": "Calendar",
+      "workflows": "Workflows & ChatOps",
+      "opsReports": "Ops Reports",
       "intelligence": "Intelligence",
       "profile": "Profile",
       "integrations": "Integrations & Zalo",
@@ -1419,6 +1422,135 @@
       "targetUserPlaceholder": "Target User ID *",
       "cardTitlePlaceholder": "Card title (optional)",
       "dispatchBtn": "Dispatch Card"
+    }
+  },
+  "tasks": {
+    "title": "Media Tasks & AI Project Manager",
+    "subtitle": "Decompose campaign briefs into DAG tasks, track progress, and coordinate human/AI assignees.",
+    "createBtn": "Create Task",
+    "createTitle": "Create Media Task",
+    "titlePlaceholder": "Task title...",
+    "typeLabel": "Task type",
+    "assigneeLabel": "Assignee",
+    "saveBtn": "Save Task",
+    "listTitle": "Media Tasks",
+    "statusFilterLabel": "Filter status",
+    "allStatuses": "All statuses",
+    "loading": "Loading media tasks...",
+    "empty": "No media tasks yet. Use AI Decompose Brief to generate a task DAG.",
+    "inspectBtn": "Inspect",
+    "pm": {
+      "title": "AI Decompose Brief",
+      "description": "Automatically break down a campaign brief into structured DAG tasks.",
+      "campaignLabel": "Campaign *",
+      "noCampaigns": "No campaigns available",
+      "briefPlaceholder": "Describe the campaign brief to decompose into tasks...",
+      "decomposeBtn": "AI Decompose Brief",
+      "decomposedMsg": "Created {count} DAG tasks from brief.",
+      "progressTitle": "Campaign Progress"
+    },
+    "detail": {
+      "statusLabel": "Status",
+      "updateStatusBtn": "Update Status",
+      "retryBtn": "Retry",
+      "assigneeTypeLabel": "Assignee type",
+      "assigneeIdPlaceholder": "User / Agent ID...",
+      "reassignBtn": "Reassign",
+      "dependencyPlaceholder": "Depends on Task ID...",
+      "addDepBtn": "Add Dependency",
+      "assetLabel": "Asset",
+      "assetIdPlaceholder": "Asset ID...",
+      "attachBtn": "Attach",
+      "commentPlaceholder": "Add a task comment...",
+      "commentBtn": "Send"
+    }
+  },
+  "calendar": {
+    "title": "Publishing Calendar",
+    "subtitle": "Schedule READY_TO_PUBLISH creatives safely across channels with reconcile & cancel controls.",
+    "range7d": "Next 7 days",
+    "range30d": "Next 30 days",
+    "railTitle": "Scheduled Entries",
+    "channelFilterLabel": "Filter by channel",
+    "allChannels": "All channels",
+    "loading": "Loading publishing calendar...",
+    "empty": "No publish schedules in this window.",
+    "reconcileBtn": "Confirm Published",
+    "cancelBtn": "Cancel",
+    "form": {
+      "title": "Schedule Publish",
+      "description": "Protected with Idempotency-Key to prevent duplicate posts.",
+      "itemLabel": "Creative Item (READY_TO_PUBLISH) *",
+      "itemPlaceholder": "Enter Creative Item ID...",
+      "revisionLabel": "Revision #",
+      "channelLabel": "Channel",
+      "connectionLabel": "Integration Connection *",
+      "connectionPlaceholder": "Enter Integration Connection ID...",
+      "scheduledAtLabel": "Scheduled Time",
+      "submitBtn": "Schedule Publish"
+    }
+  },
+  "workflows": {
+    "title": "Workflow Engine & ChatOps",
+    "subtitle": "Automate multi-step pipelines with versioned definitions, run controls, and ChatOps linking.",
+    "tabs": {
+      "workflows": "Workflows & Runs",
+      "chatops": "ChatOps"
+    },
+    "create": {
+      "title": "Create Workflow Definition",
+      "description": "Define versioned automation pipelines protected by optimistic locking.",
+      "namePlaceholder": "Workflow name (e.g. Weekly Content Pipeline)",
+      "triggerLabel": "Trigger type",
+      "cronPlaceholder": "Cron expression (optional)",
+      "jsonLabel": "Definition JSON",
+      "submitBtn": "Create Workflow"
+    },
+    "definitionsTitle": "Workflow Definitions",
+    "definitionsEmpty": "No workflow definitions created in this session yet.",
+    "startRunBtn": "Start Run",
+    "runsTitle": "Workflow Runs",
+    "runsEmpty": "No workflow runs launched yet.",
+    "pendingReconcileBadge": "Pending Reconciliation",
+    "pauseBtn": "Pause",
+    "resumeBtn": "Resume",
+    "cancelBtn": "Cancel Run",
+    "chatops": {
+      "channelTitle": "Configure ChatOps Channel",
+      "channelDesc": "Register Zalo OA, Telegram, Slack, or Teams channels for operational alerts.",
+      "platformLabel": "Platform",
+      "externalChannelPlaceholder": "External Channel ID...",
+      "saveChannelBtn": "Save Channel",
+      "tokenTitle": "Issue Chat Link Token",
+      "tokenDesc": "Generate a short-lived one-time token to bind chat accounts safely.",
+      "issueTokenBtn": "Issue Link Token",
+      "unlinkTitle": "Unlink Chat Identity",
+      "linkIdPlaceholder": "Link ID...",
+      "unlinkBtn": "Unlink",
+      "reconcileTitle": "Reconcile Ambiguous Delivery",
+      "deliveryIdPlaceholder": "Delivery ID...",
+      "reconcileBtn": "Confirm Sent"
+    }
+  },
+  "ops": {
+    "title": "Ops Reporting & Weekly Plan Digest",
+    "subtitle": "Generate operational progress reports, approve weekly digests, and track approval streaks.",
+    "loading": "Loading ops reports...",
+    "empty": "No operational progress reports generated yet.",
+    "digest": {
+      "badge": "Weekly Plan Digest",
+      "loadingTitle": "Loading current Weekly Plan Digest...",
+      "weekTitle": "Weekly Plan for week starting {week}",
+      "streak": "Streak: {current} wks (Best: {longest})",
+      "approveBtn": "Approve Weekly Digest"
+    },
+    "generate": {
+      "title": "Generate Ops Progress Report",
+      "description": "Summarize standup, weekly ops, or campaign progress over the trailing 7-day window.",
+      "typeLabel": "Report type",
+      "campaignLabel": "Campaign (optional)",
+      "allCampaigns": "All campaigns",
+      "submitBtn": "Generate Report"
     }
   }
 }

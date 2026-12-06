@@ -667,7 +667,10 @@
       "jobs": "Tác vụ & Hàng đợi",
       "approvals": "Phê duyệt",
       "governance": "Quản trị Luật",
+      "tasks": "Tác vụ AI PM",
       "calendar": "Lịch đăng",
+      "workflows": "Workflows & ChatOps",
+      "opsReports": "Báo cáo Ops",
       "intelligence": "Intelligence",
       "profile": "Hồ sơ cá nhân",
       "integrations": "Tích hợp & Zalo OA",
@@ -1419,6 +1422,135 @@
       "targetUserPlaceholder": "Target User ID *",
       "cardTitlePlaceholder": "Tiêu đề thẻ (tùy chọn)",
       "dispatchBtn": "Gửi thẻ Zalo"
+    }
+  },
+  "tasks": {
+    "title": "Quản lý Tác vụ & AI Project Manager",
+    "subtitle": "Phân rã brief thành DAG tasks tự động, theo dõi tiến độ chiến dịch và điều phối nhân sự/AI.",
+    "createBtn": "Tạo task thủ công",
+    "createTitle": "Tạo Media Task mới",
+    "titlePlaceholder": "Tên tác vụ...",
+    "typeLabel": "Loại task",
+    "assigneeLabel": "Giao cho",
+    "saveBtn": "Lưu task",
+    "listTitle": "Danh sách Media Tasks",
+    "statusFilterLabel": "Lọc trạng thái",
+    "allStatuses": "Tất cả trạng thái",
+    "loading": "Đang tải danh sách task...",
+    "empty": "Chưa có tác vụ nào. Hãy dùng AI Decompose Brief để khởi tạo.",
+    "inspectBtn": "Chi tiết",
+    "pm": {
+      "title": "AI Decompose Brief",
+      "description": "Phân tích brief chiến dịch và sinh cây công việc DAG tự động.",
+      "campaignLabel": "Chiến dịch *",
+      "noCampaigns": "Chưa có chiến dịch",
+      "briefPlaceholder": "Nhập mô tả brief chiến dịch cần phân rã thành các task...",
+      "decomposeBtn": "Phân rã Brief",
+      "decomposedMsg": "Đã tạo {count} DAG tasks từ brief.",
+      "progressTitle": "Tiến độ chiến dịch"
+    },
+    "detail": {
+      "statusLabel": "Trạng thái",
+      "updateStatusBtn": "Cập nhật trạng thái",
+      "retryBtn": "Thử lại",
+      "assigneeTypeLabel": "Loại người nhận",
+      "assigneeIdPlaceholder": "User / Agent ID...",
+      "reassignBtn": "Giao lại",
+      "dependencyPlaceholder": "Depends on Task ID...",
+      "addDepBtn": "Thêm phụ thuộc",
+      "assetLabel": "Chọn Asset",
+      "assetIdPlaceholder": "Asset ID...",
+      "attachBtn": "Đính kèm",
+      "commentPlaceholder": "Viết bình luận cho task...",
+      "commentBtn": "Gửi"
+    }
+  },
+  "calendar": {
+    "title": "Lịch đăng bài Đa kênh",
+    "subtitle": "Lên lịch phát hành an toàn cho creative đã chốt READY_TO_PUBLISH, đối soát và hủy lịch.",
+    "range7d": "7 ngày tới",
+    "range30d": "30 ngày tới",
+    "railTitle": "Lịch phát hành",
+    "channelFilterLabel": "Lọc theo kênh",
+    "allChannels": "Tất cả kênh",
+    "loading": "Đang tải lịch đăng...",
+    "empty": "Chưa có lịch đăng nào trong khoảng thời gian này.",
+    "reconcileBtn": "Xác nhận đã đăng",
+    "cancelBtn": "Hủy lịch",
+    "form": {
+      "title": "Tạo lịch phát hành mới",
+      "description": "Gửi kèm Idempotency-Key để chống đăng trùng lặp.",
+      "itemLabel": "Creative Item (READY_TO_PUBLISH) *",
+      "itemPlaceholder": "Nhập Creative Item ID...",
+      "revisionLabel": "Revision #",
+      "channelLabel": "Kênh đăng",
+      "connectionLabel": "Kết nối kênh *",
+      "connectionPlaceholder": "Nhập Integration Connection ID...",
+      "scheduledAtLabel": "Thời gian dự kiến",
+      "submitBtn": "Lên lịch đăng"
+    }
+  },
+  "workflows": {
+    "title": "Workflow Engine & ChatOps",
+    "subtitle": "Tự động hóa chuỗi công việc theo phiên bản, tạm dừng/tiếp tục/hủy và liên kết ChatOps.",
+    "tabs": {
+      "workflows": "Workflows & Runs",
+      "chatops": "ChatOps"
+    },
+    "create": {
+      "title": "Tạo Workflow Definition",
+      "description": "Định nghĩa quy trình thực thi tự động gắn hash và optimistic lock.",
+      "namePlaceholder": "Tên workflow (vd: Weekly Content Pipeline)",
+      "triggerLabel": "Loại kích hoạt",
+      "cronPlaceholder": "Cron (tùy chọn)",
+      "jsonLabel": "Definition JSON",
+      "submitBtn": "Tạo Workflow"
+    },
+    "definitionsTitle": "Workflow Definitions",
+    "definitionsEmpty": "Chưa có workflow nào được tạo trong phiên này.",
+    "startRunBtn": "Chạy Run",
+    "runsTitle": "Workflow Runs",
+    "runsEmpty": "Chưa có workflow run nào được khởi chạy.",
+    "pendingReconcileBadge": "Chờ đối soát",
+    "pauseBtn": "Tạm dừng",
+    "resumeBtn": "Tiếp tục",
+    "cancelBtn": "Hủy Run",
+    "chatops": {
+      "channelTitle": "Cấu hình Kênh ChatOps",
+      "channelDesc": "Đăng ký kênh Zalo OA, Telegram, Slack hoặc Teams cho thông báo và lệnh chat.",
+      "platformLabel": "Nền tảng",
+      "externalChannelPlaceholder": "External Channel ID...",
+      "saveChannelBtn": "Lưu kênh",
+      "tokenTitle": "Cấp Link Token (Chat Identity)",
+      "tokenDesc": "Tạo mã liên kết một lần để xác thực danh tính người dùng trên nền tảng chat.",
+      "issueTokenBtn": "Tạo Link Token",
+      "unlinkTitle": "Hủy liên kết Chat Identity",
+      "linkIdPlaceholder": "Link ID...",
+      "unlinkBtn": "Hủy liên kết",
+      "reconcileTitle": "Đối soát Thông báo Trạng thái Mơ hồ",
+      "deliveryIdPlaceholder": "Delivery ID...",
+      "reconcileBtn": "Xác nhận đã gửi"
+    }
+  },
+  "ops": {
+    "title": "Báo cáo Vận hành & Weekly Plan Digest",
+    "subtitle": "Tổng hợp tiến độ vận hành, duyệt kế hoạch tuần và theo dõi chuỗi kỷ luật (Streak).",
+    "loading": "Đang tải báo cáo vận hành...",
+    "empty": "Chưa có báo cáo tiến độ nào.",
+    "digest": {
+      "badge": "Weekly Plan Digest",
+      "loadingTitle": "Đang tải Weekly Plan Digest tuần này...",
+      "weekTitle": "Kế hoạch tuần bắt đầu từ {week}",
+      "streak": "Streak: {current} tuần (Kỷ lục: {longest})",
+      "approveBtn": "Duyệt Weekly Digest"
+    },
+    "generate": {
+      "title": "Sinh Báo cáo Tiến độ Ops",
+      "description": "Tổng hợp tự động báo cáo ngày, tuần hoặc tổng kết chiến dịch (7 ngày gần nhất).",
+      "typeLabel": "Loại báo cáo",
+      "campaignLabel": "Chiến dịch (tùy chọn)",
+      "allCampaigns": "Tất cả chiến dịch",
+      "submitBtn": "Sinh báo cáo"
     }
   }
 }

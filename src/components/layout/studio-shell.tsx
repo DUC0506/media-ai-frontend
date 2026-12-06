@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity,
+  BarChart3,
   Brain,
   CalendarDays,
   CheckSquare,
   FolderLock,
+  KanbanSquare,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -21,6 +23,7 @@ import {
   Sparkles,
   UserCircle2,
   Video,
+  Workflow,
   X,
   Zap,
 } from 'lucide-react';
@@ -88,7 +91,10 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
     { key: 'jobs', href: '/jobs', icon: ListChecks },
     { key: 'approvals', href: '/approvals', icon: CheckSquare },
     { key: 'governance', href: '/governance', icon: Shield },
-    { key: 'calendar', icon: CalendarDays, soon: true },
+    { key: 'tasks', href: '/tasks', icon: KanbanSquare },
+    { key: 'calendar', href: '/calendar', icon: CalendarDays },
+    { key: 'workflows', href: '/workflows', icon: Workflow },
+    { key: 'opsReports', href: '/ops/reports', icon: BarChart3 },
     ...(!isSmePlan ? [{ key: 'intelligence', icon: Zap, soon: true }] : []),
   ];
 
