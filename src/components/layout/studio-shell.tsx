@@ -15,7 +15,9 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Plug,
   Plus,
+  Shield,
   Sparkles,
   UserCircle2,
   Video,
@@ -84,7 +86,8 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
       : []),
     { key: 'library', href: '/library', icon: FolderLock },
     { key: 'jobs', href: '/jobs', icon: ListChecks },
-    { key: 'approvals', icon: CheckSquare, soon: true },
+    { key: 'approvals', href: '/approvals', icon: CheckSquare },
+    { key: 'governance', href: '/governance', icon: Shield },
     { key: 'calendar', icon: CalendarDays, soon: true },
     ...(!isSmePlan ? [{ key: 'intelligence', icon: Zap, soon: true }] : []),
   ];
@@ -204,6 +207,18 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
             >
               <UserCircle2 className="h-4 w-4 shrink-0" />
               {!isSidebarCollapsed && <span>{t('nav.profile')}</span>}
+            </Link>
+
+            <Link
+              href="/settings/integrations"
+              className={`flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[13px] font-medium transition-colors ${
+                pathname === '/settings/integrations'
+                  ? 'bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]'
+                  : 'text-[var(--text-body)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <Plug className="h-4 w-4 shrink-0" />
+              {!isSidebarCollapsed && <span>{t('nav.integrations')}</span>}
             </Link>
 
             <Link

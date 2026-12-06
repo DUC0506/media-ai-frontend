@@ -106,4 +106,57 @@ export const queryKeys = {
     all: ['audioLibrary'] as const,
     tracks: (orgId: string) => [...queryKeys.audioLibrary.all, orgId, 'tracks'] as const,
   },
+  approvals: {
+    all: ['approvals'] as const,
+    workflows: (brandId: string) => [...queryKeys.approvals.all, brandId, 'workflows'] as const,
+    history: (brandId: string, itemId: string) =>
+      [...queryKeys.approvals.all, brandId, itemId, 'history'] as const,
+  },
+  revisions: {
+    all: ['revisions'] as const,
+    compare: (brandId: string, itemId: string, fromRev: number, toRev: number) =>
+      [...queryKeys.revisions.all, brandId, itemId, 'compare', fromRev, toRev] as const,
+  },
+  qc: {
+    all: ['qc'] as const,
+    channelSpecs: (orgId: string) => [...queryKeys.qc.all, orgId, 'channelSpecs'] as const,
+    runs: (brandId: string, itemId: string, revNo: number) =>
+      [...queryKeys.qc.all, brandId, itemId, revNo, 'runs'] as const,
+    runDetail: (brandId: string, runId: string) =>
+      [...queryKeys.qc.all, brandId, 'runDetail', runId] as const,
+  },
+  rights: {
+    all: ['rights'] as const,
+    history: (brandId: string, assetId: string, verNo: number) =>
+      [...queryKeys.rights.all, brandId, assetId, verNo, 'history'] as const,
+  },
+  feedback: {
+    all: ['feedback'] as const,
+    list: (orgId: string, filtersKey: string) =>
+      [...queryKeys.feedback.all, orgId, 'list', filtersKey] as const,
+  },
+  governance: {
+    all: ['governance'] as const,
+    brandRules: (brandId: string) => [...queryKeys.governance.all, 'brand', brandId] as const,
+    orgRules: (orgId: string) => [...queryKeys.governance.all, 'org', orgId] as const,
+    exceptions: (brandId: string) =>
+      [...queryKeys.governance.all, 'exceptions', brandId] as const,
+  },
+  compliance: {
+    all: ['compliance'] as const,
+    list: (brandId: string) => [...queryKeys.compliance.all, brandId] as const,
+  },
+  integrations: {
+    all: ['integrations'] as const,
+    connectors: () => [...queryKeys.integrations.all, 'connectors'] as const,
+    connections: (orgId: string) =>
+      [...queryKeys.integrations.all, orgId, 'connections'] as const,
+    syncJobs: (orgId: string, connectionId: string) =>
+      [...queryKeys.integrations.all, orgId, 'syncJobs', connectionId] as const,
+    imports: (orgId: string) => [...queryKeys.integrations.all, orgId, 'imports'] as const,
+  },
+  zaloOa: {
+    all: ['zaloOa'] as const,
+    identities: (orgId: string) => [...queryKeys.zaloOa.all, orgId, 'identities'] as const,
+  },
 } as const;

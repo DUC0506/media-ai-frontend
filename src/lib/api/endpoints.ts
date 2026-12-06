@@ -320,4 +320,145 @@ export const API_ENDPOINTS = {
     EXPORT_DOWNLOAD: (orgId: string, workspaceId: string, brandId: string, exportId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/exports/${exportId}/download`,
   },
+  APPROVALS: {
+    WORKFLOWS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/approval-workflows`,
+    SUBMIT: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/submit-for-approval`,
+    APPROVE_STEP: (orgId: string, workspaceId: string, brandId: string, stepId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/approvals/${stepId}/approve`,
+    REJECT_STEP: (orgId: string, workspaceId: string, brandId: string, stepId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/approvals/${stepId}/reject`,
+    MARK_READY: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/mark-ready-to-publish`,
+  },
+  REVISIONS: {
+    REQUEST_CHANGES: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      itemId: string,
+      revNo: number
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/revisions/${revNo}/request-changes`,
+    CREATE_NEXT: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/revisions`,
+    COMPARE: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/revisions/compare`,
+    REOPEN: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/reopen`,
+    APPROVAL_HISTORY: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/approval-history`,
+  },
+  QC: {
+    CHANNEL_SPECS: (orgId: string) => `/organizations/${orgId}/channel-specs`,
+    RUNS_FOR_REVISION: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      itemId: string,
+      revNo: number
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/revisions/${revNo}/qc-runs`,
+    RUN_DETAIL: (orgId: string, workspaceId: string, brandId: string, runId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/qc-runs/${runId}`,
+  },
+  RIGHTS: {
+    CLEARANCES: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      assetId: string,
+      verNo: number
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/versions/${verNo}/rights-clearances`,
+    REVOKE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      assetId: string,
+      verNo: number
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/versions/${verNo}/rights-clearances/revoke`,
+  },
+  FEEDBACK: {
+    RECORD: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/feedback-events`,
+    LIST: (orgId: string) => `/organizations/${orgId}/feedback-events`,
+  },
+  GOVERNANCE: {
+    BRAND_RULES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/governance-rules`,
+    BRAND_RULE_VERSIONS: (orgId: string, workspaceId: string, brandId: string, ruleId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/governance-rules/${ruleId}/versions`,
+    BRAND_VERSION_ACTION: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      versionId: string,
+      action:
+        | 'submit'
+        | 'approve'
+        | 'suspend'
+        | 'archive'
+        | 'confirm-provenance'
+        | 'verify-evidence'
+        | 'revoke-evidence'
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/governance-rules/versions/${versionId}/${action}`,
+    BRAND_EXCEPTIONS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/governance-rules/exceptions`,
+    BRAND_EXCEPTION_REVOKE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      exceptionId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/governance-rules/exceptions/${exceptionId}/revoke`,
+    EVALUATE_PREVIEW: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/governance-rules/evaluate-preview`,
+    ORG_RULES: (orgId: string) => `/organizations/${orgId}/governance-rules`,
+    ORG_RULE_VERSIONS: (orgId: string, ruleId: string) =>
+      `/organizations/${orgId}/governance-rules/${ruleId}/versions`,
+    ORG_VERSION_ACTION: (orgId: string, versionId: string, action: 'submit' | 'approve') =>
+      `/organizations/${orgId}/governance-rules/versions/${versionId}/${action}`,
+  },
+  COMPLIANCE: {
+    LIST: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/compliance-rules`,
+    APPROVE: (orgId: string, workspaceId: string, brandId: string, ruleId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/compliance-rules/${ruleId}/approve`,
+  },
+  INTEGRATIONS: {
+    CONNECTORS: '/connectors',
+    CONNECTIONS: (orgId: string) => `/organizations/${orgId}/integrations/connections`,
+    CONNECTION_BY_ID: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}`,
+    CREDENTIALS: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/credentials`,
+    TEST: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/test`,
+    REVOKE: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/revoke`,
+    OAUTH_START: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/oauth/start`,
+    OAUTH_CALLBACK: (orgId: string) => `/organizations/${orgId}/integrations/oauth/callback`,
+    MAPPINGS: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/mappings`,
+    SYNC_JOBS: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/sync-jobs`,
+    WEBHOOK_EVENTS: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/webhook-events`,
+    IMPORTS: (orgId: string) => `/organizations/${orgId}/integrations/imports`,
+  },
+  ZALO_OA: {
+    CONFIG: (orgId: string) => `/organizations/${orgId}/integrations/zalo-oa`,
+    IDENTITIES: (orgId: string) => `/organizations/${orgId}/integrations/zalo-oa/identities`,
+    LINK_IDENTITY: (orgId: string) =>
+      `/organizations/${orgId}/integrations/zalo-oa/identities/link`,
+    UNLINK_IDENTITY: (orgId: string, userId: string) =>
+      `/organizations/${orgId}/integrations/zalo-oa/identities/${userId}`,
+    DISPATCH_CARD: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/integrations/zalo-oa/workspaces/${workspaceId}/brands/${brandId}/notifications/dispatch`,
+  },
 } as const;

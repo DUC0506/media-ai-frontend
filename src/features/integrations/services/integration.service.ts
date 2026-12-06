@@ -1,0 +1,184 @@
+import { apiClient } from '@/lib/api/client';
+import { API_ENDPOINTS } from '@/lib/api/endpoints';
+import type { PageResponse } from '@/types/common.types';
+import type {
+  ConnectionTestResult,
+  ConnectionView,
+  ConnectorDefinition,
+  CreateConnectionPayload,
+  DispatchApprovalCardResult,
+  DispatchZaloCardPayload,
+  FileImportRecord,
+  LinkZaloIdentityPayload,
+  StartOAuthView,
+  SyncJob,
+  SyncMode,
+  UpsertZaloOaPayload,
+  ZaloOaConfigView,
+  ZaloUserIdentityLink,
+} from '../types/integration.types';
+
+export const integrationService = {
+  async listConnectors(): Promise<ConnectorDefinition[]> {
+    const res = await apiClient.get<ConnectorDefinition[]>(API_ENDPOINTS.INTEGRATIONS.CONNECTORS);
+    return res.data;
+  },
+
+  async listConnections(
+    orgId: string,
+    page = 0,
+    size = 20
+  ): Promise<PageResponse<ConnectionView>> {
+    const res = await apiClient.get<PageResponse<ConnectionView>>(
+      API_ENDPOINTS.INTEGRATIONS.CONNECTIONS(orgId),
+      { params: { page, size } }
+    );
+    return res.data;
+  },
+
+  async createConnection(
+    orgId: string,
+    payload: CreateConnectionPayload
+  ): Promise<ConnectionView> {
+    const res = await apiClient.post<ConnectionView>(
+      API_ENDPOINTS.INTEGRATIONS.CONNECTIONS(orgId),
+      payload
+    );
+    return res.data;
+  },
+
+  async testConnection(orgId: string, connectionId: string): Promise<ConnectionTestResult> {
+    const res = await apiClient.post<ConnectionTestResult>(
+      API_ENDPOINTS.INTEGRATIONS.TEST(orgId, connectionId)
+    );
+    return res.data;
+  },
+
+  async revokeConnection(orgId: string, connectionId: string): Promise<ConnectionView> {
+    const res = await apiClient.post<ConnectionView>(
+      API_ENDPOINTS.INTEGRATIONS.REVOKE(orgId, connectionId)
+    );
+    return res.data;
+  },
+
+  async startOAuth(
+    orgId: string,
+    connectionId: string,
+    redirectUri: string
+  ): Promise<StartOAuthView> {
+    const res = await apiClient.post<StartOAuthView>(
+      API_ENDPOINTS.INTEGRATIONS.OAUTH_START(orgId, connectionId),
+      { redirectUri }
+    );
+    return res.data;
+  },
+
+  async triggerSyncJob(
+    orgId: string,
+    connectionId: string,
+    syncMode: SyncMode = 'INCREMENTAL'
+  ): Promise<SyncJob> {
+    const res = await apiClient.post<SyncJob>(
+      API_ENDPOINTS.INTEGRATIONS.SYNC_JOBS(orgId, connectionId),
+      { syncMode }
+    );
+    return res.data;
+  },
+
+  async listSyncJobs(
+    orgId: string,
+    connectionId: string,
+    page = 0,
+    size = 20
+  ): Promise<PageResponse<SyncJob>> {
+    const res = await apiClient.get<PageResponse<SyncJob>>(
+      API_ENDPOINTS.INTEGRATIONS.SYNC_JOBS(orgId, connectionId),
+      { params: { page, size } }
+    );
+    return res.data;
+  },
+
+  async listFileImports(
+    orgId: string,
+    page = 0,
+    size = 20
+  ): Promise<PageResponse<FileImportRecord>> {
+    const res = await apiClient.get<PageResponse<FileImportRecord>>(
+      API_ENDPOINTS.INTEGRATIONS.IMPORTS(orgId),
+      { params: { page, size } }
+    );
+    return res.data;
+  },
+
+  async uploadFileImport(
+    orgId: string,
+    params: {
+      file: File;
+      importType: string;
+      workspaceId?: string | null;
+      brandId?: string | null;
+    }
+  ): Promise<FileImportRecord> {
+    const formData = new FormData();
+    formData.append('file', params.file);
+    const res = await apiClient.post<FileImportRecord>(
+      API_ENDPOINTS.INTEGRATIONS.IMPORTS(orgId),
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        params: {
+          importType: params.importType,
+          ...(params.workspaceId ? { workspaceId: params.workspaceId } : {}),
+          ...(params.brandId ? { brandId: params.brandId } : {}),
+        },
+      }
+    );
+    return res.data;
+  },
+
+  async upsertZaloOaConfig(
+    orgId: string,
+    payload: UpsertZaloOaPayload
+  ): Promise<ZaloOaConfigView> {
+    const res = await apiClient.put<ZaloOaConfigView>(
+      API_ENDPOINTS.ZALO_OA.CONFIG(orgId),
+      payload
+    );
+    return res.data;
+  },
+
+  async listZaloIdentities(orgId: string): Promise<ZaloUserIdentityLink[]> {
+    const res = await apiClient.get<ZaloUserIdentityLink[]>(
+      API_ENDPOINTS.ZALO_OA.IDENTITIES(orgId)
+    );
+    return res.data;
+  },
+
+  async linkZaloIdentity(
+    orgId: string,
+    payload: LinkZaloIdentityPayload
+  ): Promise<ZaloUserIdentityLink> {
+    const res = await apiClient.post<ZaloUserIdentityLink>(
+      API_ENDPOINTS.ZALO_OA.LINK_IDENTITY(orgId),
+      payload
+    );
+    return res.data;
+  },
+
+  async unlinkZaloIdentity(orgId: string, userId: string): Promise<void> {
+    await apiClient.delete(API_ENDPOINTS.ZALO_OA.UNLINK_IDENTITY(orgId, userId));
+  },
+
+  async dispatchZaloApprovalCard(
+    orgId: string,
+    workspaceId: string,
+    brandId: string,
+    payload: DispatchZaloCardPayload
+  ): Promise<DispatchApprovalCardResult> {
+    const res = await apiClient.post<DispatchApprovalCardResult>(
+      API_ENDPOINTS.ZALO_OA.DISPATCH_CARD(orgId, workspaceId, brandId),
+      payload
+    );
+    return res.data;
+  },
+};

@@ -222,3 +222,10 @@ Every Wave must pass all gates below before moving to the next Wave:
 ---
 
 **Recommended Next Step:** Execute **Wave 0** starting with the Homepage (`src/features/landing/*` + `/status` + `endpoints.ts` `/users/me` alignment) so the visual language and public funnel can be reviewed live before building authenticated Studio Waves 1–6.
+
+Wave 0A: Homepage 9 section + /status -> nghiệm thu visual & messaging.
+Wave 0B: Auth + Profile + Workspace Shell + /studio -> chạy thật luồng đăng nhập & chọn Brand với backend.
+Wave 1: Onboarding + Brand Brain Review + First Creative -> khép kín 15 phút đầu của khách hàng.
+Wave 2: Campaign + Content/Image Studio (chữ Việt) + Asset Library + Jobs -> khép kín vòng sản xuất MVP (có thể demo/pilot ngay).
+Wave 3: Approval Inbox + QC + Governance + Zalo OA -> khép kín vòng kiểm duyệt & học từ feedback.
+Wave 4 -> 5 -> 6: Ops/Calendar -> Intelligence (VoC, Market, Performance, Memory) -> Team/Billing/Eval & Admin Portal.
