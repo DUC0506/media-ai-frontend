@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Media AI Studio smoke checks', () => {
-  test('renders home page and switches locale and theme', async ({ page }) => {
+  test('renders homepage, switches theme & locale, and checks /status', async ({ page }) => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -13,6 +13,11 @@ test.describe('Media AI Studio smoke checks', () => {
     await expect(html).toHaveClass(/dark/);
 
     await page.getByRole('button', { name: 'Switch to English' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Your AI-powered media team/i })
+    ).toBeVisible();
+
+    await page.goto('/status');
     await expect(page.getByText('Backend Connectivity Status')).toBeVisible();
   });
 });

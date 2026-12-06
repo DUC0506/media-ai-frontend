@@ -152,7 +152,7 @@ describe('apiClient', () => {
           { status: 401 }
         );
       }),
-      http.post(`${envConfig.apiBaseUrl}${API_ENDPOINTS.AUTH.REFRESH}`, () => {
+      http.post(`*${API_ENDPOINTS.BFF_AUTH.REFRESH}`, () => {
         refreshCount += 1;
         return HttpResponse.json({
           success: true,

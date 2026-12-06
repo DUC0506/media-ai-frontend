@@ -1,21 +1,42 @@
 'use client';
 
 import { useEffect, type ReactNode } from 'react';
+import axios from 'axios';
 import { apiClient } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
-import { AUTH_SESSION_HINT_KEY, useAuthStore, type AuthUser } from '@/stores/auth.store';
+import type { SanitizedAuthResult } from '@/lib/auth/bff-auth';
+import { AUTH_SESSION_HINT_KEY, useAuthStore } from '@/stores/auth.store';
+import { useTenantStore } from '@/stores/tenant.store';
+import type { ResultMessage } from '@/types/api.types';
 
-function extractRolesFromToken(token: string): string[] {
+interface UserProfileResponse {
+  id: string;
+  email: string;
+  fullName: string;
+  avatarUrl: string | null;
+  locale: string;
+  timezone: string;
+  platformRole: string;
+  status: string;
+}
+
+function extractRolesFromToken(token: string, fallbackPlatformRole?: string): string[] {
   try {
     const rawSegment = token.split('.')[1] || '';
     const base64 = rawSegment.replace(/-/g, '+').replace(/_/g, '/');
     const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
-    const payload = JSON.parse(atob(padded)) as { roles?: unknown };
+    const payload = JSON.parse(atob(padded)) as { roles?: unknown; role?: unknown };
     if (Array.isArray(payload.roles) && payload.roles.length > 0) {
       return payload.roles.filter((role): role is string => typeof role === 'string');
     }
+    if (typeof payload.role === 'string' && payload.role) {
+      return [`ROLE_${payload.role}`];
+    }
   } catch {
-    // Fallback to default role when JWT payload cannot be decoded
+    // Fallback to platformRole when JWT payload cannot be decoded
+  }
+  if (fallbackPlatformRole) {
+    return [`ROLE_${fallbackPlatformRole}`];
   }
   return ['ROLE_USER'];
 }
@@ -25,9 +46,12 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const setAccessTokenOnly = useAuthStore((state) => state.setAccessTokenOnly);
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const setLoading = useAuthStore((state) => state.setLoading);
+  const seedDefaults = useTenantStore((state) => state.seedDefaults);
+  const hydrateFromStorage = useTenantStore((state) => state.hydrateFromStorage);
 
   useEffect(() => {
     let mounted = true;
+    hydrateFromStorage();
 
     async function initializeSession() {
       const hasSessionHint =
@@ -43,11 +67,13 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
       setLoading(true);
       try {
-        const refreshRes = await apiClient.post<{ accessToken?: string }>(
-          API_ENDPOINTS.AUTH.REFRESH,
-          {}
+        const refreshRes = await axios.post<ResultMessage<SanitizedAuthResult>>(
+          API_ENDPOINTS.BFF_AUTH.REFRESH,
+          {},
+          { withCredentials: true }
         );
-        const accessToken = refreshRes.data?.accessToken;
+        const authResult = refreshRes.data?.result;
+        const accessToken = authResult?.accessToken;
 
         if (!mounted || !accessToken) {
           if (mounted) clearAuth();
@@ -55,18 +81,27 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         }
 
         setAccessTokenOnly(accessToken);
+        seedDefaults(
+          authResult.defaultOrganizationId ?? null,
+          authResult.defaultWorkspaceId ?? null
+        );
 
-        const meRes = await apiClient.get<AuthUser>(API_ENDPOINTS.AUTH.ME);
+        const meRes = await apiClient.get<UserProfileResponse>(API_ENDPOINTS.USERS.ME);
         if (!mounted) return;
 
         const profile = meRes.data;
-        const resolvedRoles =
-          Array.isArray(profile.roles) && profile.roles.length > 0
-            ? profile.roles
-            : extractRolesFromToken(accessToken);
+        const resolvedRoles = extractRolesFromToken(accessToken, profile.platformRole);
 
         setAuth(accessToken, {
-          ...profile,
+          id: profile.id,
+          email: profile.email,
+          fullName: profile.fullName,
+          displayName: profile.fullName,
+          avatarUrl: profile.avatarUrl ?? undefined,
+          locale: profile.locale,
+          timezone: profile.timezone,
+          platformRole: profile.platformRole,
+          status: profile.status,
           roles: resolvedRoles,
         });
       } catch {
@@ -81,7 +116,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [clearAuth, setAccessTokenOnly, setAuth, setLoading]);
+  }, [clearAuth, hydrateFromStorage, seedDefaults, setAccessTokenOnly, setAuth, setLoading]);
 
   return <>{children}</>;
 }

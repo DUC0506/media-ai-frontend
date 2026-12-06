@@ -5,7 +5,11 @@ export interface AuthUser {
   email: string;
   roles: string[];
   displayName?: string;
+  fullName?: string;
   avatarUrl?: string;
+  locale?: string;
+  timezone?: string;
+  platformRole?: string;
   emailVerified?: boolean;
   status?: string;
 }

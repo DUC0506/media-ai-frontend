@@ -53,7 +53,7 @@
       },
       "dx": {
         "title": "Built for AI Workspaces",
-        "description": "Dark-first semantic design tokens, key-parity VI/EN localization, and Vitest + MSW + Playwright tooling."
+        "description": "Calm light-first design tokens, key-parity VI/EN localization, and Vitest + MSW + Playwright tooling."
       }
     }
   },
@@ -67,5 +67,653 @@
     "timestampLabel": "Response Time",
     "offlineHint": "Make sure media-ai-backend is running at {origin}.",
     "refresh": "Check again"
+  },
+  "status": {
+    "badge": "System Monitor",
+    "title": "Backend Connectivity & API Status",
+    "subtitle": "Live readiness check for media-ai-backend (/api/health) and response latency.",
+    "backHome": "Back to homepage"
+  },
+  "landing": {
+    "header": {
+      "product": "Product",
+      "stories": "Stories",
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "signIn": "Sign in",
+      "openStudio": "Open Studio",
+      "cta": "Start free",
+      "menuLabel": "Toggle navigation menu"
+    },
+    "hero": {
+      "pill": "Built for Vietnamese SMEs & Marketing Teams",
+      "title": "Your AI-powered media team, in order",
+      "subtitle": "Media AI Studio reads your website and documents to build a source-verified Brand Brain in 15 minutes, then turns one brief into multi-channel copy, Vietnamese visuals, and ≤15s clips — with your approval at every gate.",
+      "primaryCta": "Build your Brand Brain",
+      "secondaryCta": "See how it works",
+      "kicker": "RUNNING ON ONE PRODUCTION RAIL",
+      "archetypes": {
+        "d2c": "LumeSkin D2C",
+        "fnb": "An Nhien Kitchen",
+        "fashion": "Loom & Thread",
+        "retail": "Nha Dep 24",
+        "beauty": "Moc Thao",
+        "agency": "Canh Dieu Media"
+      }
+    },
+    "rail": {
+      "date": "Tet 2026 Campaign",
+      "summary": "7 tasks · 420 estimated credits",
+      "chip": "Brand Brain v4",
+      "nowTime": "10:40",
+      "lanes": {
+        "brand": "Brand & Brief",
+        "studio": "Studio & QC",
+        "publish": "Approve & Publish"
+      },
+      "blocks": {
+        "brandScan": "Source Scan & USP",
+        "brandTime": "08:15 · SOURCE_VERIFIED",
+        "activeVisuals": "6 Vietnamese Visuals",
+        "activeProgress": "09:30 -> 11:30 · 4/6 done",
+        "copyVariations": "4 Facebook Post Variants",
+        "copyTime": "12:00 · Diacritics OK",
+        "qcCheck": "Channel QC Check",
+        "qcTime": "13:00 · 98/100 score",
+        "videoRender": "15s Clip + Licensed Audio",
+        "videoTime": "14:00 -> 15:30",
+        "ownerApprove": "Zalo OA Approval",
+        "ownerTime": "16:00 · 1-tap review",
+        "schedule": "Multi-channel Queue",
+        "scheduleTime": "17:00 · READY"
+      },
+      "toastTitle": "Zalo OA approved",
+      "toastDesc": "4/4 Tet posts ready for 17:00 schedule"
+    },
+    "stories": {
+      "title": "From D2C shops to multi-brand marketing teams",
+      "subtitle": "Five teams with very different weeks. Pick a person to see how their production rhythm changed.",
+      "items": {
+        "d2c": {
+          "brand": "LumeSkin D2C",
+          "quote": "Product launches used to take four days of gathering assets, writing captions, and fixing broken Vietnamese accents. Now Brand Brain keeps our voice intact and I approve right in Zalo.",
+          "name": "Minh Anh",
+          "role": "Founder, LumeSkin D2C",
+          "chip1": "15-min Brand Brain",
+          "chip2": "68% faster approvals"
+        },
+        "manager": {
+          "brand": "An Nhien Kitchen",
+          "quote": "From one weekend promo brief, the studio outputs Facebook copy, square Shopee banners, and a 15-second clip with crisp subtitles — all within our credit cap.",
+          "name": "Hoang Nam",
+          "role": "Marketing Manager, An Nhien Kitchen",
+          "chip1": "1 brief -> 12+ assets",
+          "chip2": "1,000 credit hard cap"
+        },
+        "brandLead": {
+          "brand": "Loom & Thread",
+          "quote": "Every fabric spec and price stays tagged SOURCE_VERIFIED back to our catalogue PDF. AI never invents unapproved claims.",
+          "name": "Thu Ha",
+          "role": "Brand Lead, Loom & Thread",
+          "chip1": "100% source-grounded",
+          "chip2": "Zero compliance slips"
+        },
+        "contentLead": {
+          "brand": "Moc Thao",
+          "quote": "Whenever I tweak a hook or reject a layout, Creative Memory learns immediately. Next week's first draft lands much closer to our brand taste.",
+          "name": "Quoc Bao",
+          "role": "Content Lead, Moc Thao",
+          "chip1": "Learns from every edit",
+          "chip2": "42% asset reuse"
+        },
+        "agency": {
+          "brand": "Canh Dieu Media",
+          "quote": "Running twelve client brands in one place with 6-role RBAC and multi-stage approvals stopped cross-brand file mix-ups for good.",
+          "name": "Lan Phuong",
+          "role": "Account Director, Canh Dieu Media",
+          "chip1": "12 isolated brands",
+          "chip2": "180-day audit trail"
+        }
+      },
+      "metrics": {
+        "m1Value": "15",
+        "m1Unit": "min",
+        "m1Desc": "from website URL to approved Brand Brain and First Creative",
+        "m2Value": "100",
+        "m2Unit": "%",
+        "m2Desc": "Vietnamese diacritics and brand compliance QC coverage",
+        "m3Value": "1 -> 12",
+        "m3Unit": "+",
+        "m3Desc": "channel-ready assets generated from a single campaign brief"
+      }
+    },
+    "fiveJobs": {
+      "title": "Five heavy jobs Media AI quietly takes off your plate",
+      "subtitle": "Brand Brain, Multi-channel Studio, QC & Zalo, Publishing Calendar, and Creative Memory. Pick one to inspect.",
+      "jobs": {
+        "01": {
+          "title": "Source-verified Brand Brain",
+          "desc": "Scans your website, PDFs, and spreadsheets for tone, USPs, and pricing — separating SOURCE_VERIFIED facts from INFERRED ideas."
+        },
+        "02": {
+          "title": "Content, Vietnamese Image & ≤15s Video Studio",
+          "desc": "Renders crisp Vietnamese typography with WCAG auto-scrim, adapts 1:1 / 4:5 / 9:16 sizes, and estimates credits before every run."
+        },
+        "03": {
+          "title": "Brand QC & 1-tap Zalo OA Approval",
+          "desc": "Scores channel specs, verifies asset commercial rights, and dispatches instant approval cards to owners on Zalo OA."
+        },
+        "04": {
+          "title": "AI PM DAG Tasks, Workflows & Calendar",
+          "desc": "Decomposes briefs into dependency-checked tasks and ensures only READY_TO_PUBLISH assets enter the publishing calendar."
+        },
+        "05": {
+          "title": "VoC, Market & Creative Memory",
+          "desc": "Turns customer feedback and competitor signals into fresh briefs while promoting recurring edit patterns into brand rules."
+        }
+      },
+      "previews": {
+        "01": {
+          "header": "Brand Brain v4 · Verification",
+          "chip": "6/8 verified",
+          "item1": "Tet 2026 Price List · PDF page 4",
+          "item2": "Voice: Calm, concise, no exaggerated claims",
+          "item3": "USP: 100% natural tea tree extract",
+          "item4": "AI Suggestion: Spring tagline (pending review)"
+        },
+        "02": {
+          "header": "Studio Batch · 120 credits est.",
+          "chip": "Vietnamese Typography",
+          "item1": "1:1 Shopee Banner · BeVietnamPro + Scrim",
+          "item2": "9:16 TikTok Story · 15s clip + Licensed audio",
+          "item3": "4 Facebook caption variants · NFC verified"
+        },
+        "03": {
+          "header": "QC Gate & Zalo OA Approval",
+          "chip": "QC Score 98/100",
+          "item1": "Zero prohibited advertising terms",
+          "item2": "Commercial asset rights cleared",
+          "item3": "Approval card sent to Minh Anh (Zalo OA)"
+        },
+        "04": {
+          "header": "AI Project Manager · Tet Campaign",
+          "chip": "3/4 steps done",
+          "item1": "Decomposed brief -> 6 DAG tasks",
+          "item2": "Dependencies validated before render",
+          "item3": "17:00 schedule cleared PublishPolicyGuard"
+        },
+        "05": {
+          "header": "Creative Memory · Monthly Lift",
+          "chip": "+34% first-pass approval",
+          "caption": "Share of drafts approved on the first pass",
+          "months": { "m1": "Aug", "m2": "Sep", "m3": "Oct", "m4": "Nov", "m5": "Dec", "m6": "Jan" }
+        }
+      }
+    },
+    "studioPreview": {
+      "title": "Open the studio and the whole pipeline is laid out",
+      "subtitle": "Today, Campaigns, and Team & Credits are one tab apart. Try switching tabs on the left.",
+      "greeting": "Good morning, Minh Anh",
+      "greetingSub": "Thursday · 4 assets awaiting review, 8 ready to publish.",
+      "searchPlaceholder": "Search campaigns, assets...",
+      "shareAction": "Export ZIP",
+      "newAction": "+ New Brief",
+      "tabs": {
+        "today": "Today",
+        "campaigns": "Campaigns",
+        "team": "Team & Credits"
+      },
+      "sideExtra": {
+        "library": "Private Library",
+        "approvals": "Approval Inbox",
+        "memory": "Creative Memory"
+      },
+      "userRole": "LumeSkin D2C",
+      "today": {
+        "stat1Label": "Pending review",
+        "stat1Value": "4",
+        "stat1Total": "/12",
+        "stat1Note": "2 due before 17:00",
+        "stat2Label": "Approved today",
+        "stat2Value": "8",
+        "stat2Total": "/12",
+        "stat2Note": "3 more than yesterday",
+        "matrixTitle": "Output & credits by hour",
+        "matrixLegend": "each dot = 10 credits",
+        "waitingTitle": "Waiting on you",
+        "waitingChip": "2 items",
+        "waiting1Name": "12.12 Flash Sale Visuals",
+        "waiting1Text": "QC 98/100 · Vietnamese auto-scrim enabled, ready to approve.",
+        "waiting2Name": "Night Cream 15s Clip",
+        "waiting2Text": "VTT subtitles and licensed audio track attached.",
+        "upNextTitle": "Up next in queue",
+        "upNextCount": "3 of 6",
+        "upNext1Title": "Tet Campaign · Phase 2",
+        "upNext1Desc": "Generate 6 square & vertical variants from selected concept.",
+        "upNext1Steps": "2/4 steps",
+        "upNext2Title": "Week 49 VoC Digest",
+        "upNext2Desc": "Convert 3 positive customer clusters into a weekend brief.",
+        "upNext2Steps": "1/3 steps",
+        "upNext3Title": "New Buyer Onboarding Flow",
+        "upNext3Desc": "Verify compliance rules & asset rights clearance.",
+        "upNext3Steps": "3/5 steps"
+      },
+      "campaigns": {
+        "title": "Active campaign pipeline",
+        "cols": {
+          "brief": "Brief",
+          "studio": "Studio",
+          "qc": "QC",
+          "approval": "Approval",
+          "ready": "Ready"
+        },
+        "items": {
+          "c1": "Tet 2026",
+          "c2": "Serum Launch",
+          "c3": "Weekend Bundle",
+          "c4": "VoC Insights",
+          "c5": "15s TikTok Clip"
+        }
+      },
+      "team": {
+        "title": "Monthly workload & AI credit allocation",
+        "subtitle": "620 / 1,000 credits used · Avg. 14,500 VND per approved asset",
+        "overloadTag": "Review bottleneck",
+        "healthyTag": "Balanced",
+        "members": {
+          "m1": "Minh Anh (Owner · Approver)",
+          "m2": "Thanh Truc (Content)",
+          "m3": "Gia Huy (Designer)",
+          "m4": "AI Studio Worker"
+        }
+      },
+      "pillars": {
+        "01Title": "Source-verified Brand Brain",
+        "01Desc": "Every product claim traces back to a live URL or specific PDF page.",
+        "02Title": "Upfront credit estimates & caps",
+        "02Desc": "See cost before generating; failed jobs automatically release reserved credits.",
+        "03Title": "Learns from every decision",
+        "03Desc": "Every approval, rejection, or edit strengthens your brand's Creative Memory."
+      }
+    },
+    "setup": {
+      "title": "Linked at nine, shipping creatives before lunch",
+      "subtitle": "Three simple moves with zero setup meetings. Most SMEs see their first approved creative the same morning.",
+      "step1Title": "Point it at your site, PDF, or Zalo",
+      "step1Desc": "Media AI scans existing sources while keeping all originals isolated in private S3 storage.",
+      "step1Sources": {
+        "s1Name": "Official Website",
+        "s1Meta": "18 product pages scanned",
+        "s1Status": "Verified",
+        "s2Name": "Catalogue PDF / Excel",
+        "s2Meta": "42 SKUs & prices extracted",
+        "s2Status": "Extracted",
+        "s3Name": "Zalo OA Channel",
+        "s3Meta": "Approval & notification link",
+        "s3Status": "Linking"
+      },
+      "step2Title": "AI sorts Verified, Studio, and Ready",
+      "step2Desc": "Separates confirmed facts from drafts and queues work by campaign priority.",
+      "step2Cols": {
+        "verify": "Verify",
+        "verify1": "Tet price list",
+        "verify2": "Shipping SLA",
+        "studio": "In Studio",
+        "studio1": "4 FB + Zalo posts",
+        "studio2": "6 VN visuals",
+        "ready": "Ready",
+        "ready1": "First Creative"
+      },
+      "step3Title": "You decide — or refine",
+      "step3Desc": "Review proposed actions in one click. Every choice teaches Creative Memory your preferences.",
+      "step3Header": "Proposed for today",
+      "step3Counter": "{count} of 3 applied",
+      "applyBtn": "Apply",
+      "appliedBtn": "Applied",
+      "proposals": {
+        "p1": "Convert 3 positive VoC clusters into a weekend promo brief.",
+        "p2": "Enable WCAG auto-scrim on 4 Shopee banners for Vietnamese legibility.",
+        "p3": "Send the 17:00 approval digest directly to the Owner on Zalo OA."
+      }
+    },
+    "pricing": {
+      "title": "Transparent pricing built for your team size",
+      "subtitle": "14 days free on every plan, no card needed. Quotas are enforced directly from PostgreSQL plan catalogs.",
+      "yearlyLabel": "Pay yearly",
+      "savePill": "Save 2 months",
+      "perMonth": "/ month",
+      "billedYearly": "{total} billed once a year",
+      "billedMonthly": "Billed flexibly month to month",
+      "customPrice": "Custom",
+      "customBilling": "Tailored enterprise contract",
+      "featuredTag": "Most teams pick this",
+      "compareTrigger": "Open full quota & entitlement comparison",
+      "compareTitle": "Full Quota & Entitlement Matrix (V3)",
+      "compareDesc": "All limits are data-driven per organization and can be overridden cleanly without downtime.",
+      "plans": {
+        "SME_STARTER": {
+          "name": "SME Starter",
+          "desc": "For shop owners and small teams who want steady content with a streamlined 1-tap flow.",
+          "cta": "Try SME Starter",
+          "featuresTitle": "In SME Starter",
+          "f1": "3 seats · 1 Workspace · 1 Brand",
+          "f2": "1,000 AI Credits/mo · 10 GB private storage",
+          "f3": "200 content + 100 Vietnamese images/mo",
+          "f4": "1-step & Zalo OA approval · HARD_BLOCK cap"
+        },
+        "MIDMARKET_GROWTH": {
+          "name": "Mid-Market Growth",
+          "desc": "For marketing teams managing multiple brands with 6-role RBAC and Video Studio.",
+          "cta": "Try Mid-Market",
+          "featuresTitle": "In Mid-Market Growth",
+          "f1": "25 seats (6 RBAC roles) · 5 Workspaces · 15 Brands",
+          "f2": "10,000 AI Credits/mo · 100 GB private storage",
+          "f3": "600s Video Studio (≤15s) · 2,000 copy · 1,000 images",
+          "f4": "Multi-level approval · 10 connections & Webhooks"
+        },
+        "ENTERPRISE_CUSTOM": {
+          "name": "Enterprise Custom",
+          "desc": "For larger organizations needing SSO, custom connectors, and long-term audit retention.",
+          "cta": "Book a walkthrough",
+          "featuresTitle": "In Enterprise Custom",
+          "f1": "100+ seats · 25+ Workspaces · 50+ Brands",
+          "f2": "50,000+ AI Credits/mo · 1 TB+ storage",
+          "f3": "3,600s+ Video · Contract metered overage",
+          "f4": "SSO, Custom Connectors & 365+ day Audit Log"
+        }
+      },
+      "comparison": {
+        "dimension": "Dimension",
+        "rows": {
+          "seats": { "label": "Seats & RBAC", "sme": "3 seats (Simple)", "mid": "25 seats (6 roles)", "ent": "100+ seats (Custom)" },
+          "scope": { "label": "Workspaces / Brands", "sme": "1 / 1", "mid": "5 / 15", "ent": "25+ / 50+" },
+          "storage": { "label": "Private Storage", "sme": "10 GB", "mid": "100 GB", "ent": "1 TB+" },
+          "credits": { "label": "Monthly AI Credits", "sme": "1,000", "mid": "10,000", "ent": "50,000+" },
+          "studio": { "label": "Content & Image / mo", "sme": "200 / 100", "mid": "2,000 / 1,000", "ent": "10,000+ / 5,000+" },
+          "video": { "label": "Video Studio (≤15s)", "sme": "Add-on", "mid": "600s (40 clips)", "ent": "3,600s+ (240 clips)" },
+          "approval": { "label": "Approval & Connectors", "sme": "1-step · 2 links", "mid": "Multi-level · 10 links", "ent": "Multi-level · 50+ · SSO" },
+          "overage": { "label": "Overage Policy", "sme": "HARD_BLOCK", "mid": "SOFT_WARN_THEN_BLOCK", "ent": "CONTRACT_METERED" }
+        }
+      }
+    },
+    "insights": {
+      "title": "Know where every credit and campaign stands",
+      "subtitle": "The three answers teams want on a Friday afternoon, without stitching spreadsheets together.",
+      "heatmap": {
+        "pill": "Thu has 8 approvals due",
+        "days": { "d1": "Mon", "d2": "Tue", "d3": "Wed", "d4": "Thu", "d5": "Fri" },
+        "slots": { "s1": "09", "s2": "10", "s3": "11", "s4": "12", "s5": "14", "s6": "15", "s7": "16", "s8": "17" },
+        "title": "Approval bottlenecks, spotted early",
+        "desc": "The weekly production heatmap highlights crunch windows while there is still time to rebalance."
+      },
+      "cost": {
+        "label": "Credits used this week",
+        "value": "420 credits",
+        "title": "Real-time cost per approved asset",
+        "desc": "Image, Content, Video, and QC Vision spend tracked directly from the immutable Cost Ledger.",
+        "c1": "Images & Type",
+        "c1Val": "180 cr",
+        "c2": "Content",
+        "c2Val": "110 cr",
+        "c3": "Video 15s",
+        "c3Val": "90 cr",
+        "c4": "QC Vision",
+        "c4Val": "40 cr"
+      },
+      "campaigns": {
+        "p1Title": "Tet Reunion 2026",
+        "p1Owner": "MA",
+        "p2Title": "Green Tea Serum Launch",
+        "p2Owner": "TT",
+        "title": "The two campaigns that count",
+        "desc": "Owner, review stage, and remaining steps visible on a single card."
+      }
+    },
+    "integrations": {
+      "title": "Media AI reads your sources, your tools stay put",
+      "subtitle": "Website, Zalo OA, PDF/Excel catalogues, social channels, and customer feedback feed one governed workspace.",
+      "g1": "Nothing publishes without explicit human approval",
+      "g2": "Private S3 storage & AES-256-GCM encrypted credential vault",
+      "g3": "One switch to pause or revoke any connector",
+      "cta": "Explore connectors",
+      "connectors": {
+        "web": "Website",
+        "zalo": "Zalo OA",
+        "docs": "PDF / Excel",
+        "social": "Social & Ads",
+        "webhook": "Webhook",
+        "voc": "VoC / CRM"
+      }
+    },
+    "faq": {
+      "pill": "Before you ask",
+      "title": "The six things teams check first",
+      "subtitle": "Need specifics for your industry workflow? Reach out to our team directly.",
+      "cta": "Talk to our team",
+      "items": {
+        "01": {
+          "q": "How do you prevent AI from fabricating product specs or prices?",
+          "a": "Every fact extracted from your website, PDF, or spreadsheet is tagged SOURCE_VERIFIED with source provenance, strictly separated from AI-inferred suggestions until you approve."
+        },
+        "02": {
+          "q": "Does Vietnamese text on images and video render without broken accents?",
+          "a": "Yes. Image Studio uses NFC-normalized Vietnamese typography, proper line breaking, and automatic WCAG contrast scrims."
+        },
+        "03": {
+          "q": "Can AI credit usage spike unexpectedly?",
+          "a": "No. Heavy operations run an upfront cost estimate, reserve credits with an idempotency key, and enforce plan limits (such as HARD_BLOCK on SME Starter). Failed jobs refund reserved credits."
+        },
+        "04": {
+          "q": "Can a small shop without a media team use this?",
+          "a": "Yes. SME Starter hides complex enterprise settings and focuses on a 15-minute loop: paste URL -> confirm Brand Brain -> generate creatives -> approve on Zalo OA."
+        },
+        "05": {
+          "q": "Are brand assets and data strictly isolated between tenants?",
+          "a": "Every Organization, Workspace, and Brand is isolated at both RBAC and storage levels. Uploads and AI outputs stay in a private bucket accessed only via short-lived presigned URLs."
+        },
+        "06": {
+          "q": "Can we scale from one brand to a full marketing team later?",
+          "a": "Yes. Upgrading to Mid-Market Growth immediately unlocks 6-role RBAC, up to 15 Brands, multi-level approvals, Video Studio, and the Intelligence & Memory suite."
+        }
+      }
+    },
+    "closing": {
+      "pill": "Tomorrow, sorted",
+      "title": "Finish the day with nothing left hanging",
+      "subtitle": "Media AI wraps up approved assets today and prepares tomorrow's campaign drafts before morning.",
+      "cta": "Create Brand Brain free",
+      "note": "14 days free · no card needed",
+      "cardTitle": "End-of-day wrap-up at 17:30",
+      "c1": "Approved 4 Tet Facebook posts via Zalo OA",
+      "c2": "Exported 12 Shopee-sized banners (ZIP)",
+      "c3": "Drafted weekend promo brief for tomorrow",
+      "tomorrowLabel": "Tomorrow:",
+      "tomorrowText": "6 Serum visual variants and your weekly VoC digest ready at 08:30."
+    },
+    "footer": {
+      "description": "The AI Media Operations platform helping Vietnamese SMEs and marketing teams align brand identity, produce multi-channel media, and approve faster.",
+      "col1Title": "Pages",
+      "col1Home": "Home",
+      "col1Plans": "Plans",
+      "col1Faq": "FAQ",
+      "col2Title": "Product",
+      "col2Product": "Five core jobs",
+      "col2Studio": "Studio preview",
+      "col2Stories": "Customer stories",
+      "col2Setup": "3-step setup",
+      "col3Title": "System & Office",
+      "col3Status": "Backend Status (/status)",
+      "col3Location": "Ho Chi Minh City, Vietnam",
+      "col3Email": "hello@media-ai.vn",
+      "newsletterTitle": "Product notes & release updates",
+      "newsletterDesc": "Monthly product updates and practical AI media workflows.",
+      "newsletterPlaceholder": "you@company.vn",
+      "newsletterSubmit": "Subscribe",
+      "newsletterSuccessTitle": "Subscribed",
+      "newsletterSuccessMsg": "We will send product notes to {email}.",
+      "newsletterError": "Please enter a valid email address.",
+      "copyright": "© 2026 Media AI Studio. All rights reserved.",
+      "madeIn": "Built with DESIGN.md · Bilingual VI/EN"
+    },
+    "earlyAccess": {
+      "title": "Set up your Brand Brain workspace",
+      "subtitle": "Choose your team profile so we can pre-configure the right workspace defaults.",
+      "segmentLabel": "Team profile",
+      "smeOption": "SME Starter (1 Brand · Streamlined)",
+      "midOption": "Mid-Market Growth (Multi-brand · RBAC)",
+      "websiteLabel": "Brand website or page URL (optional)",
+      "websitePlaceholder": "https://yourbrand.vn",
+      "emailLabel": "Work email *",
+      "emailPlaceholder": "you@company.vn",
+      "emailError": "Please enter a valid work email.",
+      "submit": "Continue setup",
+      "successTitle": "Workspace request saved",
+      "successMsg": "Your {segment} setup for {email} is noted. Live auth & onboarding routes open in Wave 0B."
+    }
+  },
+  "auth": {
+    "validation": {
+      "emailInvalid": "Please enter a valid email address.",
+      "passwordRequired": "Please enter your password.",
+      "passwordMin": "Password must be at least 8 characters.",
+      "fullNameRequired": "Please enter your full name."
+    },
+    "login": {
+      "badge": "Media AI Studio",
+      "title": "Sign in to your workspace",
+      "subtitle": "Continue managing your Brand Brain, campaigns, and creative approvals.",
+      "emailLabel": "Work email",
+      "emailPlaceholder": "you@company.vn",
+      "passwordLabel": "Password",
+      "submit": "Sign in",
+      "genericError": "Unable to sign in. Please try again.",
+      "noAccount": "Don't have an account?",
+      "registerLink": "Start free"
+    },
+    "register": {
+      "badge": "14-day free trial",
+      "title": "Create your account & first workspace",
+      "subtitle": "We provision your default Organization and Workspace automatically based on team size.",
+      "segmentLabel": "Team profile",
+      "segmentSme": "SME (1 Brand · Streamlined)",
+      "segmentMid": "Mid-Market (Multi-brand · RBAC)",
+      "fullNameLabel": "Full name",
+      "fullNamePlaceholder": "Nguyen Minh Anh",
+      "orgLabel": "Company or brand name (optional)",
+      "orgPlaceholder": "LumeSkin Vietnam",
+      "emailLabel": "Work email",
+      "emailPlaceholder": "you@company.vn",
+      "passwordLabel": "Password",
+      "passwordHint": "At least 8 characters",
+      "submit": "Create account & Open Studio",
+      "genericError": "Registration failed. Please try again.",
+      "hasAccount": "Already have an account?",
+      "loginLink": "Sign in"
+    },
+    "invitation": {
+      "badge": "Team invitation",
+      "title": "Accept Organization Invitation",
+      "subtitle": "Confirm your invitation token to join the workspace with your assigned role.",
+      "signInFirst": "Please sign in or register with your invited email before accepting.",
+      "goLogin": "Sign in",
+      "goRegister": "Create account",
+      "tokenLabel": "Invitation token",
+      "tokenPlaceholder": "Paste invitation token...",
+      "tokenRequired": "Please enter an invitation token.",
+      "acceptButton": "Join Organization",
+      "successTitle": "Invitation accepted",
+      "successMsg": "You have joined the Organization. Opening Studio...",
+      "genericError": "Unable to accept invitation."
+    }
+  },
+  "profile": {
+    "pageTitle": "Profile & Security",
+    "pageSubtitle": "Manage your display name, default language, timezone, and password.",
+    "infoTitle": "Account details",
+    "fullNameLabel": "Full name",
+    "timezoneLabel": "Timezone",
+    "avatarLabel": "Avatar URL",
+    "localeLabel": "Default language",
+    "saveBtn": "Save changes",
+    "savedTitle": "Profile updated",
+    "savedMsg": "Your account details have been saved.",
+    "passwordTitle": "Change password",
+    "passwordDesc": "Use a strong password of at least 8 characters.",
+    "currentPasswordLabel": "Current password",
+    "newPasswordLabel": "New password",
+    "passwordBtn": "Update password",
+    "passwordSavedTitle": "Password updated",
+    "passwordSavedMsg": "Your new password is active.",
+    "errorTitle": "Update failed",
+    "genericError": "An error occurred while saving."
+  },
+  "studio": {
+    "activePlan": "Current plan",
+    "soonTag": "Soon",
+    "toggleSidebar": "Toggle sidebar",
+    "selectOrg": "Select Organization",
+    "selectWorkspace": "Select Workspace",
+    "selectBrand": "Select Brand",
+    "newBrandBtn": "New Brand",
+    "creditsPill": "{remaining} / {limit} credits",
+    "creditsUnlimited": "Unlimited credits",
+    "nav": {
+      "today": "Today",
+      "brandBrain": "Brand Brain",
+      "campaigns": "Campaigns",
+      "videoStudio": "Video Studio",
+      "library": "Private Library",
+      "approvals": "Approvals",
+      "calendar": "Calendar",
+      "intelligence": "Intelligence",
+      "profile": "Profile",
+      "status": "API Status",
+      "logout": "Sign out"
+    },
+    "createBrand": {
+      "title": "Create a new Brand",
+      "subtitle": "Each Brand keeps its own Brand Brain, private assets, and governance rules.",
+      "nameLabel": "Brand name *",
+      "namePlaceholder": "e.g. LumeSkin",
+      "nameRequired": "Please enter a brand name.",
+      "industryLabel": "Industry",
+      "industryPlaceholder": "Beauty, F&B, Fashion...",
+      "languageLabel": "Primary language",
+      "websiteLabel": "Website (optional)",
+      "submit": "Create Brand",
+      "successTitle": "Brand created",
+      "successMsg": "{name} is ready in your workspace.",
+      "errorTitle": "Could not create Brand",
+      "genericError": "An error occurred while creating the Brand."
+    },
+    "dashboard": {
+      "greeting": "Welcome, {name}",
+      "activeContext": "{org} · Active Brand: {brand}",
+      "noBrandContext": "{org} · No Brand created in this Workspace yet",
+      "createBrandBtn": "New Brand",
+      "emptyBrandPill": "Next step",
+      "emptyBrandTitle": "Create your first Brand to build Brand Brain",
+      "emptyBrandDesc": "Your workspace is provisioned. Add a Brand to scan your website/docs and generate your First Creative.",
+      "emptyBrandCta": "Create first Brand",
+      "cards": {
+        "creditsTitle": "Remaining AI Credits",
+        "creditsSub": "Used {used} · Reserved {reserved}",
+        "brandsTitle": "Brands",
+        "brandsSub": "Within current plan limit",
+        "storageTitle": "Private S3 Storage",
+        "storageSub": "Isolated per Brand",
+        "jobsTitle": "In-flight Async Jobs",
+        "jobsSub": "Background worker queue"
+      },
+      "next": {
+        "profileTitle": "Complete your profile",
+        "profileDesc": "Update your display name, timezone, and account password.",
+        "profileCta": "Open profile settings",
+        "wave1Title": "Onboarding & Brand Brain",
+        "wave1Desc": "Scan website/PDFs and verify 8 brand intelligence domains.",
+        "wave2Title": "Campaign & Creative Studio",
+        "wave2Desc": "Generate copy, Vietnamese visuals, and bounded ZIP exports."
+      }
+    }
   }
 }

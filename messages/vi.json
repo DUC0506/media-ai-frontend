@@ -53,7 +53,7 @@
       },
       "dx": {
         "title": "Tối ưu cho AI Workspace",
-        "description": "Giao diện Dark-first mượt mà, song ngữ VI/EN đồng bộ key và bộ kiểm thử Vitest + MSW + Playwright."
+        "description": "Giao diện sáng dịu nhẹ, song ngữ VI/EN đồng bộ key và bộ kiểm thử Vitest + MSW + Playwright."
       }
     }
   },
@@ -67,5 +67,653 @@
     "timestampLabel": "Thời gian phản hồi",
     "offlineHint": "Hãy đảm bảo media-ai-backend đang chạy tại {origin}.",
     "refresh": "Kiểm tra lại"
+  },
+  "status": {
+    "badge": "Giám sát hệ thống",
+    "title": "Trạng thái kết nối Backend & API",
+    "subtitle": "Kiểm tra trực tiếp tình trạng sẵn sàng của media-ai-backend (/api/health) và độ trễ phản hồi.",
+    "backHome": "Quay lại trang chủ"
+  },
+  "landing": {
+    "header": {
+      "product": "Sản phẩm",
+      "stories": "Câu chuyện",
+      "pricing": "Bảng giá",
+      "faq": "Hỏi đáp",
+      "signIn": "Đăng nhập",
+      "openStudio": "Vào Studio",
+      "cta": "Bắt đầu miễn phí",
+      "menuLabel": "Mở menu điều hướng"
+    },
+    "hero": {
+      "pill": "Dành cho SME & đội ngũ Marketing Việt Nam",
+      "title": "Đội ngũ Media AI cho thương hiệu của bạn",
+      "subtitle": "Media AI Studio đọc website và tài liệu để dựng Brand Brain trong 15 phút, sản xuất nội dung, ảnh chữ Việt và video ≤15s từ một brief, luôn qua bước duyệt của bạn.",
+      "primaryCta": "Khởi tạo Brand Brain",
+      "secondaryCta": "Xem quy trình hoạt động",
+      "kicker": "ĐANG VẬN HÀNH TRÊN CÙNG MỘT DÂY CHUYỀN",
+      "archetypes": {
+        "d2c": "LumeSkin D2C",
+        "fnb": "Bếp An Nhiên",
+        "fashion": "Sợi & Dệt",
+        "retail": "Nhà Đẹp 24",
+        "beauty": "Mộc Thảo",
+        "agency": "Cánh Diều Media"
+      }
+    },
+    "rail": {
+      "date": "Chiến dịch Tết 2026",
+      "summary": "7 tác vụ · 420 credits dự toán",
+      "chip": "Brand Brain v4",
+      "nowTime": "10:40",
+      "lanes": {
+        "brand": "Brand & Brief",
+        "studio": "Studio & QC",
+        "publish": "Duyệt & Đăng"
+      },
+      "blocks": {
+        "brandScan": "Quét nguồn & USP",
+        "brandTime": "08:15 · SOURCE_VERIFIED",
+        "activeVisuals": "Tạo 6 ảnh + chữ Việt",
+        "activeProgress": "09:30 -> 11:30 · 4/6 xong",
+        "copyVariations": "Viết 4 biến thể bài FB",
+        "copyTime": "12:00 · Đã kiểm dấu",
+        "qcCheck": "Kiểm tra QC kênh",
+        "qcTime": "13:00 · 98/100 điểm",
+        "videoRender": "Clip ngắn 15s + nhạc",
+        "videoTime": "14:00 -> 15:30",
+        "ownerApprove": "Duyệt qua Zalo OA",
+        "ownerTime": "16:00 · 1 chạm",
+        "schedule": "Lên lịch đa kênh",
+        "scheduleTime": "17:00 · READY"
+      },
+      "toastTitle": "Zalo OA đã duyệt",
+      "toastDesc": "4/4 bài Tết sẵn sàng lên lịch lúc 17:00"
+    },
+    "stories": {
+      "title": "Từ shop D2C đến phòng Marketing đa nhãn hàng",
+      "subtitle": "Năm đội ngũ với nhịp sản xuất khác nhau. Chọn một người để xem cách họ rút gọn quy trình mỗi tuần.",
+      "items": {
+        "d2c": {
+          "brand": "LumeSkin D2C",
+          "quote": "Trước đây mỗi đợt ra sản phẩm mới mất gần 4 ngày gom ảnh, viết caption và sửa lỗi font tiếng Việt. Giờ Brand Brain giữ đúng giọng văn, tôi chỉ cần duyệt ngay trên Zalo.",
+          "name": "Minh Anh",
+          "role": "Founder, LumeSkin D2C",
+          "chip1": "15 phút dựng Brand Brain",
+          "chip2": "Giảm 68% thời gian duyệt"
+        },
+        "manager": {
+          "brand": "Bếp An Nhiên",
+          "quote": "Chỉ với một brief khuyến mãi cuối tuần, hệ thống tự tách ra bài Facebook, ảnh vuông Shopee và clip 15 giây có phụ đề chuẩn dấu mà không vượt hạn mức credit.",
+          "name": "Hoàng Nam",
+          "role": "Marketing Manager, Bếp An Nhiên",
+          "chip1": "1 brief -> 12+ tài sản",
+          "chip2": "Khóa trần 1.000 credits"
+        },
+        "brandLead": {
+          "brand": "Sợi & Dệt",
+          "quote": "Điểm tôi yên tâm nhất là mọi thông số vải và giá bán đều gắn nhãn SOURCE_VERIFIED từ catalogue. AI không bao giờ tự bịa thêm công dụng sai luật.",
+          "name": "Thu Hà",
+          "role": "Brand Lead, Sợi & Dệt",
+          "chip1": "100% gắn nguồn kiểm chứng",
+          "chip2": "0 lỗi sai giá & thành phần"
+        },
+        "contentLead": {
+          "brand": "Mộc Thảo",
+          "quote": "Mỗi lần tôi sửa nhẹ câu hook hay từ chối một mẫu ảnh, Creative Memory ghi nhớ ngay. Tuần sau bản nháp đầu tiên đã sát gu thương hiệu hơn hẳn.",
+          "name": "Quốc Bảo",
+          "role": "Content Lead, Mộc Thảo",
+          "chip1": "Học từ mọi lần sửa",
+          "chip2": "Tái sử dụng 42% asset"
+        },
+        "agency": {
+          "brand": "Cánh Diều Media",
+          "quote": "Quản lý 12 nhãn hàng trên cùng một nơi với 6 vai trò RBAC và duyệt đa cấp giúp team không còn gửi nhầm file giữa các workspace.",
+          "name": "Lan Phương",
+          "role": "Account Director, Cánh Diều Media",
+          "chip1": "12 brands cô lập dữ liệu",
+          "chip2": "Audit log 180 ngày"
+        }
+      },
+      "metrics": {
+        "m1Value": "15",
+        "m1Unit": "phút",
+        "m1Desc": "từ URL website đến Brand Brain và mẫu sáng tạo đầu tiên",
+        "m2Value": "100",
+        "m2Unit": "%",
+        "m2Desc": "nội dung kiểm duyệt dấu tiếng Việt và bộ luật thương hiệu",
+        "m3Value": "1 -> 12",
+        "m3Unit": "+",
+        "m3Desc": "tài sản đa kênh sinh ra từ một brief duy nhất"
+      }
+    },
+    "fiveJobs": {
+      "title": "Năm việc nặng Media AI âm thầm gánh giúp bạn",
+      "subtitle": "Brand Brain, Studio đa kênh, QC & Zalo, Lịch đăng và Ký ức Sáng tạo. Chọn từng mục để xem cách vận hành.",
+      "jobs": {
+        "01": {
+          "title": "Brand Brain có nguồn chứng thực",
+          "desc": "Tự động quét website, PDF, Excel để tổng hợp giọng văn, USP và bảng giá. Tách bạch dữ liệu SOURCE_VERIFIED và INFERRED."
+        },
+        "02": {
+          "title": "Studio nội dung, ảnh chữ Việt & video ≤15s",
+          "desc": "Render chữ tiếng Việt chuẩn dấu với auto-scrim dễ đọc, tự thích ứng 1:1 / 4:5 / 9:16 và luôn dự toán credits trước khi chạy."
+        },
+        "03": {
+          "title": "QC thương hiệu & duyệt 1 chạm qua Zalo OA",
+          "desc": "Chấm điểm tuân thủ quy chuẩn kênh, kiểm tra bản quyền asset rồi gửi thẻ duyệt nhanh về Zalo OA cho chủ doanh nghiệp."
+        },
+        "04": {
+          "title": "AI chia việc DAG, Workflow & Lịch đăng",
+          "desc": "Tách brief thành từng task có phụ thuộc, khóa chỉ cho phép lên lịch những bài đã đạt trạng thái READY_TO_PUBLISH."
+        },
+        "05": {
+          "title": "VoC, Thị trường & Ký ức Sáng tạo",
+          "desc": "Biến phản hồi khách hàng và xu hướng đối thủ thành brief mới; tự động đề xuất nâng cấp thói quen duyệt thành luật Brand."
+        }
+      },
+      "previews": {
+        "01": {
+          "header": "Brand Brain v4 · Kiểm chứng",
+          "chip": "6/8 mục đã xác thực",
+          "item1": "Bảng giá BST Tết 2026 · PDF trang 4",
+          "item2": "Tông giọng: Ấm áp, súc tích, không phóng đại",
+          "item3": "USP: Chiết xuất tràm trà tự nhiên 100%",
+          "item4": "Đề xuất AI: Khẩu hiệu mùa xuân (chờ duyệt)"
+        },
+        "02": {
+          "header": "Studio Batch · Dự toán 120 credits",
+          "chip": "Typography tiếng Việt",
+          "item1": "Banner 1:1 Shopee · Font BeVietnamPro + Scrim",
+          "item2": "Story 9:16 TikTok · Clip 15s + Nhạc bản quyền",
+          "item3": "4 biến thể caption Facebook chuẩn dấu NFC"
+        },
+        "03": {
+          "header": "Cổng QC & Phê duyệt Zalo OA",
+          "chip": "Điểm QC 98/100",
+          "item1": "Không chứa từ cấm quảng cáo",
+          "item2": "Quyền thương mại asset còn hiệu lực",
+          "item3": "Đã gửi thẻ duyệt tới Minh Anh (Zalo OA)"
+        },
+        "04": {
+          "header": "Điều phối AI PM · Chiến dịch Tết",
+          "chip": "3/4 bước hoàn tất",
+          "item1": "Tách brief -> 6 task theo đồ thị DAG",
+          "item2": "Kiểm tra phụ thuộc trước khi render",
+          "item3": "Lịch đăng 17:00 đã qua PublishPolicyGuard"
+        },
+        "05": {
+          "header": "Creative Memory · Học theo tháng",
+          "chip": "+34% tỷ lệ duyệt lần đầu",
+          "caption": "Tỷ lệ bài đạt chuẩn ngay bản nháp đầu tiên",
+          "months": { "m1": "T8", "m2": "T9", "m3": "T10", "m4": "T11", "m5": "T12", "m6": "T1" }
+        }
+      }
+    },
+    "studioPreview": {
+      "title": "Mở studio lên và cả dây chuyền đã được xếp sẵn",
+      "subtitle": "Hôm nay, Chiến dịch và Đội ngũ chỉ cách nhau một tab. Thử chuyển các tab bên trái.",
+      "greeting": "Chào buổi sáng, Minh Anh",
+      "greetingSub": "Thứ Năm · 4 tài sản chờ duyệt, 8 tài sản đã sẵn sàng đăng.",
+      "searchPlaceholder": "Tìm chiến dịch, asset...",
+      "shareAction": "Xuất ZIP",
+      "newAction": "+ Tạo Brief",
+      "tabs": {
+        "today": "Hôm nay",
+        "campaigns": "Chiến dịch",
+        "team": "Đội ngũ & Credits"
+      },
+      "sideExtra": {
+        "library": "Thư viện Private",
+        "approvals": "Hộp thư duyệt",
+        "memory": "Creative Memory"
+      },
+      "userRole": "LumeSkin D2C",
+      "today": {
+        "stat1Label": "Chờ duyệt",
+        "stat1Value": "4",
+        "stat1Total": "/12",
+        "stat1Note": "2 bài cần đăng trước 17:00",
+        "stat2Label": "Đã duyệt hôm nay",
+        "stat2Value": "8",
+        "stat2Total": "/12",
+        "stat2Note": "nhiều hơn hôm qua 3 bài",
+        "matrixTitle": "Sản lượng & Credits theo giờ",
+        "matrixLegend": "mỗi chấm = 10 credits",
+        "waitingTitle": "Đang chờ bạn duyệt",
+        "waitingChip": "2 mục",
+        "waiting1Name": "Bộ ảnh Flash Sale 12.12",
+        "waiting1Text": "QC 98/100 · Chữ Việt đã bật auto-scrim, chờ chốt.",
+        "waiting2Name": "Clip 15s Kem Dưỡng Ban Đêm",
+        "waiting2Text": "Phụ đề VTT và nhạc bản quyền đã gắn sẵn.",
+        "upNextTitle": "Tiếp theo trong hàng đợi",
+        "upNextCount": "3 / 6",
+        "upNext1Title": "Chiến dịch Tết · Giai đoạn 2",
+        "upNext1Desc": "Sinh 6 biến thể ảnh vuông & dọc từ concept đã chọn.",
+        "upNext1Steps": "2/4 bước",
+        "upNext2Title": "Bản tin VoC tuần 49",
+        "upNext2Desc": "Chuyển 3 cụm phản hồi khách hàng thành brief mới.",
+        "upNext2Steps": "1/3 bước",
+        "upNext3Title": "Chuỗi bài Onboarding khách mới",
+        "upNext3Desc": "Kiểm tra compliance & quyền sử dụng ảnh.",
+        "upNext3Steps": "3/5 bước"
+      },
+      "campaigns": {
+        "title": "Đường ống chiến dịch đang chạy",
+        "cols": {
+          "brief": "Brief",
+          "studio": "Studio",
+          "qc": "QC",
+          "approval": "Chờ duyệt",
+          "ready": "Sẵn sàng"
+        },
+        "items": {
+          "c1": "Tết 2026",
+          "c2": "Ra mắt Serum",
+          "c3": "Combo Cuối Tuần",
+          "c4": "Feedback Khách",
+          "c5": "Video 15s TikTok"
+        }
+      },
+      "team": {
+        "title": "Phân bổ tải & AI Credits tháng này",
+        "subtitle": "Tổng 620 / 1.000 credits · Chi phí trung bình 14.500đ / asset đã duyệt",
+        "overloadTag": "Quá tải duyệt",
+        "healthyTag": "Ổn định",
+        "members": {
+          "m1": "Minh Anh (Owner · Duyệt)",
+          "m2": "Thanh Trúc (Content)",
+          "m3": "Gia Huy (Designer)",
+          "m4": "AI Studio Worker"
+        }
+      },
+      "pillars": {
+        "01Title": "Brand Brain có nguồn chứng thực",
+        "01Desc": "Mọi dữ kiện sản phẩm đều truy vết được về URL hoặc trang PDF gốc.",
+        "02Title": "Dự toán & khóa hạn mức Credits",
+        "02Desc": "Biết trước chi phí trước khi bấm tạo; tác vụ lỗi hoàn lại 100% credit dự giữ.",
+        "03Title": "Học từ mọi lần duyệt và sửa",
+        "03Desc": "Mỗi quyết định Approve/Reject nuôi lớn Creative Memory riêng của thương hiệu."
+      }
+    },
+    "setup": {
+      "title": "Kết nối lúc 9 giờ, có bài đăng trước giờ trưa",
+      "subtitle": "Ba bước gọn nhẹ không cần họp triển khai. Hầu hết SME có bộ creative đầu tiên ngay trong buổi sáng.",
+      "step1Title": "Trỏ tới website, PDF hoặc Zalo",
+      "step1Desc": "Media AI đọc nguồn có sẵn và giữ nguyên mọi file gốc trong kho riêng tư S3.",
+      "step1Sources": {
+        "s1Name": "Website chính thức",
+        "s1Meta": "Đã quét 18 trang sản phẩm",
+        "s1Status": "Đã xác thực",
+        "s2Name": "Catalogue PDF / Excel",
+        "s2Meta": "Trích xuất 42 SKU & giá",
+        "s2Status": "Đã trích xuất",
+        "s3Name": "Kênh Zalo OA",
+        "s3Meta": "Liên kết thông báo & duyệt",
+        "s3Status": "Đang nối"
+      },
+      "step2Title": "AI phân loại Kiểm chứng, Studio và Sẵn sàng",
+      "step2Desc": "Tách bạch thông tin đã xác thực với gợi ý mới, xếp hàng đợi theo mức ưu tiên.",
+      "step2Cols": {
+        "verify": "Xác thực",
+        "verify1": "Bảng giá Tết",
+        "verify2": "Cam kết giao hàng",
+        "studio": "Đang tạo",
+        "studio1": "4 bài FB + Zalo",
+        "studio2": "6 ảnh chữ Việt",
+        "ready": "Sẵn sàng",
+        "ready1": "First Creative"
+      },
+      "step3Title": "Bạn chốt duyệt — hoặc chỉnh sửa",
+      "step3Desc": "Hệ thống đề xuất lịch và biến thể; mỗi lựa chọn của bạn giúp lần sau chính xác hơn.",
+      "step3Header": "Đề xuất cho hôm nay",
+      "step3Counter": "{count} / 3 đã áp dụng",
+      "applyBtn": "Áp dụng",
+      "appliedBtn": "Đã áp dụng",
+      "proposals": {
+        "p1": "Chuyển 3 cụm phản hồi VoC tích cực thành Brief chiến dịch cuối tuần.",
+        "p2": "Bật auto-scrim cho 4 ảnh Shopee để chữ Việt đạt chuẩn tương phản WCAG.",
+        "p3": "Gửi bản tóm tắt duyệt nhanh lúc 17:00 về Zalo OA cho Owner."
+      }
+    },
+    "pricing": {
+      "title": "Một mức giá minh bạch theo quy mô đội ngũ",
+      "subtitle": "14 ngày dùng thử trên mọi gói, không cần thẻ. Giá đồng bộ trực tiếp với cấu hình quota trong hệ thống.",
+      "yearlyLabel": "Thanh toán năm",
+      "savePill": "Tiết kiệm 2 tháng",
+      "perMonth": "/ tháng",
+      "billedYearly": "Thanh toán {total} / năm",
+      "billedMonthly": "Thanh toán linh hoạt từng tháng",
+      "customPrice": "Liên hệ",
+      "customBilling": "Thiết kế theo hợp đồng doanh nghiệp",
+      "featuredTag": "Đội ngũ chọn nhiều",
+      "compareTrigger": "Xem bảng đối chiếu chi tiết quota & entitlements",
+      "compareTitle": "So sánh chi tiết giới hạn & quyền năng (V3)",
+      "compareDesc": "Toàn bộ hạn mức được thực thi tự động theo tổ chức, không khóa cứng trong mã nguồn.",
+      "plans": {
+        "SME_STARTER": {
+          "name": "SME Starter",
+          "desc": "Dành cho chủ shop và doanh nghiệp nhỏ cần sản xuất nội dung đều đặn với giao diện 1 chạm.",
+          "cta": "Dùng thử SME Starter",
+          "featuresTitle": "Bao gồm trong SME Starter",
+          "f1": "3 thành viên · 1 Workspace · 1 Brand",
+          "f2": "1.000 AI Credits/tháng · 10 GB lưu trữ",
+          "f3": "200 bài viết + 100 ảnh chữ Việt/tháng",
+          "f4": "Duyệt 1 bước & Zalo OA · Chính sách HARD_BLOCK"
+        },
+        "MIDMARKET_GROWTH": {
+          "name": "Mid-Market Growth",
+          "desc": "Dành cho phòng Marketing quản lý nhiều nhãn hàng, cần 6 vai trò RBAC và Video Studio.",
+          "cta": "Dùng thử Mid-Market",
+          "featuresTitle": "Bao gồm trong Mid-Market Growth",
+          "f1": "25 thành viên (6 vai trò RBAC) · 5 Workspaces · 15 Brands",
+          "f2": "10.000 AI Credits/tháng · 100 GB lưu trữ",
+          "f3": "Video Studio 600s (≤15s) · 2.000 nội dung · 1.000 ảnh",
+          "f4": "Duyệt đa cấp · 10 kết nối & Custom Webhook"
+        },
+        "ENTERPRISE_CUSTOM": {
+          "name": "Enterprise Custom",
+          "desc": "Dành cho tập đoàn & agency lớn cần SSO, dữ liệu cô lập theo hợp đồng và audit dài hạn.",
+          "cta": "Đặt lịch tư vấn",
+          "featuresTitle": "Bao gồm trong Enterprise Custom",
+          "f1": "100+ thành viên · 25+ Workspaces · 50+ Brands",
+          "f2": "50.000+ AI Credits/tháng · 1 TB+ lưu trữ",
+          "f3": "3.600s+ Video · Hợp đồng metered overage",
+          "f4": "SSO, Custom Connectors & Audit Log 365+ ngày"
+        }
+      },
+      "comparison": {
+        "dimension": "Hạng mục",
+        "rows": {
+          "seats": { "label": "Thành viên & RBAC", "sme": "3 seats (Đơn giản)", "mid": "25 seats (6 vai trò)", "ent": "100+ seats (Tùy chỉnh)" },
+          "scope": { "label": "Workspaces / Brands", "sme": "1 / 1", "mid": "5 / 15", "ent": "25+ / 50+" },
+          "storage": { "label": "Kho lưu trữ Private", "sme": "10 GB", "mid": "100 GB", "ent": "1 TB+" },
+          "credits": { "label": "AI Credits / tháng", "sme": "1.000", "mid": "10.000", "ent": "50.000+" },
+          "studio": { "label": "Content & Image / tháng", "sme": "200 / 100", "mid": "2.000 / 1.000", "ent": "10.000+ / 5.000+" },
+          "video": { "label": "Video Studio (≤15s)", "sme": "Add-on", "mid": "600s (40 clips)", "ent": "3.600s+ (240 clips)" },
+          "approval": { "label": "Phê duyệt & Kết nối", "sme": "1 bước · 2 kết nối", "mid": "Đa cấp · 10 kết nối", "ent": "Đa cấp · 50+ · SSO" },
+          "overage": { "label": "Chính sách vượt hạn mức", "sme": "HARD_BLOCK", "mid": "SOFT_WARN_THEN_BLOCK", "ent": "CONTRACT_METERED" }
+        }
+      }
+    },
+    "insights": {
+      "title": "Biết rõ chi phí và hiệu quả của từng chiến dịch",
+      "subtitle": "Ba góc nhìn quan trọng cho chiều thứ Sáu mà không cần tổng hợp file Excel thủ công.",
+      "heatmap": {
+        "pill": "Thứ Năm cần duyệt 8 bài",
+        "days": { "d1": "T2", "d2": "T3", "d3": "T4", "d4": "T5", "d5": "T6" },
+        "slots": { "s1": "09", "s2": "10", "s3": "11", "s4": "12", "s5": "14", "s6": "15", "s7": "16", "s8": "17" },
+        "title": "Điểm nghẽn duyệt bài, thấy trước từ đầu tuần",
+        "desc": "Bản đồ nhiệt tải sản xuất & phê duyệt giúp đội ngũ dàn đều lịch trước khi bị dồn cuối tuần."
+      },
+      "cost": {
+        "label": "Credits sử dụng tuần này",
+        "value": "420 credits",
+        "title": "Minh bạch chi phí trên từng asset duyệt",
+        "desc": "Tách rõ tỷ trọng Ảnh, Nội dung, Video và QC Vision từ Cost Ledger theo thời gian thực.",
+        "c1": "Ảnh & Chữ Việt",
+        "c1Val": "180 cr",
+        "c2": "Nội dung",
+        "c2Val": "110 cr",
+        "c3": "Video 15s",
+        "c3Val": "90 cr",
+        "c4": "QC Vision",
+        "c4Val": "40 cr"
+      },
+      "campaigns": {
+        "p1Title": "Tết Sum Vầy 2026",
+        "p1Owner": "MA",
+        "p2Title": "Ra mắt Serum Trà Xanh",
+        "p2Owner": "TT",
+        "title": "Hai chiến dịch trọng tâm quý này",
+        "desc": "Theo dõi người phụ trách, giai đoạn duyệt và các bước còn lại ngay trên một thẻ."
+      }
+    },
+    "integrations": {
+      "title": "AI đọc dữ liệu, công cụ cũ của bạn giữ nguyên",
+      "subtitle": "Website, Zalo OA, tài liệu PDF/Excel, kênh bán hàng và phản hồi khách hàng cùng đổ về một nguồn sự thật.",
+      "g1": "Không bao giờ tự đăng khi chưa có người duyệt",
+      "g2": "Tài sản lưu tại kho Private S3 & khóa mã hóa AES-256-GCM",
+      "g3": "Một chạm ngắt kết nối hoặc thu hồi quyền bất cứ lúc nào",
+      "cta": "Khám phá kết nối",
+      "connectors": {
+        "web": "Website",
+        "zalo": "Zalo OA",
+        "docs": "PDF / Excel",
+        "social": "Social & Ads",
+        "webhook": "Webhook",
+        "voc": "VoC / CRM"
+      }
+    },
+    "faq": {
+      "pill": "Trước khi bạn bắt đầu",
+      "title": "Sáu điều đội ngũ thường hỏi đầu tiên",
+      "subtitle": "Cần trao đổi kỹ hơn về triển khai theo ngành hàng? Đội ngũ kỹ thuật phản hồi trực tiếp.",
+      "cta": "Liên hệ tư vấn",
+      "items": {
+        "01": {
+          "q": "Làm sao tránh việc AI tự bịa thông tin sản phẩm hay giá bán?",
+          "a": "Mọi dữ kiện rút ra từ website/PDF/Excel đều được gắn nhãn SOURCE_VERIFIED kèm nguồn gốc cụ thể, tách biệt hoàn toàn với đề xuất INFERRED để người dùng kiểm tra trước khi duyệt Brand Brain."
+        },
+        "02": {
+          "q": "Chữ tiếng Việt trên ảnh và video có bị lỗi dấu hoặc mất nét không?",
+          "a": "Image Studio sử dụng bộ render chữ Việt chuẩn hóa Unicode NFC, ngắt dòng tiếng Việt chính xác và tự động tạo lớp nền tương phản (auto-scrim) đạt chuẩn WCAG."
+        },
+        "03": {
+          "q": "Chi phí AI Credits có thể bị đội lên ngoài tầm kiểm soát không?",
+          "a": "Không. Mọi thao tác tốn phí đều chạy bước estimate-cost trước, dự giữ credits theo idempotency key và áp dụng trần hạn mức theo gói (ví dụ HARD_BLOCK trên SME Starter). Tác vụ lỗi được hoàn credit tự động."
+        },
+        "04": {
+          "q": "Shop nhỏ không có team Media chuyên nghiệp có dùng được không?",
+          "a": "Có. Gói SME Starter ẩn toàn bộ cấu hình phức tạp của doanh nghiệp lớn, chỉ giữ luồng 15 phút: nhập URL -> duyệt Brand Brain -> tạo bài/ảnh -> duyệt nhanh qua Zalo OA."
+        },
+        "05": {
+          "q": "Dữ liệu và hình ảnh riêng của từng thương hiệu có bị trộn lẫn không?",
+          "a": "Hệ thống cô lập hoàn toàn theo Organization, Workspace và Brand. Tất cả file upload và AI output nằm trong bucket private, chỉ truy cập qua presigned URL có thời hạn."
+        },
+        "06": {
+          "q": "Khi mở rộng thành nhiều nhãn hàng có phải chuyển nền tảng không?",
+          "a": "Không cần chuyển. Bạn chỉ cần nâng lên Mid-Market Growth để mở khóa 6 vai trò RBAC, tối đa 15 Brands, quy trình duyệt đa cấp, Video Studio và bộ phân tích Intelligence."
+        }
+      }
+    },
+    "closing": {
+      "pill": "Khép lại ngày làm việc gọn gàng",
+      "title": "Hoàn tất chiến dịch hôm nay không còn việc treo",
+      "subtitle": "Media AI tổng hợp những bài cần duyệt và tự chuẩn bị sẵn bản nháp cho sáng mai.",
+      "cta": "Tạo Brand Brain miễn phí",
+      "note": "14 ngày dùng thử · không cần thẻ",
+      "cardTitle": "Tổng kết cuối ngày 17:30",
+      "c1": "Đã duyệt 4 bài Facebook Tết qua Zalo OA",
+      "c2": "Đã xuất 12 ảnh chuẩn kích thước Shopee",
+      "c3": "Lên bản nháp brief cuối tuần cho ngày mai",
+      "tomorrowLabel": "Ngày mai:",
+      "tomorrowText": "6 biến thể ảnh Serum & báo cáo VoC tuần đã sẵn sàng chờ bạn lúc 08:30."
+    },
+    "footer": {
+      "description": "Nền tảng AI Media Operations giúp doanh nghiệp SME và đội ngũ Marketing Việt Nam chuẩn hóa thương hiệu, sản xuất đa kênh và kiểm duyệt tập trung.",
+      "col1Title": "Trang chính",
+      "col1Home": "Trang chủ",
+      "col1Plans": "Bảng giá",
+      "col1Faq": "Câu hỏi thường gặp",
+      "col2Title": "Nền tảng",
+      "col2Product": "5 năng lực cốt lõi",
+      "col2Studio": "Xem trước Studio",
+      "col2Stories": "Câu chuyện khách hàng",
+      "col2Setup": "Quy trình 3 bước",
+      "col3Title": "Hệ thống & Liên hệ",
+      "col3Status": "Trạng thái Backend (/status)",
+      "col3Location": "TP. Hồ Chí Minh, Việt Nam",
+      "col3Email": "hello@media-ai.vn",
+      "newsletterTitle": "Bản tin cập nhật sản phẩm",
+      "newsletterDesc": "Chia sẻ tính năng mới và kinh nghiệm vận hành Media AI mỗi tháng.",
+      "newsletterPlaceholder": "ban@congty.vn",
+      "newsletterSubmit": "Đăng ký",
+      "newsletterSuccessTitle": "Đã ghi nhận đăng ký",
+      "newsletterSuccessMsg": "Chúng tôi sẽ gửi bản tin cập nhật cho {email}.",
+      "newsletterError": "Vui lòng nhập địa chỉ email hợp lệ.",
+      "copyright": "© 2026 Media AI Studio. Bảo lưu mọi quyền.",
+      "madeIn": "Thiết kế theo chuẩn DESIGN.md · Song ngữ VI/EN"
+    },
+    "earlyAccess": {
+      "title": "Khởi tạo không gian Brand Brain của bạn",
+      "subtitle": "Chọn mô hình đội ngũ để chúng tôi chuẩn bị sẵn cấu hình workspace phù hợp.",
+      "segmentLabel": "Quy mô đội ngũ",
+      "smeOption": "SME Starter (1 Brand · Gọn nhẹ)",
+      "midOption": "Mid-Market Growth (Đa Brand · RBAC)",
+      "websiteLabel": "Website hoặc Fanpage thương hiệu (tùy chọn)",
+      "websitePlaceholder": "https://thuonghieucuaban.vn",
+      "emailLabel": "Email công việc *",
+      "emailPlaceholder": "ten@congty.vn",
+      "emailError": "Vui lòng nhập email hợp lệ.",
+      "submit": "Tiếp tục thiết lập",
+      "successTitle": "Đã lưu thông tin khởi tạo",
+      "successMsg": "Không gian {segment} đã được chuẩn bị cho {email}. Luồng đăng nhập & onboarding trực tiếp sẽ mở ở Wave 0B."
+    }
+  },
+  "auth": {
+    "validation": {
+      "emailInvalid": "Vui lòng nhập email hợp lệ.",
+      "passwordRequired": "Vui lòng nhập mật khẩu.",
+      "passwordMin": "Mật khẩu phải có ít nhất 8 ký tự.",
+      "fullNameRequired": "Vui lòng nhập họ tên."
+    },
+    "login": {
+      "badge": "Media AI Studio",
+      "title": "Đăng nhập vào không gian làm việc",
+      "subtitle": "Tiếp tục quản lý Brand Brain, chiến dịch và phê duyệt nội dung.",
+      "emailLabel": "Email công việc",
+      "emailPlaceholder": "ten@congty.vn",
+      "passwordLabel": "Mật khẩu",
+      "submit": "Đăng nhập",
+      "genericError": "Không thể đăng nhập. Vui lòng thử lại.",
+      "noAccount": "Chưa có tài khoản?",
+      "registerLink": "Đăng ký miễn phí"
+    },
+    "register": {
+      "badge": "14 ngày dùng thử miễn phí",
+      "title": "Khởi tạo tài khoản & Brand đầu tiên",
+      "subtitle": "Hệ thống tự động tạo Organization và Workspace mặc định theo quy mô của bạn.",
+      "segmentLabel": "Mô hình đội ngũ",
+      "segmentSme": "SME (1 Brand · Gọn nhẹ)",
+      "segmentMid": "Mid-Market (Đa Brand · RBAC)",
+      "fullNameLabel": "Họ và tên",
+      "fullNamePlaceholder": "Nguyễn Minh Anh",
+      "orgLabel": "Tên doanh nghiệp / thương hiệu (tùy chọn)",
+      "orgPlaceholder": "LumeSkin Vietnam",
+      "emailLabel": "Email công việc",
+      "emailPlaceholder": "ten@congty.vn",
+      "passwordLabel": "Mật khẩu",
+      "passwordHint": "Tối thiểu 8 ký tự",
+      "submit": "Tạo tài khoản & Vào Studio",
+      "genericError": "Đăng ký không thành công. Vui lòng thử lại.",
+      "hasAccount": "Đã có tài khoản?",
+      "loginLink": "Đăng nhập"
+    },
+    "invitation": {
+      "badge": "Lời mời tham gia đội ngũ",
+      "title": "Chấp nhận lời mời vào Organization",
+      "subtitle": "Xác nhận token lời mời để tham gia workspace với vai trò được phân quyền.",
+      "signInFirst": "Vui lòng đăng nhập hoặc tạo tài khoản bằng email được mời trước khi xác nhận.",
+      "goLogin": "Đăng nhập",
+      "goRegister": "Đăng ký tài khoản",
+      "tokenLabel": "Mã lời mời (Invitation Token)",
+      "tokenPlaceholder": "Dán mã token lời mời...",
+      "tokenRequired": "Vui lòng nhập mã lời mời.",
+      "acceptButton": "Tham gia Organization",
+      "successTitle": "Đã tham gia thành công",
+      "successMsg": "Bạn đã được thêm vào Organization. Đang mở Studio...",
+      "genericError": "Không thể xác nhận lời mời."
+    }
+  },
+  "profile": {
+    "pageTitle": "Hồ sơ cá nhân & Bảo mật",
+    "pageSubtitle": "Quản lý thông tin hiển thị, ngôn ngữ mặc định và mật khẩu đăng nhập.",
+    "infoTitle": "Thông tin tài khoản",
+    "fullNameLabel": "Họ và tên",
+    "timezoneLabel": "Múi giờ",
+    "avatarLabel": "URL ảnh đại diện",
+    "localeLabel": "Ngôn ngữ mặc định",
+    "saveBtn": "Lưu thay đổi",
+    "savedTitle": "Đã cập nhật hồ sơ",
+    "savedMsg": "Thông tin tài khoản của bạn đã được lưu.",
+    "passwordTitle": "Đổi mật khẩu",
+    "passwordDesc": "Sử dụng mật khẩu tối thiểu 8 ký tự để bảo vệ tài khoản.",
+    "currentPasswordLabel": "Mật khẩu hiện tại",
+    "newPasswordLabel": "Mật khẩu mới",
+    "passwordBtn": "Cập nhật mật khẩu",
+    "passwordSavedTitle": "Đổi mật khẩu thành công",
+    "passwordSavedMsg": "Mật khẩu mới đã được áp dụng.",
+    "errorTitle": "Không thể cập nhật",
+    "genericError": "Đã xảy ra lỗi khi lưu thông tin."
+  },
+  "studio": {
+    "activePlan": "Gói hiện tại",
+    "soonTag": "Sắp mở",
+    "toggleSidebar": "Thu gọn/mở rộng thanh bên",
+    "selectOrg": "Chọn Organization",
+    "selectWorkspace": "Chọn Workspace",
+    "selectBrand": "Chọn Brand",
+    "newBrandBtn": "Thêm Brand",
+    "creditsPill": "{remaining} / {limit} credits",
+    "creditsUnlimited": "Credits không giới hạn",
+    "nav": {
+      "today": "Hôm nay",
+      "brandBrain": "Brand Brain",
+      "campaigns": "Chiến dịch",
+      "videoStudio": "Video Studio",
+      "library": "Thư viện Private",
+      "approvals": "Phê duyệt",
+      "calendar": "Lịch đăng",
+      "intelligence": "Intelligence",
+      "profile": "Hồ sơ cá nhân",
+      "status": "Trạng thái API",
+      "logout": "Đăng xuất"
+    },
+    "createBrand": {
+      "title": "Tạo Brand mới",
+      "subtitle": "Mỗi Brand có Brand Brain, kho asset và bộ luật thương hiệu riêng biệt.",
+      "nameLabel": "Tên thương hiệu *",
+      "namePlaceholder": "Ví dụ: LumeSkin",
+      "nameRequired": "Vui lòng nhập tên thương hiệu.",
+      "industryLabel": "Ngành hàng",
+      "industryPlaceholder": "Mỹ phẩm, F&B, Thời trang...",
+      "languageLabel": "Ngôn ngữ chính",
+      "websiteLabel": "Website (tùy chọn)",
+      "submit": "Tạo Brand",
+      "successTitle": "Đã tạo Brand mới",
+      "successMsg": "Thương hiệu {name} đã sẵn sàng trong workspace.",
+      "errorTitle": "Không thể tạo Brand",
+      "genericError": "Đã xảy ra lỗi khi tạo Brand."
+    },
+    "dashboard": {
+      "greeting": "Chào {name}",
+      "activeContext": "{org} · Đang chọn Brand: {brand}",
+      "noBrandContext": "{org} · Chưa có Brand nào trong Workspace này",
+      "createBrandBtn": "Tạo Brand mới",
+      "emptyBrandPill": "Bước tiếp theo",
+      "emptyBrandTitle": "Tạo Brand đầu tiên để bắt đầu dựng Brand Brain",
+      "emptyBrandDesc": "Workspace của bạn đã sẵn sàng. Hãy tạo một Brand để nạp website/tài liệu và sinh bộ sáng tạo đầu tiên.",
+      "emptyBrandCta": "Tạo Brand đầu tiên",
+      "cards": {
+        "creditsTitle": "AI Credits còn lại",
+        "creditsSub": "Đã dùng {used} · Đang giữ {reserved}",
+        "brandsTitle": "Số lượng Brand",
+        "brandsSub": "Theo giới hạn gói hiện tại",
+        "storageTitle": "Dung lượng Private S3",
+        "storageSub": "Cô lập theo từng Brand",
+        "jobsTitle": "Tác vụ đang chạy",
+        "jobsSub": "Hàng đợi xử lý bất đồng bộ"
+      },
+      "next": {
+        "profileTitle": "Hoàn thiện hồ sơ cá nhân",
+        "profileDesc": "Cập nhật họ tên, múi giờ và mật khẩu bảo mật cho tài khoản.",
+        "profileCta": "Mở cài đặt hồ sơ",
+        "wave1Title": "Onboarding & Brand Brain",
+        "wave1Desc": "Quét website/PDF và kiểm chứng 8 domain dữ liệu thương hiệu.",
+        "wave2Title": "Campaign & Creative Studio",
+        "wave2Desc": "Tạo nội dung, ảnh chữ Việt và xuất gói ZIP đa kênh."
+      }
+    }
   }
 }

@@ -104,7 +104,8 @@ apiClient.interceptors.response.use(
       originalRequest &&
       !originalRequest._retry &&
       !originalRequest.url?.includes('/auth/login') &&
-      !originalRequest.url?.includes('/auth/refresh')
+      !originalRequest.url?.includes('/auth/refresh') &&
+      !originalRequest.url?.includes('/api/auth/')
     ) {
       if (isRefreshing) {
         return new Promise<string | null>((resolve, reject) => {
@@ -123,7 +124,7 @@ apiClient.interceptors.response.use(
       try {
         const refreshResponse = await axios.post<
           ResultMessage<{ accessToken?: string }> | { accessToken?: string }
-        >(`${envConfig.apiBaseUrl}${API_ENDPOINTS.AUTH.REFRESH}`, {}, { withCredentials: true });
+        >(API_ENDPOINTS.BFF_AUTH.REFRESH, {}, { withCredentials: true });
 
         const raw = refreshResponse.data;
         const newAccessToken = isResultMessageEnvelope(raw)
