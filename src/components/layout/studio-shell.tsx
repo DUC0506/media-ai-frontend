@@ -95,7 +95,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
     { key: 'calendar', href: '/calendar', icon: CalendarDays },
     { key: 'workflows', href: '/workflows', icon: Workflow },
     { key: 'opsReports', href: '/ops/reports', icon: BarChart3 },
-    ...(!isSmePlan ? [{ key: 'intelligence', icon: Zap, soon: true }] : []),
+    ...(!isSmePlan ? [{ key: 'intelligence', href: '/intelligence', icon: Zap }] : []),
   ];
 
   const handleLogout = async () => {

@@ -534,4 +534,182 @@ export const API_ENDPOINTS = {
     WEEKLY_STREAK: (orgId: string, workspaceId: string, brandId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/ops/weekly-digests/streak`,
   },
+  VOC: {
+    FEEDBACK: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/feedback`,
+    BATCHES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/batches`,
+    ANALYSIS_RUNS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/analysis-runs`,
+    CLUSTERS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/clusters`,
+    SYNTHESIZE_INSIGHTS: (orgId: string, workspaceId: string, brandId: string, runId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/analysis-runs/${runId}/insights/synthesize`,
+    INSIGHTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/insights`,
+    INSIGHT_OPPORTUNITIES: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      insightId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/insights/${insightId}/opportunities`,
+    OPPORTUNITIES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/opportunities`,
+    OPPORTUNITY_DISMISS: (orgId: string, workspaceId: string, brandId: string, oppId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/opportunities/${oppId}/dismiss`,
+    OPPORTUNITY_CONVERT: (orgId: string, workspaceId: string, brandId: string, oppId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/voc/opportunities/${oppId}/convert-to-brief`,
+  },
+  MARKET: {
+    WATCHLISTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/watchlists`,
+    TRENDS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/trends`,
+    TRENDS_SYNC: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/trends/sync`,
+    COMPETITORS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/competitors`,
+    COMPETITOR_ACTION: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      compId: string,
+      action: 'pause' | 'resume' | 'monitor'
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/competitors/${compId}/${action}`,
+    BENCHMARK_CONSENT: (orgId: string) => `/organizations/${orgId}/market/benchmark-consent`,
+    BENCHMARKS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/benchmarks`,
+    BENCHMARKS_COMPUTE: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/benchmarks/compute`,
+    OPPORTUNITIES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/opportunities`,
+    OPPORTUNITIES_DETECT: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/opportunities/detect`,
+    OPPORTUNITY_CONVERT: (orgId: string, workspaceId: string, brandId: string, oppId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/opportunities/${oppId}/convert-to-brief`,
+    REPORTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/reports`,
+    REPORTS_GENERATE: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/market/reports/generate`,
+  },
+  PERFORMANCE: {
+    SOURCES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/sources`,
+    SOURCES_HEALTH: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/sources/health`,
+    SOURCE_CONSENT: (orgId: string, workspaceId: string, brandId: string, connId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/sources/${connId}/consent`,
+    SOURCE_SYNC: (orgId: string, workspaceId: string, brandId: string, connId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/sources/${connId}/sync`,
+    MANUAL_ENTRIES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/manual-entries`,
+    METRIC_DEFINITIONS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/metric-definitions`,
+    OBSERVATIONS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/observations`,
+    RECONCILE: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/reconcile`,
+    RECONCILIATIONS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/reconciliations`,
+    FATIGUE: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/analytics/fatigue`,
+    VIDEO_RETENTION: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/analytics/video-retention`,
+    ANOMALIES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/anomalies`,
+    ANOMALY_ACK: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/anomalies/${id}/acknowledge`,
+    EXPERIMENTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/experiments`,
+    EXPERIMENT_VARIANTS: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/experiments/${id}/variants`,
+    EXPERIMENT_TRANSITION: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/experiments/${id}/transition`,
+    EXPERIMENT_EVALUATE: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/experiments/${id}/evaluate`,
+    EXPERIMENT_EVALUATIONS: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/experiments/${id}/evaluations`,
+    SIGNALS_RELIABILITY: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/signals/reliability`,
+    RECOMMENDATIONS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/recommendations`,
+    RECOMMENDATIONS_GENERATE: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/recommendations/generate`,
+    RECOMMENDATION_ACTION: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      id: string,
+      action: 'accept' | 'manual-execution' | 'dismiss'
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/recommendations/${id}/${action}`,
+    REPORTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/reports`,
+    REPORTS_GENERATE: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/reports/generate`,
+    REPORT_REDACT: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/reports/${id}/redact`,
+    ALERT_RULES: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/alert-rules`,
+    ALERTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/alerts`,
+    ALERT_ACK: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/performance/alerts/${id}/acknowledge`,
+  },
+  MEMORY: {
+    ITEMS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/items`,
+    ITEM_BY_ID: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/items/${id}`,
+    ITEM_ACTION: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      id: string,
+      action: 'confirm' | 'reject' | 'deprecate'
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/items/${id}/${action}`,
+    ITEM_LEGAL_HOLD: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/items/${id}/legal-hold`,
+    ITEM_VERSIONS: (orgId: string, workspaceId: string, brandId: string, id: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/items/${id}/versions`,
+    SETTINGS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/settings`,
+    AUDIT_EVENTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/audit-events`,
+    CONTEXT_PREVIEW: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/context/preview`,
+    CONTEXT_SNAPSHOTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/context/snapshots`,
+    SIGNALS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/signals`,
+    REVISION_PATTERNS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/revision-patterns`,
+    RULE_SUGGESTIONS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/rule-suggestions`,
+    RULE_SUGGESTION_ACTION: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      id: string,
+      action: 'promote' | 'dismiss'
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/rule-suggestions/${id}/${action}`,
+    SIMILARITY_CHECK: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/similarity/check`,
+    SIMILARITY_CHECKS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/similarity/checks`,
+    DIVERSITY_LATEST: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/diversity/latest`,
+    REUSABLE_ASSETS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/assets/reusable`,
+    EFFECTIVENESS_LATEST: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/effectiveness/latest`,
+    EFFECTIVENESS_SNAPSHOTS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/effectiveness/snapshots`,
+    RETENTION_PURGE_RUNS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/retention/purge-runs`,
+  },
 } as const;

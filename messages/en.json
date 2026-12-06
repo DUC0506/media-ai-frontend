@@ -1552,5 +1552,251 @@
       "allCampaigns": "All campaigns",
       "submitBtn": "Generate Report"
     }
+  },
+  "intelligence": {
+    "title": "Intelligence & Closed-Loop Learning",
+    "subtitle": "Turn customer voice, market trends, campaign performance, and creative memory into winning briefs.",
+    "activeBadge": "Ready",
+    "wave5bBadge": "Wave 5B",
+    "openCta": "Open Workspace",
+    "cards": {
+      "vocTitle": "Voice of Customer (VoC)",
+      "vocDesc": "Ingest customer reviews, cluster topics, review evidence-backed insights, and convert to briefs.",
+      "marketTitle": "Market Intelligence",
+      "marketDesc": "Track trend watchlists, monitor competitors, manage benchmark consent, and detect opportunities.",
+      "perfTitle": "Performance Analytics & A/B",
+      "perfDesc": "Monitor creative fatigue, video retention, anomaly alerts, and AI recommendations.",
+      "memoryTitle": "Creative Memory & Rule Promotion",
+      "memoryDesc": "Govern memory items, check similarity/diversity, and promote winning rules to Governance."
+    }
+  },
+  "voc": {
+    "title": "Voice of Customer (VoC Intelligence)",
+    "subtitle": "Ingest customer feedback, cluster topics, synthesize insights, and convert into Campaign Briefs.",
+    "startAnalysisBtn": "Run Topic Analysis",
+    "tabs": {
+      "ingest": "Ingest & Batches",
+      "clusters": "Topic Clusters",
+      "insights": "Insights",
+      "opportunities": "Content Opportunities"
+    },
+    "ingest": {
+      "title": "Ingest Customer Feedback",
+      "description": "Submit product reviews, social comments, or support tickets for clustering.",
+      "sourceTypeLabel": "Source type",
+      "productPlaceholder": "Product name...",
+      "textPlaceholder": "Enter customer review or feedback text...",
+      "submitBtn": "Ingest Feedback"
+    },
+    "batchesTitle": "Ingestion Batches",
+    "batchesEmpty": "No VoC ingestion batches yet.",
+    "clustersEmpty": "No topic clusters yet. Run topic analysis after ingesting feedback.",
+    "insightsEmpty": "No VoC insights synthesized yet.",
+    "generateOppsBtn": "Generate Opportunities",
+    "oppsEmpty": "No VoC content opportunities generated yet.",
+    "dismissBtn": "Dismiss",
+    "convertToBriefBtn": "Convert to Brief",
+    "convertedMsg": "Converted to brief for campaign {campaignId}.",
+    "openCampaignLink": "Open Campaign"
+  },
+  "market": {
+    "title": "Market & Competitor Intelligence",
+    "subtitle": "Monitor market watchlists, competitor timelines, consented benchmarks, and opportunities.",
+    "syncTrendsBtn": "Sync Trends",
+    "tabs": {
+      "trends": "Watchlists & Trends",
+      "competitors": "Competitors",
+      "benchmarks": "Benchmarks",
+      "opportunities": "Opportunities & Reports"
+    },
+    "watchlists": {
+      "title": "Trend Watchlists",
+      "description": "Define industry keywords and channels to monitor emerging signals.",
+      "namePlaceholder": "Watchlist name (e.g. Skincare Tet 2026)",
+      "industryPlaceholder": "Industry (e.g. BEAUTY)",
+      "keywordsPlaceholder": "Keywords (comma-separated)",
+      "createBtn": "Create Watchlist"
+    },
+    "trendsTitle": "Trend Signals",
+    "trendsEmpty": "No trend signals captured yet.",
+    "competitors": {
+      "namePlaceholder": "Competitor name...",
+      "websitePlaceholder": "Website URL...",
+      "createBtn": "Add Competitor",
+      "monitorBtn": "Monitor Now",
+      "pauseBtn": "Pause",
+      "resumeBtn": "Resume"
+    },
+    "benchmarks": {
+      "consentTitle": "Industry Benchmark Consent",
+      "consentDesc": "Opt in to anonymized cross-industry performance benchmark comparisons.",
+      "grantConsentBtn": "Grant Consent",
+      "revokeConsentBtn": "Revoke Consent",
+      "computeBtn": "Compute Benchmark"
+    },
+    "opps": {
+      "detectBtn": "Detect Opportunities",
+      "generateReportBtn": "Generate Market Report",
+      "reportQueuedMsg": "Market report generation job queued.",
+      "convertBtn": "Convert to Brief",
+      "convertedMsg": "Converted market opportunity to brief for campaign {campaignId}.",
+      "openCampaignLink": "Open Campaign"
+    },
+    "reportsTitle": "Market Reports"
+  },
+  "performance": {
+    "backToHub": "Back to Intelligence Hub",
+    "title": "Performance Analytics & A/B Experiments",
+    "subtitle": "Monitor source freshness, reconciled metrics, fatigue & anomalies, A/B experiments, and human-gated AI recommendations.",
+    "generateRecsBtn": "Generate Recommendations",
+    "tabs": {
+      "sources": "Sources & Metrics",
+      "signals": "Fatigue, Anomalies & Alerts",
+      "experiments": "A/B Experiments",
+      "recommendations": "Recommendations & Reports"
+    },
+    "sources": {
+      "configureTitle": "Configure Performance Source",
+      "configureDesc": "Connect ad or commerce data sources with freshness SLA and lookback windows.",
+      "connectionIdLabel": "Connection ID",
+      "platformLabel": "Source platform",
+      "slaLabel": "Freshness SLA (minutes)",
+      "saveBtn": "Save Source Config",
+      "healthTitle": "Connector Health",
+      "healthEmpty": "No performance sources configured yet.",
+      "syncBtn": "Sync Now",
+      "syncQueuedMsg": "Performance source sync queued (job: {jobId}).",
+      "observationsTitle": "Performance Observations",
+      "observationsEmpty": "No observations recorded yet.",
+      "reconciliationsTitle": "Reconciliation Runs",
+      "reconciliationsEmpty": "No reconciliation runs yet."
+    },
+    "signals": {
+      "reliabilityTitle": "Signal Reliability Advisor",
+      "reliabilityEmpty": "No reliability summaries yet.",
+      "causalOk": "Causal Eligible",
+      "preferenceOnly": "Preference Only",
+      "fatigueTitle": "Creative Fatigue & Video Retention",
+      "fatigueEmpty": "No creative fatigue or retention snapshots yet.",
+      "anomaliesTitle": "Performance Anomalies",
+      "anomaliesEmpty": "No performance anomalies detected.",
+      "ackAnomalyBtn": "Acknowledge Anomaly",
+      "acknowledgedBadge": "Acknowledged",
+      "alertsTitle": "Alerts & Threshold Rules",
+      "ruleNamePlaceholder": "Alert rule name...",
+      "createRuleBtn": "Create Rule",
+      "alertsEmpty": "No active alerts.",
+      "ackAlertBtn": "Acknowledge"
+    },
+    "experiments": {
+      "createTitle": "Create A/B Experiment",
+      "createDesc": "Design hypothesis-driven tests with SRM checks and zero automated execution.",
+      "titlePlaceholder": "Experiment title (e.g. Hook A vs Hook B)...",
+      "hypothesisPlaceholder": "Enter hypothesis statement...",
+      "createBtn": "Create Experiment",
+      "empty": "No A/B experiments created yet.",
+      "noAutoExecBadge": "No Auto-Exec",
+      "transitionBtn": "Transition -> {status}",
+      "evaluateBtn": "Evaluate Statistics",
+      "latestEvalTitle": "Latest Statistical Evaluation"
+    },
+    "recommendations": {
+      "empty": "No optimization recommendations yet.",
+      "acceptBtn": "Accept",
+      "dismissBtn": "Dismiss",
+      "manualExecBtn": "Record Manual Execution"
+    },
+    "reports": {
+      "title": "Performance Reports (Zero-PII)",
+      "description": "Generate anonymized performance snapshots with reversible privacy redaction overlays.",
+      "titlePlaceholder": "Report title...",
+      "generateBtn": "Generate Report",
+      "empty": "No performance report snapshots yet.",
+      "redactedBadge": "Redacted",
+      "redactBtn": "Redact"
+    }
+  },
+  "memory": {
+    "backToHub": "Back to Intelligence Hub",
+    "title": "Creative Memory & Closed-Loop Learning",
+    "subtitle": "Govern confirmed creative memory items, promote AI rule suggestions to Governance, check similarity, and inspect effectiveness.",
+    "tabs": {
+      "items": "Memory Items & Settings",
+      "suggestions": "Rule Suggestions & Signals",
+      "similarity": "Context Preview & Similarity",
+      "telemetry": "Effectiveness, Audit & Retention"
+    },
+    "items": {
+      "createTitle": "Propose Candidate Memory Item",
+      "createDesc": "New items start as CANDIDATE and enter prompt injection only after explicit confirmation.",
+      "topicPlaceholder": "Topic key (e.g. hook.style)...",
+      "titlePlaceholder": "Memory item title...",
+      "channelPlaceholder": "Channel scope (e.g. tiktok, or * for all)...",
+      "textPlaceholder": "Creative directive or learning note...",
+      "createBtn": "Create Candidate",
+      "allFilter": "All",
+      "empty": "No creative memory items yet.",
+      "confirmBtn": "Confirm",
+      "rejectBtn": "Reject",
+      "deprecateBtn": "Deprecate",
+      "legalHoldBtn": "Legal Hold",
+      "releaseHoldBtn": "Release Hold",
+      "deleteBtn": "Delete"
+    },
+    "settings": {
+      "title": "Brand Memory Settings",
+      "description": "Control prompt injection token and item budgets per brand.",
+      "memoryEnabledLabel": "Enable Creative Memory",
+      "injectionEnabledLabel": "Enable Context Injection",
+      "maxItemsLabel": "Max items (1-15)",
+      "maxTokensLabel": "Max tokens (100-800)",
+      "isolationNote": "Cross-brand sharing is unconditionally disabled.",
+      "saveBtn": "Save Settings"
+    },
+    "suggestions": {
+      "title": "AI-Inferred Rule Suggestions",
+      "description": "AI_INFERRED suggestions are never auto-applied; promoting creates a draft rule for four-eyes approval.",
+      "empty": "No AI rule suggestions yet.",
+      "evidenceCount": "{count} evidence",
+      "promoteBtn": "Promote to Governance",
+      "dismissBtn": "Dismiss",
+      "promotedMsg": "Created Governance draft rule {ruleId} pending approval.",
+      "openGovernanceLink": "Open Governance",
+      "signalsTitle": "Recent Learning Signals",
+      "signalsEmpty": "No learning signals ingested yet.",
+      "patternsTitle": "Recurring Revision Patterns",
+      "patternsEmpty": "No recurring revision patterns summarized yet."
+    },
+    "similarity": {
+      "previewTitle": "Closed-Loop Context Preview",
+      "previewDesc": "Inspect which CONFIRMED memory items are injected into the target Studio handler.",
+      "instructionsPlaceholder": "Optional user instructions...",
+      "previewBtn": "Preview Context",
+      "checkTitle": "Creative Similarity Check",
+      "checkDesc": "Compare draft copy against brand history embeddings to avoid creative repetition.",
+      "textPlaceholder": "Paste draft creative copy to check similarity...",
+      "checkBtn": "Check Similarity",
+      "diversityTitle": "Brand Diversity Snapshot",
+      "diversityEmpty": "No diversity snapshot computed yet.",
+      "reusableTitle": "Reusable Assets",
+      "reusableEmpty": "No reusable asset recommendations yet.",
+      "recentChecksTitle": "Recent Similarity Checks",
+      "recentChecksEmpty": "No similarity checks recorded yet."
+    },
+    "telemetry": {
+      "effectivenessTitle": "Memory Learning Effectiveness",
+      "effectivenessDesc": "Deterministic 0-credit telemetry tracking first-pass approval and edit rates.",
+      "computeBtn": "Compute Snapshot",
+      "effectivenessEmpty": "No effectiveness snapshot computed yet.",
+      "firstPassLabel": "First-Pass Approval",
+      "avgEditsLabel": "Avg Human Edits",
+      "utilizationLabel": "Memory Utilization",
+      "evidenceLabel": "Evidence Level",
+      "auditTitle": "Memory Audit Log (PII-Redacted)",
+      "auditEmpty": "No audit events recorded yet.",
+      "retentionTitle": "Retention Purge Runs",
+      "dryRunPurgeBtn": "Trigger Dry-Run Purge",
+      "retentionEmpty": "No retention purge runs yet."
+    }
   }
 }

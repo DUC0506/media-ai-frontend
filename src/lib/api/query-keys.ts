@@ -180,4 +180,71 @@ export const queryKeys = {
     weeklyStreak: (brandId: string) =>
       [...queryKeys.ops.all, brandId, 'weeklyStreak'] as const,
   },
+  voc: {
+    all: ['voc'] as const,
+    batches: (brandId: string) => [...queryKeys.voc.all, brandId, 'batches'] as const,
+    clusters: (brandId: string) => [...queryKeys.voc.all, brandId, 'clusters'] as const,
+    insights: (brandId: string) => [...queryKeys.voc.all, brandId, 'insights'] as const,
+    opportunities: (brandId: string) =>
+      [...queryKeys.voc.all, brandId, 'opportunities'] as const,
+  },
+  market: {
+    all: ['market'] as const,
+    watchlists: (brandId: string) => [...queryKeys.market.all, brandId, 'watchlists'] as const,
+    trends: (brandId: string) => [...queryKeys.market.all, brandId, 'trends'] as const,
+    competitors: (brandId: string) => [...queryKeys.market.all, brandId, 'competitors'] as const,
+    consent: (orgId: string) => [...queryKeys.market.all, orgId, 'consent'] as const,
+    benchmarks: (brandId: string) => [...queryKeys.market.all, brandId, 'benchmarks'] as const,
+    opportunities: (brandId: string) =>
+      [...queryKeys.market.all, brandId, 'opportunities'] as const,
+    reports: (brandId: string) => [...queryKeys.market.all, brandId, 'reports'] as const,
+  },
+  performance: {
+    all: ['performance'] as const,
+    sourcesHealth: (brandId: string) =>
+      [...queryKeys.performance.all, brandId, 'sourcesHealth'] as const,
+    metricDefinitions: (brandId: string) =>
+      [...queryKeys.performance.all, brandId, 'metricDefinitions'] as const,
+    observations: (brandId: string) =>
+      [...queryKeys.performance.all, brandId, 'observations'] as const,
+    reconciliations: (brandId: string) =>
+      [...queryKeys.performance.all, brandId, 'reconciliations'] as const,
+    fatigue: (brandId: string) => [...queryKeys.performance.all, brandId, 'fatigue'] as const,
+    videoRetention: (brandId: string) =>
+      [...queryKeys.performance.all, brandId, 'videoRetention'] as const,
+    anomalies: (brandId: string) => [...queryKeys.performance.all, brandId, 'anomalies'] as const,
+    signalsReliability: (brandId: string) =>
+      [...queryKeys.performance.all, brandId, 'signalsReliability'] as const,
+    experiments: (brandId: string) =>
+      [...queryKeys.performance.all, brandId, 'experiments'] as const,
+    experimentEvaluations: (brandId: string, experimentId: string) =>
+      [...queryKeys.performance.all, brandId, 'experimentEvaluations', experimentId] as const,
+    recommendations: (brandId: string) =>
+      [...queryKeys.performance.all, brandId, 'recommendations'] as const,
+    reports: (brandId: string) => [...queryKeys.performance.all, brandId, 'reports'] as const,
+    alerts: (brandId: string) => [...queryKeys.performance.all, brandId, 'alerts'] as const,
+  },
+  memory: {
+    all: ['memory'] as const,
+    items: (brandId: string, lifecycleStatus?: string) =>
+      [...queryKeys.memory.all, brandId, 'items', lifecycleStatus ?? 'ALL'] as const,
+    settings: (brandId: string) => [...queryKeys.memory.all, brandId, 'settings'] as const,
+    auditEvents: (brandId: string) => [...queryKeys.memory.all, brandId, 'auditEvents'] as const,
+    contextSnapshots: (brandId: string) =>
+      [...queryKeys.memory.all, brandId, 'contextSnapshots'] as const,
+    signals: (brandId: string) => [...queryKeys.memory.all, brandId, 'signals'] as const,
+    revisionPatterns: (brandId: string) =>
+      [...queryKeys.memory.all, brandId, 'revisionPatterns'] as const,
+    ruleSuggestions: (brandId: string) =>
+      [...queryKeys.memory.all, brandId, 'ruleSuggestions'] as const,
+    similarityChecks: (brandId: string) =>
+      [...queryKeys.memory.all, brandId, 'similarityChecks'] as const,
+    diversityLatest: (brandId: string) =>
+      [...queryKeys.memory.all, brandId, 'diversityLatest'] as const,
+    reusableAssets: (brandId: string) =>
+      [...queryKeys.memory.all, brandId, 'reusableAssets'] as const,
+    effectivenessLatest: (brandId: string) =>
+      [...queryKeys.memory.all, brandId, 'effectivenessLatest'] as const,
+    purgeRuns: (brandId: string) => [...queryKeys.memory.all, brandId, 'purgeRuns'] as const,
+  },
 } as const;

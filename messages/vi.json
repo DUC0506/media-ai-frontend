@@ -1552,5 +1552,251 @@
       "allCampaigns": "Tất cả chiến dịch",
       "submitBtn": "Sinh báo cáo"
     }
+  },
+  "intelligence": {
+    "title": "Trung tâm Intelligence & Learning Loop",
+    "subtitle": "Khép kín vòng lặp dữ liệu khách hàng, thị trường, hiệu suất và bộ nhớ sáng tạo.",
+    "activeBadge": "Sẵn sàng",
+    "wave5bBadge": "Wave 5B",
+    "openCta": "Mở không gian làm việc",
+    "cards": {
+      "vocTitle": "Voice of Customer (VoC)",
+      "vocDesc": "Thu thập phản hồi khách hàng, phân cụm chủ đề, insight có bằng chứng và chuyển thành Brief.",
+      "marketTitle": "Market Intelligence",
+      "marketDesc": "Theo dõi xu hướng, đối thủ, benchmark có đồng thuận và phát hiện cơ hội thị trường.",
+      "perfTitle": "Performance Analytics & A/B",
+      "perfDesc": "Theo dõi fatigue, retention, cảnh báo bất thường và khuyến nghị AI.",
+      "memoryTitle": "Creative Memory & Rule Promotion",
+      "memoryDesc": "Quản trị trí nhớ sáng tạo, kiểm tra tương đồng và thăng hạng quy tắc sang Governance."
+    }
+  },
+  "voc": {
+    "title": "Voice of Customer (VoC Intelligence)",
+    "subtitle": "Thu thập đánh giá, gom cụm chủ đề, tổng hợp insight và biến thành Campaign Brief.",
+    "startAnalysisBtn": "Chạy phân tích cụm",
+    "tabs": {
+      "ingest": "Thu thập & Batches",
+      "clusters": "Cụm chủ đề",
+      "insights": "Insights",
+      "opportunities": "Cơ hội Nội dung"
+    },
+    "ingest": {
+      "title": "Thu thập phản hồi khách hàng",
+      "description": "Gửi trực tiếp đánh giá sản phẩm, bình luận mạng xã hội hoặc ticket CSKH.",
+      "sourceTypeLabel": "Nguồn phản hồi",
+      "productPlaceholder": "Tên sản phẩm...",
+      "textPlaceholder": "Nhập nội dung phản hồi của khách hàng...",
+      "submitBtn": "Gửi phản hồi"
+    },
+    "batchesTitle": "Lịch sử Batches",
+    "batchesEmpty": "Chưa có batch thu thập dữ liệu nào.",
+    "clustersEmpty": "Chưa có cụm chủ đề nào. Hãy chạy phân tích sau khi nạp dữ liệu.",
+    "insightsEmpty": "Chưa có VoC insight nào.",
+    "generateOppsBtn": "Sinh Cơ hội Nội dung",
+    "oppsEmpty": "Chưa có cơ hội nội dung nào từ VoC.",
+    "dismissBtn": "Bỏ qua",
+    "convertToBriefBtn": "Convert to Brief",
+    "convertedMsg": "Đã chuyển thành Brief cho chiến dịch {campaignId}.",
+    "openCampaignLink": "Mở Chiến dịch"
+  },
+  "market": {
+    "title": "Market & Competitor Intelligence",
+    "subtitle": "Theo dõi xu hướng thị trường, đối thủ cạnh tranh, benchmark và phát hiện cơ hội.",
+    "syncTrendsBtn": "Đồng bộ xu hướng",
+    "tabs": {
+      "trends": "Watchlists & Xu hướng",
+      "competitors": "Đối thủ",
+      "benchmarks": "Benchmarks",
+      "opportunities": "Cơ hội & Báo cáo"
+    },
+    "watchlists": {
+      "title": "Watchlists theo dõi",
+      "description": "Định nghĩa ngành hàng và từ khóa để tự động thu thập tín hiệu xu hướng.",
+      "namePlaceholder": "Tên watchlist (vd: Skincare Tet 2026)",
+      "industryPlaceholder": "Ngành hàng (vd: BEAUTY)",
+      "keywordsPlaceholder": "Từ khóa (cách nhau dấu phẩy)",
+      "createBtn": "Tạo Watchlist"
+    },
+    "trendsTitle": "Tín hiệu Xu hướng (Trends)",
+    "trendsEmpty": "Chưa có tín hiệu xu hướng nào.",
+    "competitors": {
+      "namePlaceholder": "Tên đối thủ...",
+      "websitePlaceholder": "Website URL...",
+      "createBtn": "Thêm đối thủ",
+      "monitorBtn": "Theo dõi ngay",
+      "pauseBtn": "Tạm dừng",
+      "resumeBtn": "Tiếp tục"
+    },
+    "benchmarks": {
+      "consentTitle": "Đồng thuận Benchmark (Privacy Consent)",
+      "consentDesc": "Cho phép đối chiếu chỉ số ẩn danh theo ngành hàng.",
+      "grantConsentBtn": "Bật đồng thuận",
+      "revokeConsentBtn": "Thu hồi đồng thuận",
+      "computeBtn": "Tính Benchmark"
+    },
+    "opps": {
+      "detectBtn": "Phát hiện Cơ hội",
+      "generateReportBtn": "Sinh Market Report",
+      "reportQueuedMsg": "Đã đưa tác vụ sinh báo cáo thị trường vào hàng đợi.",
+      "convertBtn": "Convert to Brief",
+      "convertedMsg": "Đã tạo Brief từ cơ hội thị trường cho chiến dịch {campaignId}.",
+      "openCampaignLink": "Mở Chiến dịch"
+    },
+    "reportsTitle": "Market Reports"
+  },
+  "performance": {
+    "backToHub": "Quay lại Trung tâm Intelligence",
+    "title": "Performance Analytics & A/B Experiments",
+    "subtitle": "Theo dõi nguồn dữ liệu, đối soát số liệu, phát hiện fatigue/bất thường, thử nghiệm A/B và khuyến nghị AI có kiểm soát.",
+    "generateRecsBtn": "Sinh khuyến nghị AI",
+    "tabs": {
+      "sources": "Nguồn & Chỉ số",
+      "signals": "Fatigue, Bất thường & Cảnh báo",
+      "experiments": "Thử nghiệm A/B",
+      "recommendations": "Khuyến nghị & Báo cáo"
+    },
+    "sources": {
+      "configureTitle": "Cấu hình Nguồn Hiệu suất",
+      "configureDesc": "Kết nối kênh quảng cáo/đơn hàng với SLA làm mới và cửa sổ đối soát.",
+      "connectionIdLabel": "Connection ID",
+      "platformLabel": "Nền tảng",
+      "slaLabel": "SLA làm mới (phút)",
+      "saveBtn": "Lưu cấu hình nguồn",
+      "healthTitle": "Sức khỏe Kết nối",
+      "healthEmpty": "Chưa có nguồn hiệu suất nào được cấu hình.",
+      "syncBtn": "Đồng bộ ngay",
+      "syncQueuedMsg": "Đã đưa tác vụ đồng bộ nguồn vào hàng đợi (job: {jobId}).",
+      "observationsTitle": "Chỉ số quan sát (Observations)",
+      "observationsEmpty": "Chưa có dữ liệu quan sát.",
+      "reconciliationsTitle": "Lịch sử Đối soát",
+      "reconciliationsEmpty": "Chưa có lần đối soát nào."
+    },
+    "signals": {
+      "reliabilityTitle": "Độ tin cậy Tín hiệu (Signal Reliability)",
+      "reliabilityEmpty": "Chưa có đánh giá độ tin cậy tín hiệu.",
+      "causalOk": "Đủ chuẩn nhân quả",
+      "preferenceOnly": "Chỉ tham khảo sở thích",
+      "fatigueTitle": "Creative Fatigue & Video Retention",
+      "fatigueEmpty": "Chưa ghi nhận tín hiệu fatigue hay video retention.",
+      "anomaliesTitle": "Cảnh báo Bất thường",
+      "anomaliesEmpty": "Không phát hiện bất thường hiệu suất nào.",
+      "ackAnomalyBtn": "Xác nhận bất thường",
+      "acknowledgedBadge": "Đã xác nhận",
+      "alertsTitle": "Cảnh báo & Quy tắc ngưỡng",
+      "ruleNamePlaceholder": "Tên quy tắc cảnh báo...",
+      "createRuleBtn": "Tạo quy tắc",
+      "alertsEmpty": "Chưa có cảnh báo nào.",
+      "ackAlertBtn": "Xác nhận"
+    },
+    "experiments": {
+      "createTitle": "Tạo Thử nghiệm A/B",
+      "createDesc": "Thiết kế thử nghiệm giả thuyết với kiểm soát SRM và không tự động chạy thay đổi.",
+      "titlePlaceholder": "Tên thử nghiệm (vd: Hook A vs Hook B)...",
+      "hypothesisPlaceholder": "Nhập giả thuyết thử nghiệm...",
+      "createBtn": "Tạo thử nghiệm",
+      "empty": "Chưa có thử nghiệm A/B nào.",
+      "noAutoExecBadge": "No Auto-Exec",
+      "transitionBtn": "Chuyển -> {status}",
+      "evaluateBtn": "Đánh giá thống kê",
+      "latestEvalTitle": "Kết quả Đánh giá mới nhất"
+    },
+    "recommendations": {
+      "empty": "Chưa có khuyến nghị tối ưu nào.",
+      "acceptBtn": "Chấp nhận",
+      "dismissBtn": "Bỏ qua",
+      "manualExecBtn": "Ghi nhận đã thực thi thủ công"
+    },
+    "reports": {
+      "title": "Báo cáo Hiệu suất (Zero-PII)",
+      "description": "Sinh bản chụp báo cáo ẩn danh và hỗ trợ lớp che phủ riêng tư (redaction overlay).",
+      "titlePlaceholder": "Tiêu đề báo cáo...",
+      "generateBtn": "Sinh báo cáo",
+      "empty": "Chưa có báo cáo hiệu suất nào.",
+      "redactedBadge": "Đã che phủ (Redacted)",
+      "redactBtn": "Che phủ (Redact)"
+    }
+  },
+  "memory": {
+    "backToHub": "Quay lại Trung tâm Intelligence",
+    "title": "Creative Memory & Closed-Loop Learning",
+    "subtitle": "Quản trị trí nhớ sáng tạo đã xác nhận, đề xuất quy tắc sang Governance, kiểm tra tương đồng và hiệu quả học.",
+    "tabs": {
+      "items": "Trí nhớ & Cài đặt",
+      "suggestions": "Đề xuất Quy tắc & Tín hiệu",
+      "similarity": "Context Preview & Tương đồng",
+      "telemetry": "Hiệu quả, Audit & Retention"
+    },
+    "items": {
+      "createTitle": "Thêm Mục Trí nhớ Đề xuất",
+      "createDesc": "Mục mới tạo ở trạng thái CANDIDATE và chỉ nạp vào prompt sau khi xác nhận.",
+      "topicPlaceholder": "Topic key (vd: hook.style)...",
+      "titlePlaceholder": "Tiêu đề mục trí nhớ...",
+      "channelPlaceholder": "Kênh áp dụng (vd: tiktok, * nếu tất cả)...",
+      "textPlaceholder": "Nội dung chỉ dẫn sáng tạo...",
+      "createBtn": "Tạo mục trí nhớ",
+      "allFilter": "Tất cả",
+      "empty": "Chưa có mục trí nhớ sáng tạo nào.",
+      "confirmBtn": "Xác nhận",
+      "rejectBtn": "Từ chối",
+      "deprecateBtn": "Ngưng dùng",
+      "legalHoldBtn": "Giữ pháp lý",
+      "releaseHoldBtn": "Gỡ giữ pháp lý",
+      "deleteBtn": "Xóa"
+    },
+    "settings": {
+      "title": "Cấu hình Bộ nhớ Thương hiệu",
+      "description": "Kiểm soát ngân sách token/item khi nạp ngữ cảnh sáng tạo.",
+      "memoryEnabledLabel": "Bật Creative Memory",
+      "injectionEnabledLabel": "Cho phép nạp ngữ cảnh (Context Injection)",
+      "maxItemsLabel": "Số mục tối đa (1-15)",
+      "maxTokensLabel": "Ngân sách token (100-800)",
+      "isolationNote": "Chia sẻ chéo thương hiệu luôn tắt (Isolated per brand).",
+      "saveBtn": "Lưu cấu hình"
+    },
+    "suggestions": {
+      "title": "Đề xuất Quy tắc từ AI (Chờ thăng hạng)",
+      "description": "Các quy tắc AI_INFERRED không tự động áp dụng; cần duyệt 4-mắt khi thăng hạng sang Governance.",
+      "empty": "Chưa có đề xuất quy tắc nào.",
+      "evidenceCount": "{count} bằng chứng",
+      "promoteBtn": "Thăng hạng sang Governance",
+      "dismissBtn": "Bỏ qua",
+      "promotedMsg": "Đã tạo bản nháp Governance rule {ruleId} chờ phê duyệt.",
+      "openGovernanceLink": "Mở Governance",
+      "signalsTitle": "Tín hiệu Học tập gần đây",
+      "signalsEmpty": "Chưa có tín hiệu học tập nào.",
+      "patternsTitle": "Mẫu Chỉnh sửa Lặp lại (Revision Patterns)",
+      "patternsEmpty": "Chưa ghi nhận mẫu chỉnh sửa lặp lại."
+    },
+    "similarity": {
+      "previewTitle": "Xem trước Ngữ cảnh Prompt",
+      "previewDesc": "Kiểm tra các mục trí nhớ CONFIRMED được chọn cho Studio handler.",
+      "instructionsPlaceholder": "Chỉ dẫn người dùng tùy chọn...",
+      "previewBtn": "Xem trước Ngữ cảnh",
+      "checkTitle": "Kiểm tra Tương đồng Nội dung",
+      "checkDesc": "Đối chiếu embedding với lịch sử sáng tạo để tránh trùng lặp.",
+      "textPlaceholder": "Dán nội dung nháp để kiểm tra độ tương đồng...",
+      "checkBtn": "Kiểm tra tương đồng",
+      "diversityTitle": "Chỉ số Đa dạng Sáng tạo",
+      "diversityEmpty": "Chưa có bản chụp đa dạng.",
+      "reusableTitle": "Tài nguyên Đề xuất Tái sử dụng",
+      "reusableEmpty": "Chưa có tài nguyên tái sử dụng khả dụng.",
+      "recentChecksTitle": "Lịch sử Kiểm tra Tương đồng",
+      "recentChecksEmpty": "Chưa có lượt kiểm tra nào."
+    },
+    "telemetry": {
+      "effectivenessTitle": "Hiệu quả Học tập (Effectiveness)",
+      "effectivenessDesc": "Chỉ số tất định 0-credit theo tỷ lệ duyệt ngay lần đầu và số lần sửa.",
+      "computeBtn": "Tính Snapshot",
+      "effectivenessEmpty": "Chưa có bản chụp hiệu quả nào.",
+      "firstPassLabel": "Duyệt lần đầu",
+      "avgEditsLabel": "Số sửa TB",
+      "utilizationLabel": "Tỷ lệ dùng Memory",
+      "evidenceLabel": "Mức bằng chứng",
+      "auditTitle": "Nhật ký Audit (PII-Redacted)",
+      "auditEmpty": "Chưa có sự kiện audit nào.",
+      "retentionTitle": "Vòng chạy Dọn dữ liệu (Retention Purge)",
+      "dryRunPurgeBtn": "Chạy thử Retention Purge",
+      "retentionEmpty": "Chưa có lần chạy purge nào."
+    }
   }
 }
