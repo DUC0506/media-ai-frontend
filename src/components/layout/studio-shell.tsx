@@ -10,6 +10,7 @@ import {
   CheckSquare,
   FolderLock,
   LayoutDashboard,
+  ListChecks,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -77,11 +78,12 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
     { key: 'today', href: '/studio', icon: LayoutDashboard },
     { key: 'onboarding', href: '/onboarding', icon: Sparkles },
     { key: 'brandBrain', href: '/brand-brain', icon: Brain },
-    { key: 'campaigns', icon: Sparkles, soon: true },
+    { key: 'campaigns', href: '/campaigns', icon: Sparkles },
     ...(hasEntitlement('VIDEO_STUDIO_ENABLED')
-      ? [{ key: 'videoStudio', icon: Video, soon: true }]
+      ? [{ key: 'videoStudio', href: '/video-studio', icon: Video }]
       : []),
-    { key: 'library', icon: FolderLock, soon: true },
+    { key: 'library', href: '/library', icon: FolderLock },
+    { key: 'jobs', href: '/jobs', icon: ListChecks },
     { key: 'approvals', icon: CheckSquare, soon: true },
     { key: 'calendar', icon: CalendarDays, soon: true },
     ...(!isSmePlan ? [{ key: 'intelligence', icon: Zap, soon: true }] : []),

@@ -30,7 +30,8 @@ export default function StudioDashboardPage() {
     isLoading: tenantLoading,
   } = useTenantContext();
 
-  const { planName, getQuota, creditMeter, isLoading: subLoading } = useEntitlements(activeOrgId);
+  const { planName, getQuota, creditMeter, hasEntitlement, isLoading: subLoading } =
+    useEntitlements(activeOrgId);
 
   if (tenantLoading || subLoading) {
     return <LoadingSpinner text={tCommon('loading')} />;
@@ -229,10 +230,34 @@ export default function StudioDashboardPage() {
             <CardTitle className="text-base">{t('next.wave2Title')}</CardTitle>
             <CardDescription>{t('next.wave2Desc')}</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Badge variant="outline" className="font-mono text-[10px]">
-              Wave 2
-            </Badge>
+          <CardContent className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/campaigns"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] underline decoration-[var(--brand-accent)] underline-offset-4"
+            >
+              {t('next.wave2Cta')}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/library"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-body)] hover:text-[var(--text-primary)]"
+            >
+              {t('next.wave2LibraryCta')}
+            </Link>
+            <Link
+              href="/jobs"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-body)] hover:text-[var(--text-primary)]"
+            >
+              {t('next.wave2JobsCta')}
+            </Link>
+            {hasEntitlement('VIDEO_STUDIO_ENABLED') && (
+              <Link
+                href="/video-studio"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-body)] hover:text-[var(--text-primary)]"
+              >
+                {t('next.wave2VideoCta')}
+              </Link>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -46,8 +46,70 @@ export const API_ENDPOINTS = {
     CREDITS: (orgId: string) => `/organizations/${orgId}/usage/credits`,
   },
   ASSETS: {
+    LIST: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets`,
+    BY_ID: (orgId: string, workspaceId: string, brandId: string, assetId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}`,
+    UPLOAD_INIT: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/upload-init`,
+    UPLOAD_COMPLETE: (orgId: string, workspaceId: string, brandId: string, assetId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/upload-complete`,
+    UPLOAD_DIRECT: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/upload`,
     DOWNLOAD_URL: (orgId: string, workspaceId: string, brandId: string, assetId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/download-url`,
+    VERSIONS: (orgId: string, workspaceId: string, brandId: string, assetId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/versions`,
+    VERSION_UPLOAD_INIT: (orgId: string, workspaceId: string, brandId: string, assetId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/versions/upload-init`,
+    VERSION_UPLOAD_DIRECT: (orgId: string, workspaceId: string, brandId: string, assetId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/versions/upload`,
+    LINKS: (orgId: string, workspaceId: string, brandId: string, assetId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/links`,
+    LINK_BY_ID: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      assetId: string,
+      linkId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/${assetId}/links/${linkId}`,
+    LINKS_BY_TARGET: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/assets/by-target`,
+  },
+  FOLDERS: {
+    LIST: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/folders`,
+    BY_ID: (orgId: string, workspaceId: string, brandId: string, folderId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/folders/${folderId}`,
+  },
+  JOBS: {
+    LIST: (orgId: string) => `/organizations/${orgId}/jobs`,
+    BY_ID: (orgId: string, jobId: string) => `/organizations/${orgId}/jobs/${jobId}`,
+    CANCEL: (orgId: string, jobId: string) => `/organizations/${orgId}/jobs/${jobId}/cancel`,
+    DEAD_LETTERS: (orgId: string) => `/organizations/${orgId}/jobs/dead-letters`,
+    REQUEUE: (orgId: string, jobId: string) => `/organizations/${orgId}/jobs/${jobId}/requeue`,
+  },
+  VIDEO_STUDIO: {
+    CAPABILITIES: (orgId: string) => `/organizations/${orgId}/video-studio/capabilities`,
+    ESTIMATE_COST: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/videos/estimate-cost`,
+    STORYBOARDS: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/videos/storyboards`,
+    SCENES: (orgId: string, workspaceId: string, brandId: string, storyboardId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/storyboards/${storyboardId}/scenes`,
+    VOICEOVER: (orgId: string, workspaceId: string, brandId: string, storyboardId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/storyboards/${storyboardId}/voiceover`,
+    RENDER: (orgId: string, workspaceId: string, brandId: string, storyboardId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/storyboards/${storyboardId}/render`,
+  },
+  AUDIO_LIBRARY: {
+    TRACKS: (orgId: string) => `/organizations/${orgId}/audio-library/tracks`,
   },
   ONBOARDING: {
     SESSIONS: (orgId: string, workspaceId: string, brandId: string) =>
@@ -157,5 +219,105 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/brand-brain/first-creative/${proposalId}`,
     CONFIRM_PREVIEW: (orgId: string, workspaceId: string, brandId: string, proposalId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/brand-brain/first-creative/${proposalId}/confirm-preview`,
+  },
+  TEMPLATES: {
+    LIST: (orgId: string) => `/organizations/${orgId}/creative-templates`,
+    SEASONAL_SUGGESTIONS: (orgId: string) => `/organizations/${orgId}/seasonal-calendar/suggestions`,
+  },
+  CAMPAIGNS: {
+    LIST: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns`,
+    BY_ID: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}`,
+    DETAIL_WORKSPACE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/workspace`,
+    BRIEFS: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/briefs`,
+    STRATEGY_ESTIMATE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/strategy/estimate-cost`,
+    STRATEGY_GENERATE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/strategy/generate`,
+    CONCEPTS_GENERATE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      strategyId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/strategies/${strategyId}/concepts/generate`,
+    CONCEPT_SELECT: (orgId: string, workspaceId: string, brandId: string, conceptId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/concepts/${conceptId}/select`,
+  },
+  STUDIO: {
+    CONTENT_ESTIMATE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content/estimate-cost`,
+    CONTENT_GENERATE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content/generate`,
+    ITEM_REGENERATE: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/regenerate`,
+    ITEM_VARIATIONS: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/variations`,
+    ITEM_REVISIONS: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/revisions`,
+    ITEM_APPROVE: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/approve`,
+    ITEM_REJECT: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/reject`,
+    IMAGE_ESTIMATE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/images/estimate-cost`,
+    IMAGE_GENERATE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/images/generate`,
+    IMAGE_EDIT: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/images/edit`,
+    IMAGE_ADAPT_SIZES: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/images/adapt-sizes`,
+    IMAGE_APPLY_TYPOGRAPHY: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      itemId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/images/apply-typography`,
+    COST_SUMMARY: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/cost-summary`,
+    EXPORTS: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/exports`,
+    EXPORT_DOWNLOAD: (orgId: string, workspaceId: string, brandId: string, exportId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/exports/${exportId}/download`,
   },
 } as const;

@@ -57,4 +57,53 @@ export const queryKeys = {
     detail: (brandId: string, proposalId: string) =>
       [...queryKeys.firstCreative.all, brandId, 'detail', proposalId] as const,
   },
+  seasonal: {
+    all: ['seasonal'] as const,
+    suggestions: (orgId: string) => [...queryKeys.seasonal.all, orgId, 'suggestions'] as const,
+  },
+  campaigns: {
+    all: ['campaigns'] as const,
+    list: (brandId: string) => [...queryKeys.campaigns.all, brandId, 'list'] as const,
+    workspace: (brandId: string, campaignId: string) =>
+      [...queryKeys.campaigns.all, brandId, campaignId, 'workspace'] as const,
+    costSummary: (brandId: string, campaignId: string) =>
+      [...queryKeys.campaigns.all, brandId, campaignId, 'costSummary'] as const,
+  },
+  studio: {
+    all: ['studio'] as const,
+    revisions: (brandId: string, itemId: string) =>
+      [...queryKeys.studio.all, brandId, itemId, 'revisions'] as const,
+  },
+  folders: {
+    all: ['folders'] as const,
+    list: (brandId: string) => [...queryKeys.folders.all, brandId, 'list'] as const,
+  },
+  assets: {
+    all: ['assets'] as const,
+    list: (brandId: string, filtersKey: string) =>
+      [...queryKeys.assets.all, brandId, 'list', filtersKey] as const,
+    detail: (brandId: string, assetId: string) =>
+      [...queryKeys.assets.all, brandId, 'detail', assetId] as const,
+    versions: (brandId: string, assetId: string) =>
+      [...queryKeys.assets.all, brandId, 'versions', assetId] as const,
+    links: (brandId: string, assetId: string) =>
+      [...queryKeys.assets.all, brandId, 'links', assetId] as const,
+  },
+  jobs: {
+    all: ['jobs'] as const,
+    list: (orgId: string, filtersKey: string) =>
+      [...queryKeys.jobs.all, orgId, 'list', filtersKey] as const,
+    detail: (orgId: string, jobId: string) =>
+      [...queryKeys.jobs.all, orgId, 'detail', jobId] as const,
+    deadLetters: (orgId: string, page: number) =>
+      [...queryKeys.jobs.all, orgId, 'deadLetters', page] as const,
+  },
+  videoStudio: {
+    all: ['videoStudio'] as const,
+    capabilities: (orgId: string) => [...queryKeys.videoStudio.all, orgId, 'capabilities'] as const,
+  },
+  audioLibrary: {
+    all: ['audioLibrary'] as const,
+    tracks: (orgId: string) => [...queryKeys.audioLibrary.all, orgId, 'tracks'] as const,
+  },
 } as const;
