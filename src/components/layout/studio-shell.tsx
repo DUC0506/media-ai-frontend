@@ -75,7 +75,8 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
 
   const navItems: NavEntry[] = [
     { key: 'today', href: '/studio', icon: LayoutDashboard },
-    { key: 'brandBrain', icon: Brain, soon: true },
+    { key: 'onboarding', href: '/onboarding', icon: Sparkles },
+    { key: 'brandBrain', href: '/brand-brain', icon: Brain },
     { key: 'campaigns', icon: Sparkles, soon: true },
     ...(hasEntitlement('VIDEO_STUDIO_ENABLED')
       ? [{ key: 'videoStudio', icon: Video, soon: true }]
@@ -97,7 +98,10 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
     <nav className="space-y-1" aria-label="Studio navigation">
       {navItems.map((item) => {
         const Icon = item.icon;
-        const isActive = item.href ? pathname === item.href : false;
+        const isActive = item.href
+          ? pathname === item.href ||
+            (item.href !== '/studio' && pathname.startsWith(`${item.href}/`))
+          : false;
 
         if (item.href) {
           return (

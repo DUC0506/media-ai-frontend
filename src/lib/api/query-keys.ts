@@ -34,4 +34,27 @@ export const queryKeys = {
     byOrg: (orgId: string) => [...queryKeys.subscription.all, orgId, 'detail'] as const,
     credits: (orgId: string) => [...queryKeys.subscription.all, orgId, 'credits'] as const,
   },
+  onboarding: {
+    all: ['onboarding'] as const,
+    sessions: (brandId: string) => [...queryKeys.onboarding.all, brandId, 'sessions'] as const,
+    session: (brandId: string, sessionId: string) =>
+      [...queryKeys.onboarding.all, brandId, 'session', sessionId] as const,
+  },
+  brandBrain: {
+    all: ['brandBrain'] as const,
+    current: (brandId: string) => [...queryKeys.brandBrain.all, brandId, 'current'] as const,
+    versions: (brandId: string) => [...queryKeys.brandBrain.all, brandId, 'versions'] as const,
+    version: (brandId: string, versionId: string) =>
+      [...queryKeys.brandBrain.all, brandId, 'version', versionId] as const,
+    history: (brandId: string, versionId: string) =>
+      [...queryKeys.brandBrain.all, brandId, 'history', versionId] as const,
+    diff: (brandId: string, baseId: string | null, targetId: string) =>
+      [...queryKeys.brandBrain.all, brandId, 'diff', baseId ?? 'parent', targetId] as const,
+  },
+  firstCreative: {
+    all: ['firstCreative'] as const,
+    list: (brandId: string) => [...queryKeys.firstCreative.all, brandId, 'list'] as const,
+    detail: (brandId: string, proposalId: string) =>
+      [...queryKeys.firstCreative.all, brandId, 'detail', proposalId] as const,
+  },
 } as const;

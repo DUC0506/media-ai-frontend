@@ -204,10 +204,20 @@ export default function StudioDashboardPage() {
             <CardTitle className="text-base">{t('next.wave1Title')}</CardTitle>
             <CardDescription>{t('next.wave1Desc')}</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Badge variant="outline" className="font-mono text-[10px]">
-              Wave 1
-            </Badge>
+          <CardContent className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/onboarding"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] underline decoration-[var(--brand-accent)] underline-offset-4"
+            >
+              {t('next.wave1OnboardingCta')}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/brand-brain"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-body)] hover:text-[var(--text-primary)]"
+            >
+              {t('next.wave1BrainCta')}
+            </Link>
           </CardContent>
         </Card>
 
