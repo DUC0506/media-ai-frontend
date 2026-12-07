@@ -672,6 +672,9 @@
       "workflows": "Workflows & ChatOps",
       "opsReports": "Ops Reports",
       "intelligence": "Intelligence",
+      "eval": "AI Eval",
+      "team": "Team & RBAC",
+      "billing": "Billing & Usage",
       "profile": "Profile",
       "integrations": "Integrations & Zalo",
       "status": "API Status",
@@ -1797,6 +1800,277 @@
       "retentionTitle": "Retention Purge Runs",
       "dryRunPurgeBtn": "Trigger Dry-Run Purge",
       "retentionEmpty": "No retention purge runs yet."
+    }
+  },
+  "settingsNav": {
+    "ariaLabel": "Organization settings navigation",
+    "team": "Team",
+    "billing": "Billing & Plans",
+    "costLedger": "Cost Ledger",
+    "auditLogs": "Audit Logs",
+    "integrations": "Integrations & Zalo",
+    "profile": "Profile"
+  },
+  "team": {
+    "noOrgSelected": "Select or create an organization before managing team members.",
+    "title": "Team & RBAC Permissions",
+    "subtitle": "Manage organization members, assign 6 RBAC roles, and control pending email invitations.",
+    "inviteCreatedBanner": "Invitation created for {email} with role {role}.",
+    "inviteTokenLabel": "Invitation Token",
+    "invite": {
+      "title": "Invite Member",
+      "description": "Send an invitation link with an explicit tenant RBAC role.",
+      "emailLabel": "Member email",
+      "emailPlaceholder": "member@company.vn",
+      "roleLabel": "RBAC role",
+      "submitBtn": "Send Invitation"
+    },
+    "membersTitle": "Organization Members",
+    "membersEmpty": "No active organization members found.",
+    "memberRoleAria": "Role for {userId}",
+    "removeBtn": "Remove",
+    "invitationsTitle": "Pending Invitations",
+    "invitationsEmpty": "No pending invitations.",
+    "revokeBtn": "Revoke"
+  },
+  "billing": {
+    "noOrgSelected": "Select an organization to inspect subscriptions and quotas.",
+    "title": "Subscription Plans & Credit Quotas",
+    "subtitle": "Inspect active plan limits, upgrade or switch plans, and audit monthly credit consumption.",
+    "catalogTitle": "Available Plans",
+    "perMonth": "month",
+    "overageLabel": "Overage policy",
+    "currentPlanBadge": "Current Plan",
+    "switchPlanBtn": "Switch Plan",
+    "quotasTitle": "Quota Consumption",
+    "quotasEmpty": "No quota metrics reported.",
+    "overriddenBadge": "Overridden",
+    "entitlementsTitle": "Effective Entitlements",
+    "entitlementsEmpty": "No effective entitlements configured.",
+    "enabledBadge": "Enabled",
+    "disabledBadge": "Disabled",
+    "transactionsTitle": "Credit Transactions",
+    "transactionsEmpty": "No credit transactions recorded yet."
+  },
+  "costLedger": {
+    "noOrgSelected": "Select an organization to inspect the AI Cost Ledger.",
+    "title": "AI Cost Ledger & Cost per Approved Asset",
+    "subtitle": "Track USD micro-costs, credits consumed, provider breakdowns, and per-asset unit economics.",
+    "kpis": {
+      "totalCostUsd": "Total AI Cost (USD)",
+      "totalCredits": "Total Credits Charged",
+      "approvedAssets": "Approved Assets",
+      "costPerApprovedAsset": "Cost / Approved Asset"
+    },
+    "breakdown": {
+      "byCapability": "Cost by Capability",
+      "byProvider": "Cost by Provider",
+      "empty": "No breakdown rows available."
+    },
+    "assetTrace": {
+      "title": "Asset Cost Trace",
+      "description": "Look up accumulated AI calls and credits attributed to a single asset ID.",
+      "placeholder": "Enter Asset ID...",
+      "submitBtn": "Trace Asset Cost"
+    },
+    "entriesTitle": "AI Call Ledger Entries",
+    "filterCapabilityAria": "Filter by capability",
+    "allCapabilities": "All capabilities",
+    "providerPlaceholder": "Filter provider (e.g. gemini)...",
+    "entriesEmpty": "No AI cost ledger entries recorded yet."
+  },
+  "auditLogs": {
+    "noOrgSelected": "Select an organization to inspect audit logs.",
+    "title": "Organization Audit Logs",
+    "subtitle": "Inspect immutable security, role, governance, and billing audit events with trace correlation.",
+    "listTitle": "Audit Trail",
+    "actionPlaceholder": "Filter action...",
+    "resourcePlaceholder": "Filter resourceType...",
+    "empty": "No matching audit log entries found.",
+    "prevBtn": "Previous",
+    "nextBtn": "Next"
+  },
+  "eval": {
+    "noOrgSelected": "Select an organization to run AI evaluation suites.",
+    "title": "AI Eval Harness & Vietnamese Regression Lab",
+    "subtitle": "Manage evaluation suites, validate Vietnamese spelling and product facts, and detect prompt regressions.",
+    "suites": {
+      "createTitle": "Create Eval Suite",
+      "createDesc": "Define a benchmark suite for Vietnamese copywriting, image, or video generation.",
+      "codePlaceholder": "Suite code (e.g. vn-skincare-v1)...",
+      "namePlaceholder": "Eval Suite name...",
+      "useCaseAria": "Eval use case type",
+      "capabilityAria": "Evaluated AI capability",
+      "createBtn": "Create Eval Suite",
+      "listTitle": "Eval Suites",
+      "empty": "No eval suites created yet.",
+      "selectPrompt": "Select an eval suite on the left to manage cases and execute runs."
+    },
+    "run": {
+      "title": "Execute Eval Suite",
+      "description": "Run all active cases in this suite against the specified prompt version and model.",
+      "promptVersionPlaceholder": "Prompt v1",
+      "providerPlaceholder": "Provider (optional)",
+      "modelPlaceholder": "Model code (optional)",
+      "submitBtn": "Run Suite"
+    },
+    "cases": {
+      "title": "Eval Cases",
+      "keyPlaceholder": "Case key (e.g. serum-benefit-01)...",
+      "titlePlaceholder": "Eval case title...",
+      "promptPlaceholder": "Enter input prompt for evaluation...",
+      "factsPlaceholder": "Expected facts (comma-separated)...",
+      "prohibitedPlaceholder": "Prohibited terms (comma-separated)...",
+      "viChecksLabel": "Enable Vietnamese tone & diacritic quality checks",
+      "addBtn": "Add Case",
+      "empty": "No eval cases defined for this suite yet.",
+      "viBadge": "Vietnamese Checks"
+    },
+    "compare": {
+      "title": "Run History & Regression Comparator",
+      "runsEmpty": "No eval runs recorded yet.",
+      "baselineAria": "Select Baseline Run",
+      "candidateAria": "Select Candidate Run",
+      "submitBtn": "Compare Runs",
+      "regressionBadge": "Regression Detected",
+      "noRegressionBadge": "No Regression"
+    }
+  },
+  "admin": {
+    "guard": {
+      "forbiddenTitle": "403 — Platform Admin Access Required",
+      "forbiddenDesc": "Your current session does not hold Platform Admin privileges. Sign in via the isolated Admin login.",
+      "adminLoginBtn": "Admin Sign In",
+      "backStudioBtn": "Back to Studio"
+    },
+    "shell": {
+      "brand": "Media AI Platform Admin",
+      "isolatedBadge": "Isolated",
+      "navAria": "Platform Admin navigation",
+      "nav": {
+        "portal": "Orgs & Users",
+        "aiProviders": "AI Providers",
+        "reconciliation": "Reconciliation & Policies"
+      },
+      "toStudioLink": "Tenant Studio",
+      "logoutBtn": "Sign out"
+    },
+    "login": {
+      "title": "Platform Admin Sign In",
+      "subtitle": "Isolated operator console for Media AI platform administrators.",
+      "emailLabel": "Admin email",
+      "passwordLabel": "Password",
+      "submitBtn": "Sign in to Admin Portal",
+      "tenantLoginLink": "Switch to Tenant user login",
+      "genericError": "Unable to authenticate Admin session."
+    },
+    "portal": {
+      "title": "Platform Admin Portal",
+      "subtitle": "Manage tenant organizations, quota/entitlement/credit overrides, user directory, dead-letters, and global audits.",
+      "tabs": {
+        "organizations": "Organizations & Overrides",
+        "users": "Users",
+        "deadLetters": "Dead-Letter Queue",
+        "auditLogs": "Platform Audit Logs"
+      },
+      "orgs": {
+        "listTitle": "Organizations",
+        "empty": "No organizations found.",
+        "statusAria": "Status for {name}",
+        "quotaTitle": "Quota Override",
+        "selectOrgHint": "Select an organization on the left",
+        "quotaKeyAria": "Select Quota Key",
+        "quotaLimitPlaceholder": "New limit value...",
+        "reasonPlaceholder": "Audit reason...",
+        "saveQuotaBtn": "Save Quota Override",
+        "quotaSavedMsg": "Saved quota override {key} for {orgId}.",
+        "entitlementTitle": "Entitlement Override",
+        "entKeyAria": "Select Entitlement Key",
+        "entEnabledLabel": "Enable entitlement for organization",
+        "saveEntBtn": "Save Entitlement Override",
+        "entSavedMsg": "Saved entitlement {key} for {orgId}.",
+        "creditsTitle": "Adjust Credits",
+        "creditsDeltaPlaceholder": "Credits delta (+/-)...",
+        "adjustCreditsBtn": "Apply Credit Adjustment",
+        "creditsSavedMsg": "Applied {delta} credits adjustment for {orgId}."
+      },
+      "users": {
+        "title": "Platform User Directory",
+        "empty": "No users found.",
+        "statusAria": "Status for {email}"
+      },
+      "dlq": {
+        "title": "Global Dead-Letter Queue",
+        "empty": "No dead-lettered jobs found."
+      },
+      "audit": {
+        "title": "Global Platform Audit Logs",
+        "orgPlaceholder": "Filter Organization ID...",
+        "actionPlaceholder": "Filter action...",
+        "empty": "No platform audit logs found."
+      }
+    },
+    "aiProviders": {
+      "title": "AI Provider Profiles & Routing",
+      "subtitle": "Toggle provider availability, tune routing priority, and adjust credit rates per capability.",
+      "empty": "No AI provider profiles configured.",
+      "enabledBadge": "Enabled",
+      "disabledBadge": "Disabled",
+      "priorityLabel": "Priority",
+      "creditsPerUnitLabel": "Credits / Unit",
+      "saveBtn": "Save Profile",
+      "enableBtn": "Enable",
+      "disableBtn": "Disable"
+    },
+    "reconciliation": {
+      "title": "Reconciliation Queues & System Policies",
+      "subtitle": "Resolve stuck Brand Brain/Studio/VoC credit reservations, approve Market source policies, and activate default governance rules.",
+      "tabs": {
+        "brandBrain": "Brand Brain Queue",
+        "studioVoc": "Studio & VoC",
+        "marketPolicies": "Market Policies",
+        "governance": "System Governance"
+      },
+      "brandBrain": {
+        "title": "Pending Brand Brain Reconciliations",
+        "description": "Commit or release reserved credits for stalled First Creative proposals.",
+        "empty": "No pending Brand Brain reconciliations.",
+        "commitBtn": "Commit Credits",
+        "releaseBtn": "Release Credits"
+      },
+      "studioVoc": {
+        "studioTitle": "Reconcile Studio Reservation",
+        "studioDesc": "Manually resolve uncertain credit reservations from Content/Image Studio.",
+        "reservationPlaceholder": "Reservation ID...",
+        "orgPlaceholder": "Organization ID...",
+        "studioDecisionAria": "Studio reconciliation decision",
+        "studioSubmitBtn": "Reconcile Reservation",
+        "studioDoneMsg": "Reconciled Studio reservation {id}.",
+        "vocTitle": "Resolve Uncertain VoC Attempt",
+        "vocDesc": "Settle uncertain billing states from VoC AI dispatch attempts.",
+        "vocRunPlaceholder": "VoC Run ID...",
+        "vocAttemptPlaceholder": "Attempt ID...",
+        "vocOutcomeAria": "VoC manual resolution outcome",
+        "vocEvidencePlaceholder": "Evidence reference...",
+        "vocReasonPlaceholder": "Resolution reason...",
+        "vocSubmitBtn": "Resolve VoC Attempt",
+        "vocDoneMsg": "Resolved VoC attempt {id}."
+      },
+      "marketPolicies": {
+        "upsertTitle": "Upsert Market Source Policy",
+        "providerPlaceholder": "Provider code (e.g. TIKTOK_TRENDS)...",
+        "sourceNamePlaceholder": "Source display name...",
+        "saveBtn": "Save Source Policy",
+        "listTitle": "Market Source Policies",
+        "empty": "No market source policies configured.",
+        "approveBtn": "Approve",
+        "suspendBtn": "Suspend"
+      },
+      "governance": {
+        "title": "System Default Governance Rules",
+        "empty": "No system default governance rules found.",
+        "approveBtn": "Approve Version"
+      }
     }
   }
 }

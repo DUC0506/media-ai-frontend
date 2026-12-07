@@ -247,4 +247,46 @@ export const queryKeys = {
       [...queryKeys.memory.all, brandId, 'effectivenessLatest'] as const,
     purgeRuns: (brandId: string) => [...queryKeys.memory.all, brandId, 'purgeRuns'] as const,
   },
+  team: {
+    all: ['team'] as const,
+    members: (orgId: string) => [...queryKeys.team.all, orgId, 'members'] as const,
+    invitations: (orgId: string) => [...queryKeys.team.all, orgId, 'invitations'] as const,
+  },
+  costLedger: {
+    all: ['costLedger'] as const,
+    summary: (orgId: string) => [...queryKeys.costLedger.all, orgId, 'summary'] as const,
+    entries: (orgId: string, filtersKey: string) =>
+      [...queryKeys.costLedger.all, orgId, 'entries', filtersKey] as const,
+    assetTrace: (orgId: string, assetId: string) =>
+      [...queryKeys.costLedger.all, orgId, 'assetTrace', assetId] as const,
+  },
+  auditLogs: {
+    all: ['auditLogs'] as const,
+    list: (orgId: string, filtersKey: string) =>
+      [...queryKeys.auditLogs.all, orgId, filtersKey] as const,
+  },
+  eval: {
+    all: ['eval'] as const,
+    suites: (orgId: string) => [...queryKeys.eval.all, orgId, 'suites'] as const,
+    suiteDetail: (orgId: string, suiteId: string) =>
+      [...queryKeys.eval.all, orgId, 'suite', suiteId] as const,
+    runs: (orgId: string, suiteId: string) =>
+      [...queryKeys.eval.all, orgId, 'runs', suiteId] as const,
+    runDetail: (orgId: string, runId: string) =>
+      [...queryKeys.eval.all, orgId, 'run', runId] as const,
+    compare: (orgId: string, baselineId: string, candidateId: string) =>
+      [...queryKeys.eval.all, orgId, 'compare', baselineId, candidateId] as const,
+  },
+  admin: {
+    all: ['admin'] as const,
+    organizations: () => [...queryKeys.admin.all, 'organizations'] as const,
+    users: () => [...queryKeys.admin.all, 'users'] as const,
+    aiProviders: () => [...queryKeys.admin.all, 'aiProviders'] as const,
+    deadLetters: () => [...queryKeys.admin.all, 'deadLetters'] as const,
+    auditLogs: (filtersKey: string) => [...queryKeys.admin.all, 'auditLogs', filtersKey] as const,
+    brandBrainReconciliations: () =>
+      [...queryKeys.admin.all, 'brandBrainReconciliations'] as const,
+    marketPolicies: () => [...queryKeys.admin.all, 'marketPolicies'] as const,
+    governanceRules: () => [...queryKeys.admin.all, 'governanceRules'] as const,
+  },
 } as const;

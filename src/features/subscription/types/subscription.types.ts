@@ -79,3 +79,32 @@ export interface UsageCreditsView {
   usage: UsageOverview;
   transactions: PageResponse<CreditTransaction>;
 }
+
+export interface PlanQuotaLimit {
+  id: string;
+  planId: string;
+  quotaKey: QuotaKey;
+  limitValue: number;
+  resetPeriod: string;
+  enforcementMode: string;
+}
+
+export interface PlanEntitlement {
+  id: string;
+  planId: string;
+  entitlementKey: EntitlementKey;
+  enabled: boolean;
+  config: Record<string, unknown>;
+}
+
+export interface PlanCatalogView {
+  id: string;
+  code: string;
+  name: string;
+  segment: string;
+  monthlyPriceVnd: number;
+  defaultOveragePolicy: string;
+  tierRank: number;
+  quotaLimits: PlanQuotaLimit[];
+  entitlements: PlanEntitlement[];
+}

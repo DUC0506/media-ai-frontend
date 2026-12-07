@@ -9,6 +9,8 @@ import {
   Brain,
   CalendarDays,
   CheckSquare,
+  CreditCard,
+  FlaskConical,
   FolderLock,
   KanbanSquare,
   LayoutDashboard,
@@ -22,6 +24,7 @@ import {
   Shield,
   Sparkles,
   UserCircle2,
+  Users,
   Video,
   Workflow,
   X,
@@ -96,6 +99,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
     { key: 'workflows', href: '/workflows', icon: Workflow },
     { key: 'opsReports', href: '/ops/reports', icon: BarChart3 },
     ...(!isSmePlan ? [{ key: 'intelligence', href: '/intelligence', icon: Zap }] : []),
+    { key: 'eval', href: '/eval', icon: FlaskConical },
   ];
 
   const handleLogout = async () => {
@@ -203,6 +207,30 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="space-y-1 border-t border-[var(--border-subtle)] pt-3">
+            <Link
+              href="/settings/team"
+              className={`flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[13px] font-medium transition-colors ${
+                pathname === '/settings/team'
+                  ? 'bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]'
+                  : 'text-[var(--text-body)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <Users className="h-4 w-4 shrink-0" />
+              {!isSidebarCollapsed && <span>{t('nav.team')}</span>}
+            </Link>
+
+            <Link
+              href="/settings/billing"
+              className={`flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[13px] font-medium transition-colors ${
+                pathname === '/settings/billing'
+                  ? 'bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]'
+                  : 'text-[var(--text-body)] hover:bg-[var(--bg-elevated)]'
+              }`}
+            >
+              <CreditCard className="h-4 w-4 shrink-0" />
+              {!isSidebarCollapsed && <span>{t('nav.billing')}</span>}
+            </Link>
+
             <Link
               href="/settings/profile"
               className={`flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[13px] font-medium transition-colors ${

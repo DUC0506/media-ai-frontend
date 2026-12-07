@@ -11,6 +11,7 @@ export const API_ENDPOINTS = {
   /** Same-origin Next.js BFF Route Handlers holding refreshToken in HttpOnly cookies. */
   BFF_AUTH: {
     LOGIN: '/api/auth/login',
+    ADMIN_LOGIN: '/api/auth/admin-login',
     REGISTER: '/api/auth/register',
     REFRESH: '/api/auth/refresh',
     LOGOUT: '/api/auth/logout',
@@ -43,7 +44,37 @@ export const API_ENDPOINTS = {
   SUBSCRIPTION: {
     PLANS: '/plans',
     BY_ORG: (orgId: string) => `/organizations/${orgId}/subscription`,
+    CHANGE_PLAN: (orgId: string) => `/organizations/${orgId}/subscription/change-plan`,
     CREDITS: (orgId: string) => `/organizations/${orgId}/usage/credits`,
+  },
+  MEMBERS: {
+    LIST: (orgId: string) => `/organizations/${orgId}/members`,
+    UPDATE_ROLE: (orgId: string, memberId: string) =>
+      `/organizations/${orgId}/members/${memberId}/role`,
+    REMOVE: (orgId: string, memberId: string) => `/organizations/${orgId}/members/${memberId}`,
+    INVITATIONS: (orgId: string) => `/organizations/${orgId}/invitations`,
+    REVOKE_INVITATION: (orgId: string, invitationId: string) =>
+      `/organizations/${orgId}/invitations/${invitationId}`,
+  },
+  COST_LEDGER: {
+    ENTRIES: (orgId: string) => `/organizations/${orgId}/cost-ledger`,
+    SUMMARY: (orgId: string) => `/organizations/${orgId}/cost-ledger/summary`,
+    ASSET_TRACE: (orgId: string, assetId: string) =>
+      `/organizations/${orgId}/cost-ledger/assets/${assetId}`,
+  },
+  AUDIT_LOGS: {
+    LIST: (orgId: string) => `/organizations/${orgId}/audit-logs`,
+  },
+  EVAL: {
+    SUITES: (orgId: string) => `/organizations/${orgId}/eval/suites`,
+    SUITE_BY_ID: (orgId: string, suiteId: string) =>
+      `/organizations/${orgId}/eval/suites/${suiteId}`,
+    SUITE_CASES: (orgId: string, suiteId: string) =>
+      `/organizations/${orgId}/eval/suites/${suiteId}/cases`,
+    SUITE_RUNS: (orgId: string, suiteId: string) =>
+      `/organizations/${orgId}/eval/suites/${suiteId}/runs`,
+    RUN_BY_ID: (orgId: string, runId: string) => `/organizations/${orgId}/eval/runs/${runId}`,
+    COMPARE_RUNS: (orgId: string) => `/organizations/${orgId}/eval/runs/compare`,
   },
   ASSETS: {
     LIST: (orgId: string, workspaceId: string, brandId: string) =>
@@ -711,5 +742,29 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/effectiveness/snapshots`,
     RETENTION_PURGE_RUNS: (orgId: string, workspaceId: string, brandId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/retention/purge-runs`,
+  },
+  ADMIN: {
+    ORGANIZATIONS: '/admin/organizations',
+    ORG_STATUS: (orgId: string) => `/admin/organizations/${orgId}/status`,
+    ORG_QUOTAS: (orgId: string) => `/admin/organizations/${orgId}/quotas`,
+    ORG_ENTITLEMENTS: (orgId: string) => `/admin/organizations/${orgId}/entitlements`,
+    ORG_CREDITS_ADJUST: (orgId: string) => `/admin/organizations/${orgId}/credits/adjust`,
+    USERS: '/admin/users',
+    USER_STATUS: (userId: string) => `/admin/users/${userId}/status`,
+    AI_PROVIDERS: '/admin/ai/providers',
+    AI_PROVIDER_BY_ID: (profileId: string) => `/admin/ai/providers/${profileId}`,
+    DEAD_LETTERS: '/admin/jobs/dead-letters',
+    AUDIT_LOGS: '/admin/audit-logs',
+    BRAND_BRAIN_RECONCILIATIONS: '/admin/brand-brain/reconciliations',
+    BRAND_BRAIN_RESOLVE: (proposalId: string) =>
+      `/admin/brand-brain/reconciliations/${proposalId}/resolve`,
+    STUDIO_RECONCILE: (reservationId: string) => `/admin/studio/reconcile/${reservationId}`,
+    VOC_RESOLVE_UNCERTAIN: (runId: string, attemptId: string) =>
+      `/admin/voc/analysis-runs/${runId}/attempts/${attemptId}/resolve-uncertain`,
+    MARKET_SOURCE_POLICIES: '/admin/market/source-policies',
+    MARKET_POLICY_STATUS: (policyId: string) => `/admin/market/source-policies/${policyId}/status`,
+    GOVERNANCE_RULES: '/admin/governance-rules',
+    GOVERNANCE_APPROVE_VERSION: (versionId: string) =>
+      `/admin/governance-rules/versions/${versionId}/approve`,
   },
 } as const;

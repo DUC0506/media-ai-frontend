@@ -47,6 +47,19 @@ export const authService = {
     }
   },
 
+  async adminLogin(payload: LoginPayload): Promise<SanitizedAuthResult> {
+    try {
+      const response = await axios.post<ResultMessage<SanitizedAuthResult>>(
+        API_ENDPOINTS.BFF_AUTH.ADMIN_LOGIN,
+        payload,
+        { withCredentials: true }
+      );
+      return unwrapBffEnvelope(response.data);
+    } catch (error) {
+      throw formatAxiosError(error as AxiosError<ResultMessage<unknown>>);
+    }
+  },
+
   async register(payload: RegisterPayload): Promise<SanitizedAuthResult> {
     try {
       const response = await axios.post<ResultMessage<SanitizedAuthResult>>(

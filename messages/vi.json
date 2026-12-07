@@ -672,6 +672,9 @@
       "workflows": "Workflows & ChatOps",
       "opsReports": "Báo cáo Ops",
       "intelligence": "Intelligence",
+      "eval": "AI Eval",
+      "team": "Đội ngũ & RBAC",
+      "billing": "Gói & Chi phí AI",
       "profile": "Hồ sơ cá nhân",
       "integrations": "Tích hợp & Zalo OA",
       "status": "Trạng thái API",
@@ -1797,6 +1800,277 @@
       "retentionTitle": "Vòng chạy Dọn dữ liệu (Retention Purge)",
       "dryRunPurgeBtn": "Chạy thử Retention Purge",
       "retentionEmpty": "Chưa có lần chạy purge nào."
+    }
+  },
+  "settingsNav": {
+    "ariaLabel": "Điều hướng cài đặt tổ chức",
+    "team": "Đội ngũ",
+    "billing": "Gói & Hạn mức",
+    "costLedger": "Sổ chi phí AI",
+    "auditLogs": "Audit Logs",
+    "integrations": "Tích hợp & Zalo",
+    "profile": "Hồ sơ"
+  },
+  "team": {
+    "noOrgSelected": "Hãy chọn hoặc tạo một tổ chức trước khi quản lý đội ngũ.",
+    "title": "Đội ngũ & Phân quyền RBAC",
+    "subtitle": "Quản lý thành viên, phân công 6 vai trò RBAC và theo dõi lời mời tham gia tổ chức.",
+    "inviteCreatedBanner": "Đã tạo lời mời cho {email} với vai trò {role}.",
+    "inviteTokenLabel": "Mã lời mời (Invitation Token)",
+    "invite": {
+      "title": "Mời thành viên mới",
+      "description": "Gửi lời mời theo email và gán vai trò phù hợp trong tổ chức.",
+      "emailLabel": "Email thành viên",
+      "emailPlaceholder": "member@company.vn",
+      "roleLabel": "Vai trò RBAC",
+      "submitBtn": "Gửi lời mời"
+    },
+    "membersTitle": "Thành viên hiện tại",
+    "membersEmpty": "Chưa có thành viên nào trong tổ chức.",
+    "memberRoleAria": "Vai trò của {userId}",
+    "removeBtn": "Gỡ",
+    "invitationsTitle": "Lời mời đang chờ",
+    "invitationsEmpty": "Không có lời mời nào đang chờ.",
+    "revokeBtn": "Thu hồi"
+  },
+  "billing": {
+    "noOrgSelected": "Hãy chọn tổ chức để xem gói thuê bao và hạn mức.",
+    "title": "Gói thuê bao & Hạn mức Credits",
+    "subtitle": "Xem gói hiện tại, chuyển đổi gói, hạn mức sử dụng và lịch sử giao dịch credit.",
+    "catalogTitle": "Danh mục Gói dịch vụ",
+    "perMonth": "tháng",
+    "overageLabel": "Chính sách vượt hạn mức",
+    "currentPlanBadge": "Gói hiện tại",
+    "switchPlanBtn": "Chuyển sang gói này",
+    "quotasTitle": "Hạn mức Sử dụng (Quotas)",
+    "quotasEmpty": "Chưa có thông tin hạn mức.",
+    "overriddenBadge": "Đã điều chỉnh riêng",
+    "entitlementsTitle": "Quyền tính năng (Entitlements)",
+    "entitlementsEmpty": "Chưa có quyền tính năng.",
+    "enabledBadge": "Đang bật",
+    "disabledBadge": "Đang tắt",
+    "transactionsTitle": "Lịch sử Giao dịch Credit",
+    "transactionsEmpty": "Chưa có giao dịch credit nào."
+  },
+  "costLedger": {
+    "noOrgSelected": "Hãy chọn tổ chức để xem sổ chi phí AI.",
+    "title": "Sổ Chi phí AI & Cost per Approved Asset",
+    "subtitle": "Theo dõi chi phí USD, lượng credit tiêu thụ và đơn giá trên mỗi tài sản được phê duyệt.",
+    "kpis": {
+      "totalCostUsd": "Tổng chi phí AI (USD)",
+      "totalCredits": "Tổng Credits đã dùng",
+      "approvedAssets": "Tài sản đã phê duyệt",
+      "costPerApprovedAsset": "Cost / Approved Asset"
+    },
+    "breakdown": {
+      "byCapability": "Phân bổ theo Năng lực AI",
+      "byProvider": "Phân bổ theo Nhà cung cấp AI",
+      "empty": "Chưa có dữ liệu phân bổ chi phí."
+    },
+    "assetTrace": {
+      "title": "Truy vết Chi phí theo Asset",
+      "description": "Nhập Asset ID để tổng hợp toàn bộ lệnh gọi AI và credit gắn với asset đó.",
+      "placeholder": "Nhập Asset ID...",
+      "submitBtn": "Truy vết chi phí"
+    },
+    "entriesTitle": "Nhật ký Lệnh gọi AI",
+    "filterCapabilityAria": "Lọc theo năng lực AI",
+    "allCapabilities": "Tất cả năng lực AI",
+    "providerPlaceholder": "Lọc provider (vd: gemini)...",
+    "entriesEmpty": "Chưa ghi nhận lệnh gọi AI nào."
+  },
+  "auditLogs": {
+    "noOrgSelected": "Hãy chọn tổ chức để xem nhật ký kiểm toán.",
+    "title": "Nhật ký Kiểm toán Tổ chức (Audit Logs)",
+    "subtitle": "Theo dõi toàn bộ thay đổi phân quyền, phê duyệt, cấu hình và truy cập kèm Trace ID.",
+    "listTitle": "Dòng sự kiện Audit",
+    "actionPlaceholder": "Lọc theo action...",
+    "resourcePlaceholder": "Lọc resourceType...",
+    "empty": "Không có bản ghi audit nào khớp điều kiện.",
+    "prevBtn": "Trước",
+    "nextBtn": "Sau"
+  },
+  "eval": {
+    "noOrgSelected": "Hãy chọn tổ chức để vận hành bộ đánh giá AI.",
+    "title": "AI Eval Harness & Kiểm thử Hồi quy Tiếng Việt",
+    "subtitle": "Quản lý Eval Suite, kiểm tra chính tả/thuật ngữ thương hiệu tiếng Việt và so sánh hồi quy giữa các lần chạy.",
+    "suites": {
+      "createTitle": "Tạo Eval Suite mới",
+      "createDesc": "Định nghĩa bộ kiểm thử chuẩn hóa cho văn bản tiếng Việt, hình ảnh hoặc video.",
+      "codePlaceholder": "Mã suite (vd: vn-skincare-v1)...",
+      "namePlaceholder": "Tên Eval Suite...",
+      "useCaseAria": "Loại hình Eval",
+      "capabilityAria": "Năng lực AI đánh giá",
+      "createBtn": "Tạo Eval Suite",
+      "listTitle": "Danh sách Eval Suites",
+      "empty": "Chưa có Eval Suite nào.",
+      "selectPrompt": "Chọn một Eval Suite bên trái để xem test case và chạy đánh giá."
+    },
+    "run": {
+      "title": "Chạy Eval Suite",
+      "description": "Chạy toàn bộ case hiện có với phiên bản prompt và provider/model chỉ định.",
+      "promptVersionPlaceholder": "Prompt v1",
+      "providerPlaceholder": "Provider (tùy chọn)",
+      "modelPlaceholder": "Model code (tùy chọn)",
+      "submitBtn": "Chạy Eval Suite"
+    },
+    "cases": {
+      "title": "Danh sách Test Case",
+      "keyPlaceholder": "Case key (vd: serum-benefit-01)...",
+      "titlePlaceholder": "Tiêu đề test case...",
+      "promptPlaceholder": "Nhập prompt đầu vào để AI sinh nội dung...",
+      "factsPlaceholder": "Expected facts (cách nhau dấu phẩy)...",
+      "prohibitedPlaceholder": "Prohibited terms (cách nhau dấu phẩy)...",
+      "viChecksLabel": "Bật kiểm tra chính tả & thanh điệu tiếng Việt",
+      "addBtn": "Thêm Test Case",
+      "empty": "Chưa có test case nào trong suite này.",
+      "viBadge": "Kiểm tra Tiếng Việt"
+    },
+    "compare": {
+      "title": "Lịch sử Chạy & So sánh Hồi quy",
+      "runsEmpty": "Chưa có lượt chạy Eval nào.",
+      "baselineAria": "Chọn Baseline Run",
+      "candidateAria": "Chọn Candidate Run",
+      "submitBtn": "So sánh Runs",
+      "regressionBadge": "Phát hiện Hồi quy (Regression)",
+      "noRegressionBadge": "Không có Hồi quy"
+    }
+  },
+  "admin": {
+    "guard": {
+      "forbiddenTitle": "403 — Chỉ dành cho Platform Admin",
+      "forbiddenDesc": "Tài khoản hiện tại không có quyền quản trị nền tảng. Hãy đăng nhập bằng tài khoản Platform Admin.",
+      "adminLoginBtn": "Đăng nhập Admin",
+      "backStudioBtn": "Về Studio"
+    },
+    "shell": {
+      "brand": "Media AI Platform Admin",
+      "isolatedBadge": "Cô lập",
+      "navAria": "Điều hướng Platform Admin",
+      "nav": {
+        "portal": "Tổ chức & Người dùng",
+        "aiProviders": "AI Providers",
+        "reconciliation": "Đối soát & Chính sách"
+      },
+      "toStudioLink": "Về Tenant Studio",
+      "logoutBtn": "Đăng xuất"
+    },
+    "login": {
+      "title": "Đăng nhập Platform Admin",
+      "subtitle": "Cổng vận hành cô lập cho quản trị viên nền tảng Media AI.",
+      "emailLabel": "Email quản trị",
+      "passwordLabel": "Mật khẩu",
+      "submitBtn": "Đăng nhập Admin Portal",
+      "tenantLoginLink": "Chuyển sang đăng nhập người dùng Tenant",
+      "genericError": "Không thể đăng nhập Admin Portal."
+    },
+    "portal": {
+      "title": "Platform Admin Portal",
+      "subtitle": "Quản lý tổ chức, ghi đè hạn mức/entitlements/credits, danh mục người dùng, dead-letters và audit toàn hệ thống.",
+      "tabs": {
+        "organizations": "Tổ chức & Overrides",
+        "users": "Người dùng",
+        "deadLetters": "Dead-Letter Queue",
+        "auditLogs": "Audit Toàn Hệ Thống"
+      },
+      "orgs": {
+        "listTitle": "Danh sách Tổ chức",
+        "empty": "Chưa có tổ chức nào.",
+        "statusAria": "Trạng thái tổ chức {name}",
+        "quotaTitle": "Ghi đè Hạn mức (Quota Override)",
+        "selectOrgHint": "Chọn một tổ chức bên trái để cấu hình",
+        "quotaKeyAria": "Chọn Quota Key",
+        "quotaLimitPlaceholder": "Giới hạn mới...",
+        "reasonPlaceholder": "Lý do thực hiện (audit)...",
+        "saveQuotaBtn": "Lưu Quota Override",
+        "quotaSavedMsg": "Đã lưu quota override {key} cho tổ chức {orgId}.",
+        "entitlementTitle": "Ghi đè Quyền tính năng (Entitlement)",
+        "entKeyAria": "Chọn Entitlement Key",
+        "entEnabledLabel": "Bật tính năng cho tổ chức này",
+        "saveEntBtn": "Lưu Entitlement Override",
+        "entSavedMsg": "Đã lưu entitlement {key} cho tổ chức {orgId}.",
+        "creditsTitle": "Điều chỉnh Credits Thủ công",
+        "creditsDeltaPlaceholder": "Số credits (+/-)...",
+        "adjustCreditsBtn": "Điều chỉnh Credits",
+        "creditsSavedMsg": "Đã điều chỉnh {delta} credits cho tổ chức {orgId}."
+      },
+      "users": {
+        "title": "Danh mục Người dùng",
+        "empty": "Chưa có người dùng nào.",
+        "statusAria": "Trạng thái người dùng {email}"
+      },
+      "dlq": {
+        "title": "Hàng đợi Dead-Letters toàn nền tảng",
+        "empty": "Không có dead-letter nào."
+      },
+      "audit": {
+        "title": "Nhật ký Kiểm toán Toàn Nền Tảng",
+        "orgPlaceholder": "Lọc Organization ID...",
+        "actionPlaceholder": "Lọc action...",
+        "empty": "Chưa có bản ghi audit nào."
+      }
+    },
+    "aiProviders": {
+      "title": "Hồ sơ & Định tuyến AI Provider",
+      "subtitle": "Bật/tắt model, tinh chỉnh độ ưu tiên định tuyến và đơn giá credit trên từng AI capability.",
+      "empty": "Chưa có AI provider profile nào.",
+      "enabledBadge": "Đang bật",
+      "disabledBadge": "Đang tắt",
+      "priorityLabel": "Độ ưu tiên (Priority)",
+      "creditsPerUnitLabel": "Credits / Unit",
+      "saveBtn": "Lưu hồ sơ",
+      "enableBtn": "Bật",
+      "disableBtn": "Tắt"
+    },
+    "reconciliation": {
+      "title": "Hàng đợi Đối soát & Chính sách Nền tảng",
+      "subtitle": "Xử lý đối soát credit Brand Brain/Studio/VoC và phê duyệt nguồn Market & luật mặc định hệ thống.",
+      "tabs": {
+        "brandBrain": "Đối soát Brand Brain",
+        "studioVoc": "Studio & VoC",
+        "marketPolicies": "Chính sách Market",
+        "governance": "Luật Governance Hệ Thống"
+      },
+      "brandBrain": {
+        "title": "Hàng đợi Brand Brain Cần Đối Soát",
+        "description": "Chốt (Commit) hoặc hoàn trả (Release) lượng credit đã tạm giữ cho các đề xuất bị treo.",
+        "empty": "Không có Brand Brain proposal nào chờ đối soát.",
+        "commitBtn": "Chốt Credits",
+        "releaseBtn": "Hoàn trả Credits"
+      },
+      "studioVoc": {
+        "studioTitle": "Đối soát Studio Reservation",
+        "studioDesc": "Xử lý thủ công giao dịch tạm giữ credit trong Content/Image Studio.",
+        "reservationPlaceholder": "Reservation ID...",
+        "orgPlaceholder": "Organization ID...",
+        "studioDecisionAria": "Quyết định đối soát Studio",
+        "studioSubmitBtn": "Đối soát Studio Reservation",
+        "studioDoneMsg": "Đã đối soát Studio reservation {id}.",
+        "vocTitle": "Xử lý VoC Attempt Bất Định",
+        "vocDesc": "Chốt kết quả chi phí cho lượt gọi AI VoC có trạng thái uncertain.",
+        "vocRunPlaceholder": "VoC Run ID...",
+        "vocAttemptPlaceholder": "Attempt ID...",
+        "vocOutcomeAria": "Kết quả xử lý VoC",
+        "vocEvidencePlaceholder": "Mã tham chiếu bằng chứng...",
+        "vocReasonPlaceholder": "Lý do xử lý...",
+        "vocSubmitBtn": "Xử lý VoC Attempt",
+        "vocDoneMsg": "Đã xử lý VoC attempt {id}."
+      },
+      "marketPolicies": {
+        "upsertTitle": "Tạo/Cập nhật Chính sách Nguồn Market",
+        "providerPlaceholder": "Provider code (vd: TIKTOK_TRENDS)...",
+        "sourceNamePlaceholder": "Tên nguồn...",
+        "saveBtn": "Lưu Chính Sách",
+        "listTitle": "Danh sách Market Source Policies",
+        "empty": "Chưa có chính sách nguồn Market nào.",
+        "approveBtn": "Phê duyệt",
+        "suspendBtn": "Tạm ngưng"
+      },
+      "governance": {
+        "title": "Luật Governance Mặc Định Hệ Thống",
+        "empty": "Chưa có luật hệ thống nào.",
+        "approveBtn": "Phê duyệt Version"
+      }
     }
   }
 }
