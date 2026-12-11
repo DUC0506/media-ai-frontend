@@ -297,3 +297,42 @@ export interface ConfirmPreviewResult {
   proposal: FirstCreativeProposalView;
   deduplicated: boolean;
 }
+
+export interface ManualAttributeInput {
+  domainType: BrandBrainDomainType | string;
+  attributeKey: string;
+  valueJson: Record<string, unknown>;
+}
+
+export interface ManualProductInput {
+  productKey?: string;
+  name: string;
+  sku?: string;
+  category?: string;
+  priceText?: string;
+  currency?: string;
+  description?: string;
+  benefits?: string[];
+  imageUrls?: string[];
+  productUrl?: string;
+}
+
+export interface ManualSetupPayload {
+  attributes: ManualAttributeInput[];
+  products?: ManualProductInput[];
+  autoApprove?: boolean;
+}
+
+export interface DirectEditPayload {
+  upsertAttribute?: ManualAttributeInput;
+  rejectAttribute?: {
+    domainType: BrandBrainDomainType | string;
+    attributeKey: string;
+  };
+  upsertProduct?: ManualProductInput;
+  rejectProduct?: {
+    productKey: string;
+  };
+  reason?: string;
+  publish?: boolean;
+}

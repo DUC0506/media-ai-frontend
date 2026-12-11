@@ -4,9 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/api/query-keys';
 import { integrationService } from '../services/integration.service';
 import type {
+  CompleteOAuthCallbackPayload,
   CreateConnectionPayload,
   DispatchZaloCardPayload,
   LinkZaloIdentityPayload,
+  SelectTargetPayload,
+  StoreCredentialsPayload,
   SyncMode,
   UpsertZaloOaPayload,
 } from '../types/integration.types';
@@ -31,6 +34,57 @@ export function useCreateConnection(orgId: string | null) {
   return useMutation({
     mutationFn: (payload: CreateConnectionPayload) =>
       integrationService.createConnection(orgId!, payload),
+    onSuccess: async () => {
+      if (orgId) {
+        await qc.invalidateQueries({ queryKey: queryKeys.integrations.connections(orgId) });
+      }
+    },
+  });
+}
+
+export function useStoreCredentials(orgId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { connectionId: string; payload: StoreCredentialsPayload }) =>
+      integrationService.storeCredentials(orgId!, params.connectionId, params.payload),
+    onSuccess: async () => {
+      if (orgId) {
+        await qc.invalidateQueries({ queryKey: queryKeys.integrations.connections(orgId) });
+      }
+    },
+  });
+}
+
+export function useCompleteOAuthCallback(orgId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CompleteOAuthCallbackPayload) =>
+      integrationService.completeOAuthCallback(orgId!, payload),
+    onSuccess: async () => {
+      if (orgId) {
+        await qc.invalidateQueries({ queryKey: queryKeys.integrations.connections(orgId) });
+      }
+    },
+  });
+}
+
+export function useConnectionTargets(
+  orgId: string | null,
+  connectionId: string | null,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: [...queryKeys.integrations.connections(orgId ?? 'none'), 'targets', connectionId ?? 'none'],
+    queryFn: () => integrationService.listConnectionTargets(orgId!, connectionId!),
+    enabled: Boolean(orgId && connectionId && enabled),
+  });
+}
+
+export function useSelectConnectionTarget(orgId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { connectionId: string; payload: SelectTargetPayload }) =>
+      integrationService.selectConnectionTarget(orgId!, params.connectionId, params.payload),
     onSuccess: async () => {
       if (orgId) {
         await qc.invalidateQueries({ queryKey: queryKeys.integrations.connections(orgId) });

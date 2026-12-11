@@ -25,20 +25,24 @@ export function ApprovalWorkflowsPanel({ scope }: { scope: BrandScope }) {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !stageName.trim()) return;
-    await createMutation.mutateAsync({
-      name: name.trim(),
-      targetSegment,
-      stages: [
-        {
-          stepOrder: 1,
-          stageName: stageName.trim(),
-          requiredRole,
-          mandatory: true,
-        },
-      ],
-    });
-    setName('');
-    setShowForm(false);
+    try {
+      await createMutation.mutateAsync({
+        name: name.trim(),
+        targetSegment,
+        stages: [
+          {
+            stepOrder: 1,
+            stageName: stageName.trim(),
+            requiredRole,
+            mandatory: true,
+          },
+        ],
+      });
+      setName('');
+      setShowForm(false);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const templates = workflowsQuery.data ?? [];

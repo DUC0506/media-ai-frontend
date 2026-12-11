@@ -39,6 +39,7 @@ function buildStorageRemotePatterns(): NonNullable<NextConfig['images']>['remote
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  allowedDevOrigins: ['*.trycloudflare.com', '*.ngrok-free.app', '*.lhr.life'],
   images: {
     remotePatterns: buildStorageRemotePatterns(),
   },

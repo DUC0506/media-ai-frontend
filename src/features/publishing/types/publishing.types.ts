@@ -12,6 +12,7 @@ export interface PublishScheduleView {
   externalPostId: string | null;
   externalPostUrl: string | null;
   lastErrorCode: string | null;
+  lastErrorMessage?: string | null;
 }
 
 export interface CreatePublishSchedulePayload {
@@ -19,8 +20,10 @@ export interface CreatePublishSchedulePayload {
   revisionNo: number;
   channel: string;
   integrationConnectionId: string;
+  rightsClearanceId?: string;
   scheduledAt?: string | null;
   timezone?: string;
+  adaptedPayloadJson?: string;
 }
 
 export interface ReconcileSchedulePayload {

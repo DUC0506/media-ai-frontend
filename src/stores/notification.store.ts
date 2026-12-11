@@ -42,6 +42,26 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   isConfirmLoading: false,
 
   addToast: (toastItem) => {
+    if (toastItem.type === 'error' && toastItem.message) {
+      const existing = get().toasts.find(
+        (t) => t.type === 'error' && t.message === toastItem.message
+      );
+      if (existing) {
+        if (
+          toastItem.title &&
+          toastItem.title !== 'Request failed' &&
+          existing.title !== toastItem.title
+        ) {
+          set((state) => ({
+            toasts: state.toasts.map((t) =>
+              t.id === existing.id ? { ...t, title: toastItem.title } : t
+            ),
+          }));
+        }
+        return existing.id;
+      }
+    }
+
     const id = `toast_${Date.now()}_${++toastCounter}`;
     const nextToast: ToastItem = { ...toastItem, id };
 

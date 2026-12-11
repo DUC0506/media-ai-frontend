@@ -363,4 +363,67 @@ describe('Wave 6B — Platform Admin Portal (/admin/*)', () => {
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     expect(await screen.findByText('APPROVED')).toBeInTheDocument();
   });
+
+  it('manages subscription plans and updates plan quota limits', async () => {
+    seedAdminAuth();
+    const user = userEvent.setup();
+    let capturedBody: Record<string, unknown> | null = null;
+
+    const plans = [
+      {
+        id: 'plan-sme',
+        code: 'SME_STARTER',
+        name: 'SME Starter',
+        segment: 'SME',
+        monthlyPriceVnd: 490000,
+        defaultOveragePolicy: 'HARD_BLOCK',
+        tierRank: 100,
+        quotaLimits: [
+          {
+            id: 'lim-1',
+            planId: 'plan-sme',
+            quotaKey: 'MAX_ACTIVE_CONNECTIONS',
+            limitValue: 2,
+            resetPeriod: 'NONE',
+            enforcementMode: 'HARD',
+            createdAt: '2026-12-01T00:00:00Z',
+            updatedAt: '2026-12-01T00:00:00Z',
+          },
+        ],
+      },
+    ];
+
+    server.use(
+      http.get(`${ADMIN_BASE}/organizations`, () => okEnvelope(emptyPage([]))),
+      http.get(`${ADMIN_BASE}/users`, () => okEnvelope(emptyPage([]))),
+      http.get(`${ADMIN_BASE}/jobs/dead-letters`, () => okEnvelope(emptyPage([]))),
+      http.get(`${ADMIN_BASE}/audit-logs`, () => okEnvelope(emptyPage([]))),
+      http.get(`${ADMIN_BASE}/plans`, () => okEnvelope(plans)),
+      http.put(`${ADMIN_BASE}/plans/plan-sme/quotas`, async ({ request }) => {
+        capturedBody = (await request.json()) as Record<string, unknown>;
+        return okEnvelope({
+          ...plans[0].quotaLimits[0],
+          limitValue: Number(capturedBody.limitValue),
+        });
+      })
+    );
+
+    renderWithProviders(<AdminPortalWorkspace />);
+
+    await user.click(screen.getByRole('button', { name: 'Plans & Quotas' }));
+    const input = await screen.findByLabelText('SME_STARTER-MAX_ACTIVE_CONNECTIONS');
+    await user.clear(input);
+    await user.type(input, '10');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(capturedBody).toEqual({
+        quotaKey: 'MAX_ACTIVE_CONNECTIONS',
+        limitValue: 10,
+      });
+    });
+    expect(
+      await screen.findByText(/Updated MAX_ACTIVE_CONNECTIONS to 10 for plan SME_STARTER/)
+    ).toBeInTheDocument();
+  });
 });

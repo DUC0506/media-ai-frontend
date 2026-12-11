@@ -22,12 +22,16 @@ export function GovernancePreviewPanel({ scope }: { scope: BrandScope }) {
 
   const handleEvaluate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await evaluateMutation.mutateAsync({
-      text,
-      channel: channel.trim() || undefined,
-      productKey: productKey.trim() || undefined,
-    });
-    setResult(res);
+    try {
+      const res = await evaluateMutation.mutateAsync({
+        text,
+        channel: channel.trim() || undefined,
+        productKey: productKey.trim() || undefined,
+      });
+      setResult(res);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   return (

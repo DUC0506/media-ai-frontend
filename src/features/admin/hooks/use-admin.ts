@@ -3,17 +3,49 @@ import { queryKeys } from '@/lib/api/query-keys';
 import { adminService } from '../services/admin.service';
 import type {
   AdjustCreditsRequest,
+  ChangeOrgPlanRequest,
   EntityStatus,
   MarketPolicyApprovalStatus,
   ReconcileStudioRequest,
   ResolveBrandBrainRequest,
   ResolveVocUncertainRequest,
   UpdateAiProviderRequest,
+  UpdatePlanQuotaRequest,
   UpsertEntitlementOverrideRequest,
   UpsertMarketPolicyRequest,
   UpsertQuotaOverrideRequest,
   UserStatus,
 } from '../types/admin.types';
+
+export function useAdminPlans(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.admin.plans(),
+    queryFn: () => adminService.listPlans(),
+    enabled,
+  });
+}
+
+export function useUpdateAdminPlanQuota() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ planId, payload }: { planId: string; payload: UpdatePlanQuotaRequest }) =>
+      adminService.updatePlanQuota(planId, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.admin.plans() });
+    },
+  });
+}
+
+export function useChangeAdminOrgPlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orgId, payload }: { orgId: string; payload: ChangeOrgPlanRequest }) =>
+      adminService.changeOrganizationPlan(orgId, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.admin.organizations() });
+    },
+  });
+}
 
 export function useAdminOrganizations() {
   return useQuery({

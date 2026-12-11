@@ -2,6 +2,7 @@ import { apiClient } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
 import type { PageResponse } from '@/types/common.types';
 import type {
+  CompleteOAuthCallbackPayload,
   ConnectionTestResult,
   ConnectionView,
   ConnectorDefinition,
@@ -10,7 +11,10 @@ import type {
   DispatchZaloCardPayload,
   FileImportRecord,
   LinkZaloIdentityPayload,
+  SelectTargetPayload,
+  SocialPublishTarget,
   StartOAuthView,
+  StoreCredentialsPayload,
   SyncJob,
   SyncMode,
   UpsertZaloOaPayload,
@@ -42,6 +46,51 @@ export const integrationService = {
   ): Promise<ConnectionView> {
     const res = await apiClient.post<ConnectionView>(
       API_ENDPOINTS.INTEGRATIONS.CONNECTIONS(orgId),
+      payload
+    );
+    return res.data;
+  },
+
+  async storeCredentials(
+    orgId: string,
+    connectionId: string,
+    payload: StoreCredentialsPayload
+  ): Promise<ConnectionView> {
+    const res = await apiClient.put<ConnectionView>(
+      API_ENDPOINTS.INTEGRATIONS.CREDENTIALS(orgId, connectionId),
+      payload
+    );
+    return res.data;
+  },
+
+  async completeOAuthCallback(
+    orgId: string,
+    payload: CompleteOAuthCallbackPayload
+  ): Promise<ConnectionView> {
+    const res = await apiClient.post<ConnectionView>(
+      API_ENDPOINTS.INTEGRATIONS.OAUTH_CALLBACK(orgId),
+      payload
+    );
+    return res.data;
+  },
+
+  async listConnectionTargets(
+    orgId: string,
+    connectionId: string
+  ): Promise<SocialPublishTarget[]> {
+    const res = await apiClient.get<SocialPublishTarget[]>(
+      API_ENDPOINTS.INTEGRATIONS.TARGETS(orgId, connectionId)
+    );
+    return res.data;
+  },
+
+  async selectConnectionTarget(
+    orgId: string,
+    connectionId: string,
+    payload: SelectTargetPayload
+  ): Promise<ConnectionView> {
+    const res = await apiClient.put<ConnectionView>(
+      API_ENDPOINTS.INTEGRATIONS.SELECT_TARGET(orgId, connectionId),
       payload
     );
     return res.data;

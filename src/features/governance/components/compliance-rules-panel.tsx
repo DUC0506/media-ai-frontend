@@ -28,23 +28,27 @@ export function ComplianceRulesPanel({ scope }: { scope: BrandScope }) {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!industryCategory.trim()) return;
-    await createMutation.mutateAsync({
-      ruleSource: 'BRAND_POLICY',
-      industryCategory: industryCategory.trim(),
-      legalReference: legalReference.trim() || undefined,
-      prohibitedTerms: prohibitedInput
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      requiredDisclaimers: disclaimersInput
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      locale: 'vi',
-    });
-    setLegalReference('');
-    setProhibitedInput('');
-    setDisclaimersInput('');
+    try {
+      await createMutation.mutateAsync({
+        ruleSource: 'BRAND_POLICY',
+        industryCategory: industryCategory.trim(),
+        legalReference: legalReference.trim() || undefined,
+        prohibitedTerms: prohibitedInput
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        requiredDisclaimers: disclaimersInput
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        locale: 'vi',
+      });
+      setLegalReference('');
+      setProhibitedInput('');
+      setDisclaimersInput('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const rules = rulesQuery.data ?? [];
@@ -125,7 +129,7 @@ export function ComplianceRulesPanel({ scope }: { scope: BrandScope }) {
                     variant="soft"
                     size="sm"
                     disabled={approveMutation.isPending}
-                    onClick={() => void approveMutation.mutateAsync(r.id)}
+                    onClick={() => approveMutation.mutate(r.id)}
                   >
                     <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
                     {t('approveBtn')}

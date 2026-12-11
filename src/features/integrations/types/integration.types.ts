@@ -49,6 +49,20 @@ export interface StartOAuthView {
   codeChallengeMethod: string;
   redirectUri: string;
   expiresAt: string;
+  authorizationUrl?: string | null;
+}
+
+export interface SocialPublishTarget {
+  targetId: string;
+  name: string;
+  category: string | null;
+  avatarUrl: string | null;
+  metadata: Record<string, unknown> | null;
+}
+
+export interface SelectTargetPayload {
+  targetId: string;
+  displayName?: string;
 }
 
 export interface SyncJob {
@@ -123,6 +137,17 @@ export interface CreateConnectionPayload {
   connectorCode: string;
   displayName: string;
   externalAccountId?: string | null;
+}
+
+export interface StoreCredentialsPayload {
+  secrets: Record<string, unknown>;
+  expiresAt?: string | null;
+}
+
+export interface CompleteOAuthCallbackPayload {
+  state: string;
+  authorizationCode: string;
+  externalAccountId?: string;
 }
 
 export interface UpsertZaloOaPayload {

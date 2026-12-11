@@ -74,6 +74,7 @@ export interface CreativeStrategy {
   summary: string | null;
   positioningAngle: string | null;
   recommendedChannels: string[];
+  status?: string;
   versionNo: number;
   createdAt: string;
 }
@@ -113,6 +114,7 @@ export interface CampaignWorkspaceView {
   strategies: CreativeStrategy[];
   concepts: CreativeConcept[];
   reservations: CampaignCreditReservation[];
+  creativeItems?: CreativeItem[];
 }
 
 export interface SeasonalSuggestion {
@@ -159,6 +161,7 @@ export interface CreativeItem {
   formatType: CreativeFormatType | string;
   channel: string;
   aspectRatio: string | null;
+  title?: string | null;
   status: string;
   currentRevisionNo: number;
   approvedRevisionNo: number | null;

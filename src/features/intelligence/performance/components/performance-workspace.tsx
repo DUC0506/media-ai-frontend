@@ -141,10 +141,10 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
   const recommendations = recommendationsQuery.data?.content ?? [];
   const reports = reportsQuery.data?.content ?? [];
 
-  const handleConfigureSource = async (e: React.FormEvent) => {
+  const handleConfigureSource = (e: React.FormEvent) => {
     e.preventDefault();
     if (!connId.trim()) return;
-    await configureSourceMutation.mutateAsync({
+    configureSourceMutation.mutate({
       connectionId: connId.trim(),
       sourcePlatform: platform,
       freshnessSlaMinutes: Number(slaMinutes) || 60,
@@ -153,53 +153,73 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
   };
 
   const handleSyncSource = async (connectionId: string) => {
-    const job = await syncMutation.mutateAsync(connectionId);
-    setQueuedMsg(t('sources.syncQueuedMsg', { jobId: job.jobId }));
+    try {
+      const job = await syncMutation.mutateAsync(connectionId);
+      setQueuedMsg(t('sources.syncQueuedMsg', { jobId: job.jobId }));
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleCreateRule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ruleName.trim() || !ruleMetric.trim()) return;
-    await createRuleMutation.mutateAsync({
-      name: ruleName.trim(),
-      metricCode: ruleMetric.trim(),
-      thresholdOperator: 'LT',
-      thresholdValue: Number(ruleThreshold) || 0.01,
-      severity: 'HIGH',
-    });
-    setRuleName('');
+    try {
+      await createRuleMutation.mutateAsync({
+        name: ruleName.trim(),
+        metricCode: ruleMetric.trim(),
+        thresholdOperator: 'LT',
+        thresholdValue: Number(ruleThreshold) || 0.01,
+        severity: 'HIGH',
+      });
+      setRuleName('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleCreateExperiment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!expTitle.trim() || !expHypothesis.trim()) return;
-    await createExpMutation.mutateAsync({
-      title: expTitle.trim(),
-      hypothesis: expHypothesis.trim(),
-      experimentType: expType,
-      primaryMetricCode: expMetric.trim() || 'CTR',
-      currencyCode: 'VND',
-      resultTier: 'FIRST_PARTY_OBSERVED',
-    });
-    setExpTitle('');
-    setExpHypothesis('');
+    try {
+      await createExpMutation.mutateAsync({
+        title: expTitle.trim(),
+        hypothesis: expHypothesis.trim(),
+        experimentType: expType,
+        primaryMetricCode: expMetric.trim() || 'CTR',
+        currencyCode: 'VND',
+        resultTier: 'FIRST_PARTY_OBSERVED',
+      });
+      setExpTitle('');
+      setExpHypothesis('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleEvaluateExperiment = async (experimentId: string) => {
-    const evalResult = await evaluateExpMutation.mutateAsync({ experimentId });
-    setLatestEvaluation(evalResult);
+    try {
+      const evalResult = await evaluateExpMutation.mutateAsync({ experimentId });
+      setLatestEvaluation(evalResult);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleGenerateReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportTitle.trim()) return;
-    await generateReportMutation.mutateAsync({
-      reportType,
-      title: reportTitle.trim(),
-      currencyCode: 'VND',
-      resultTier: 'FIRST_PARTY_OBSERVED',
-    });
-    setReportTitle('');
+    try {
+      await generateReportMutation.mutateAsync({
+        reportType,
+        title: reportTitle.trim(),
+        currencyCode: 'VND',
+        resultTier: 'FIRST_PARTY_OBSERVED',
+      });
+      setReportTitle('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   return (
@@ -227,7 +247,7 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
           variant="soft"
           size="sm"
           disabled={generateRecsMutation.isPending}
-          onClick={() => void generateRecsMutation.mutateAsync(undefined)}
+          onClick={() => generateRecsMutation.mutate(undefined)}
         >
           <Sparkles className="mr-1.5 h-3.5 w-3.5" />
           {t('generateRecsBtn')}
@@ -588,7 +608,7 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                           size="sm"
                           variant="outline"
                           disabled={ackAnomalyMutation.isPending}
-                          onClick={() => void ackAnomalyMutation.mutateAsync(anom.id)}
+                          onClick={() => ackAnomalyMutation.mutate(anom.id)}
                         >
                           {t('signals.ackAnomalyBtn')}
                         </Button>
@@ -648,7 +668,7 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => void ackAlertMutation.mutateAsync(al.id)}
+                          onClick={() => ackAlertMutation.mutate(al.id)}
                         >
                           {t('signals.ackAlertBtn')}
                         </Button>
@@ -767,7 +787,7 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                               variant="outline"
                               disabled={transitionExpMutation.isPending}
                               onClick={() =>
-                                void transitionExpMutation.mutateAsync({
+                                transitionExpMutation.mutate({
                                   experimentId: exp.id,
                                   targetStatus: nextStatus,
                                 })
@@ -826,7 +846,7 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                             type="button"
                             size="sm"
                             disabled={acceptRecMutation.isPending}
-                            onClick={() => void acceptRecMutation.mutateAsync(rec.id)}
+                            onClick={() => acceptRecMutation.mutate(rec.id)}
                           >
                             {t('recommendations.acceptBtn')}
                           </Button>
@@ -836,7 +856,7 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                             variant="outline"
                             disabled={dismissRecMutation.isPending}
                             onClick={() =>
-                              void dismissRecMutation.mutateAsync({ recommendationId: rec.id })
+                              dismissRecMutation.mutate({ recommendationId: rec.id })
                             }
                           >
                             {t('recommendations.dismissBtn')}
@@ -850,7 +870,7 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                           variant="soft"
                           disabled={manualExecRecMutation.isPending}
                           onClick={() =>
-                            void manualExecRecMutation.mutateAsync({
+                            manualExecRecMutation.mutate({
                               recommendationId: rec.id,
                               notes: 'Executed manually in Ads Manager',
                             })
@@ -929,7 +949,7 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                           variant="outline"
                           disabled={redactReportMutation.isPending}
                           onClick={() =>
-                            void redactReportMutation.mutateAsync({
+                            redactReportMutation.mutate({
                               snapshotId: rep.id,
                               reason: 'Privacy redaction requested',
                             })

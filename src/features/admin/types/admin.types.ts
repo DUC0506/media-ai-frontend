@@ -76,6 +76,40 @@ export interface UpsertQuotaOverrideRequest {
   reason?: string;
 }
 
+export interface AdminPlanQuotaLimit {
+  id: string;
+  planId: string;
+  quotaKey: QuotaKey;
+  limitValue: number;
+  resetPeriod: string;
+  enforcementMode: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminPlanCatalogView {
+  id: string;
+  code: string;
+  name: string;
+  segment: string;
+  monthlyPriceVnd: number;
+  defaultOveragePolicy: string;
+  tierRank: number;
+  quotaLimits: AdminPlanQuotaLimit[];
+}
+
+export interface UpdatePlanQuotaRequest {
+  quotaKey: QuotaKey;
+  limitValue: number;
+  resetPeriod?: string;
+  enforcementMode?: string;
+  reason?: string;
+}
+
+export interface ChangeOrgPlanRequest {
+  targetPlanCode: string;
+}
+
 export interface UpsertEntitlementOverrideRequest {
   entitlementKey: EntitlementKey;
   enabled: boolean;

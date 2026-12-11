@@ -12,7 +12,9 @@ import type {
   BrandScope,
   ConfirmPreviewResult,
   CreateProposalResult,
+  DirectEditPayload,
   FirstCreativeProposalView,
+  ManualSetupPayload,
   OnboardingSessionDetailView,
   OnboardingSessionSummaryView,
   OnboardingSourceView,
@@ -370,6 +372,28 @@ export const brandBrainService = {
       API_ENDPOINTS.BRAND_BRAIN.RESCAN(scope.orgId, scope.workspaceId, scope.brandId),
       payload ?? {},
       withIdempotencyKey()
+    );
+    return res.data;
+  },
+
+  async manualSetup(
+    scope: BrandScope,
+    payload: ManualSetupPayload
+  ): Promise<BrandBrainVersionDetailView> {
+    const res = await apiClient.post<BrandBrainVersionDetailView>(
+      API_ENDPOINTS.BRAND_BRAIN.MANUAL_SETUP(scope.orgId, scope.workspaceId, scope.brandId),
+      payload
+    );
+    return res.data;
+  },
+
+  async directEdit(
+    scope: BrandScope,
+    payload: DirectEditPayload
+  ): Promise<BrandBrainVersionDetailView> {
+    const res = await apiClient.post<BrandBrainVersionDetailView>(
+      API_ENDPOINTS.BRAND_BRAIN.DIRECT_EDIT(scope.orgId, scope.workspaceId, scope.brandId),
+      payload
     );
     return res.data;
   },

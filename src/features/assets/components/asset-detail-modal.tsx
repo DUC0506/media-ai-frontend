@@ -70,46 +70,67 @@ export function AssetDetailModal({
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    await updateMutation.mutateAsync({
-      assetId: asset.id,
-      payload: {
-        title: title.trim() || asset.title,
-        updateFolder: true,
-        folderId: folderId || null,
-        tags,
-      },
-    });
+    try {
+      await updateMutation.mutateAsync({
+        assetId: asset.id,
+        payload: {
+          title: title.trim() || asset.title,
+          updateFolder: true,
+          folderId: folderId || null,
+          tags,
+        },
+      });
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleDownload = async (versionNo?: number) => {
-    const result = await downloadMutation.mutateAsync({ assetId: asset.id, versionNo });
-    setDownloadLink(result.downloadUrl);
+    try {
+      const result = await downloadMutation.mutateAsync({ assetId: asset.id, versionNo });
+      setDownloadLink(result.downloadUrl);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleVersionFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    await uploadVersionMutation.mutateAsync({ assetId: asset.id, file });
-    e.target.value = '';
+    try {
+      await uploadVersionMutation.mutateAsync({ assetId: asset.id, file });
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleAddLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetId.trim()) return;
-    await linkMutation.mutateAsync({
-      assetId: asset.id,
-      payload: {
-        targetType,
-        targetId: targetId.trim(),
-        linkRole: linkRole.trim() || undefined,
-      },
-    });
-    setTargetId('');
+    try {
+      await linkMutation.mutateAsync({
+        assetId: asset.id,
+        payload: {
+          targetType,
+          targetId: targetId.trim(),
+          linkRole: linkRole.trim() || undefined,
+        },
+      });
+      setTargetId('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleDelete = async () => {
-    await deleteMutation.mutateAsync(asset.id);
-    onOpenChange(false);
+    try {
+      await deleteMutation.mutateAsync(asset.id);
+      onOpenChange(false);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const campaigns = campaignsQuery.data?.content ?? [];
@@ -368,7 +389,7 @@ export function AssetDetailModal({
                   <button
                     type="button"
                     onClick={() =>
-                      void unlinkMutation.mutateAsync({ assetId: asset.id, linkId: lnk.id })
+                      unlinkMutation.mutate({ assetId: asset.id, linkId: lnk.id })
                     }
                     aria-label={t('unlinkBtn')}
                     className="rounded p-1 text-rose-600 hover:bg-rose-500/10 cursor-pointer"

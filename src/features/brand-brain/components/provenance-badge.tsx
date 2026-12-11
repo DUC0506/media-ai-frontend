@@ -14,14 +14,14 @@ export function ProvenanceBadge({ status }: { status: string }) {
 
   if (status === 'SOURCE_VERIFIED') {
     return (
-      <Badge variant="mint" className="font-mono text-[10px]">
+      <Badge variant="mint" className="text-[11px] font-medium">
         {t('SOURCE_VERIFIED')}
       </Badge>
     );
   }
   if (status === 'AI_INFERRED') {
     return (
-      <Badge variant="apricot" className="font-mono text-[10px]">
+      <Badge variant="apricot" className="text-[11px] font-medium">
         {t('AI_INFERRED')}
       </Badge>
     );
@@ -30,14 +30,14 @@ export function ProvenanceBadge({ status }: { status: string }) {
     return (
       <Badge
         variant="default"
-        className="border-transparent bg-[#13302b] font-mono text-[10px] text-[#fbfaf7] dark:bg-[#cdeee0] dark:text-[#13302b]"
+        className="border-transparent bg-[#13302b] text-[11px] font-medium text-[#fbfaf7] dark:bg-[#cdeee0] dark:text-[#13302b]"
       >
         {t('USER_CONFIRMED')}
       </Badge>
     );
   }
   return (
-    <Badge variant="outline" className="font-mono text-[10px]">
+    <Badge variant="outline" className="text-[11px] font-medium">
       {t('UNKNOWN')}
     </Badge>
   );
@@ -79,7 +79,7 @@ export function BrandSelectionGuard({
         </MorningPanel>
 
         <CreateBrandDialog
-          open={createOpen}
+          open={createBrandOpenFix(createOpen)}
           onOpenChange={setCreateOpen}
           orgId={orgId}
           workspaceId={workspaceId}
@@ -89,4 +89,8 @@ export function BrandSelectionGuard({
   }
 
   return <>{children({ orgId, workspaceId, brandId })}</>;
+}
+
+function createBrandOpenFix(open: boolean): boolean {
+  return open;
 }

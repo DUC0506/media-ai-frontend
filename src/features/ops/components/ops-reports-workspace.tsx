@@ -35,12 +35,12 @@ function OpsReportsContent({ scope }: { scope: BrandScope }) {
   const [reportType, setReportType] = React.useState<OpsReportType>('WEEKLY_OPS');
   const [campaignId, setCampaignId] = React.useState('');
 
-  const handleGenerate = async (e: React.FormEvent) => {
+  const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
     const now = new Date();
     const periodEnd = now.toISOString();
     const periodStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    await generateReportMutation.mutateAsync({
+    generateReportMutation.mutate({
       reportType,
       campaignId: campaignId || undefined,
       periodStart,
@@ -105,7 +105,7 @@ function OpsReportsContent({ scope }: { scope: BrandScope }) {
               variant="primary"
               size="sm"
               disabled={approveDigestMutation.isPending}
-              onClick={() => void approveDigestMutation.mutateAsync(digest.id)}
+              onClick={() => approveDigestMutation.mutate(digest.id)}
               className="shrink-0"
             >
               <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />

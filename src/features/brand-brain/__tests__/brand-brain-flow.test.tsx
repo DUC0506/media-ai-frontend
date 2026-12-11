@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { envConfig } from '@/config/env.config';
 import { useAuthStore } from '@/stores/auth.store';
 import { useTenantStore } from '@/stores/tenant.store';
+import { useUiStore } from '@/stores/ui.store';
 import { renderWithProviders } from '@/test/test-utils';
 import { BrandBrainEditorView } from '../components/brand-brain-editor-view';
 import { FirstCreativeView } from '../components/first-creative-view';
@@ -135,6 +136,7 @@ afterEach(() => {
   server.resetHandlers();
   useAuthStore.getState().clearAuth();
   useTenantStore.getState().resetTenant();
+  useUiStore.getState().setAdvancedMode(false);
 });
 afterAll(() => server.close());
 
@@ -311,13 +313,19 @@ describe('Wave 1 Brand Brain Flows', () => {
     await waitFor(() => {
       expect(screen.getByText('https://lumeskin.vn')).toBeInTheDocument();
     });
+    expect(
+      screen.getByRole('button', { name: /Download Sample Product List/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Download Sample Brand Guide/i })
+    ).toBeInTheDocument();
 
-    const urlInput = screen.getByLabelText('Add Website URL');
+    const urlInput = screen.getByLabelText('Add Website or Page URL');
     await user.clear(urlInput);
     await user.type(urlInput, 'https://lumeskin.vn/about');
-    await user.click(screen.getByRole('button', { name: 'Add URL' }));
+    await user.click(screen.getByRole('button', { name: 'Add Link' }));
 
-    await user.click(screen.getByRole('button', { name: /Analyze & Build Brand Brain/i }));
+    await user.click(screen.getByRole('button', { name: /Analyze & Build Profile/i }));
     await waitFor(() => {
       expect(capturedIdemKey).toBeTruthy();
     });
@@ -501,9 +509,9 @@ describe('Wave 1 Brand Brain Flows', () => {
     await waitFor(() => {
       expect(screen.getByText('Natural Vietnamese skincare')).toBeInTheDocument();
     });
-    expect(screen.getAllByText('SOURCE_VERIFIED').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('From Your Sources')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Approve Version' }));
+    await user.click(screen.getByRole('button', { name: 'Finish & Apply Profile' }));
     await waitFor(() => {
       expect(approvePayload).toEqual({ expectedLockVersion: 4 });
     });
@@ -688,9 +696,416 @@ describe('Wave 1 Brand Brain Flows', () => {
       expect(screen.getByText(/Tet 2026 Glow/i)).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Confirm & Generate Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm & Create Visual Preview' }));
     await waitFor(() => {
       expect(capturedIdemKey).toBeTruthy();
+    });
+  });
+
+  it('supports 1-minute quick setup without website or AI analysis', async () => {
+    const user = userEvent.setup();
+    seedTenantAndAuth();
+
+    let manualSetupPayload: Record<string, unknown> | null = null;
+    const onboardingBase = `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/onboarding/sessions`;
+    const brainBase = `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/brand-brain`;
+
+    server.use(
+      http.get(`${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands`, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            content: [
+              {
+                id: 'brand-1',
+                organizationId: 'org-1',
+                workspaceId: 'ws-1',
+                name: 'LumeSkin',
+                slug: 'lumeskin',
+                industry: 'Beauty',
+                websiteUrl: null,
+                primaryLanguage: 'vi',
+                status: 'ACTIVE',
+                createdBy: 'usr-1',
+                createdAt: '2026-12-01T00:00:00Z',
+                updatedAt: '2026-12-01T00:00:00Z',
+              },
+            ],
+            page: 0,
+            size: 50,
+            totalElements: 1,
+            totalPages: 1,
+            first: true,
+            last: true,
+          },
+        })
+      ),
+      http.get(onboardingBase, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            content: [],
+            page: 0,
+            size: 20,
+            totalElements: 0,
+            totalPages: 0,
+            first: true,
+            last: true,
+          },
+        })
+      ),
+      http.post(`${brainBase}/manual-setup`, async ({ request }) => {
+        manualSetupPayload = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            success: true,
+            code: 201,
+            errorCode: null,
+            message: 'Created',
+            traceId: null,
+            timestamp: new Date().toISOString(),
+            result: {
+              version: {
+                id: 'ver-manual-1',
+                organizationId: 'org-1',
+                workspaceId: 'ws-1',
+                brandId: 'brand-1',
+                versionNo: 1,
+                status: 'APPROVED',
+                sourceSessionId: null,
+                parentVersionId: null,
+                summaryJson: { setupMode: 'MANUAL' },
+                overallConfidence: 1.0,
+                approvedBy: 'usr-1',
+                approvedAt: '2026-12-01T00:00:00Z',
+                archivedAt: null,
+                lockVersion: 1,
+                createdBy: 'usr-1',
+                createdAt: '2026-12-01T00:00:00Z',
+                updatedAt: '2026-12-01T00:00:00Z',
+              },
+              pendingProposalCount: 0,
+              attributes: [],
+              products: [],
+            },
+          },
+          { status: 201 }
+        );
+      })
+    );
+
+    renderWithProviders(<OnboardingWizardView />, { locale: 'en' });
+
+    expect(
+      await screen.findByText('1-Minute Quick Brand Profile Setup')
+    ).toBeInTheDocument();
+
+    await user.type(
+      screen.getByLabelText(/What does your business sell/i),
+      'Handmade botanical skincare for sensitive skin delivered daily.'
+    );
+    await user.click(screen.getByRole('button', { name: 'Office professionals aged 25-35' }));
+    await user.click(screen.getByRole('button', { name: 'Add Product' }));
+    await user.type(screen.getByPlaceholderText('Product or service name'), 'Calming Serum');
+    await user.click(screen.getByRole('button', { name: 'Save & Use Now' }));
+
+    await waitFor(() => {
+      expect(manualSetupPayload).toMatchObject({
+        autoApprove: true,
+        attributes: expect.arrayContaining([
+          expect.objectContaining({
+            domainType: 'IDENTITY',
+            attributeKey: 'brand_identity',
+          }),
+          expect.objectContaining({
+            domainType: 'AUDIENCE_HYPOTHESES',
+            attributeKey: 'primary_audience_segments',
+          }),
+          expect.objectContaining({
+            domainType: 'TONE_OF_VOICE',
+            attributeKey: 'voice_profile',
+          }),
+          expect.objectContaining({
+            domainType: 'VISUAL_DNA',
+            attributeKey: 'color_palette_and_assets',
+          }),
+          expect.objectContaining({
+            domainType: 'BRAND_RULES',
+            attributeKey: 'baseline_guardrails',
+          }),
+        ]),
+        products: expect.arrayContaining([
+          expect.objectContaining({ name: 'Calming Serum' }),
+        ]),
+      });
+    });
+  });
+
+  it('shows a single active Brand Profile and supports 1-click direct edit and add product', async () => {
+    const user = userEvent.setup();
+    seedTenantAndAuth();
+
+    const directEditCalls: Array<Record<string, unknown>> = [];
+    let currentVersionNo = 1;
+    let currentSummary = 'Natural Vietnamese skincare';
+    let products: Array<Record<string, unknown>> = [];
+    const brainBase = `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/brand-brain`;
+
+    const buildVersionObj = (verNo: number) => ({
+      id: `ver-${verNo}`,
+      organizationId: 'org-1',
+      workspaceId: 'ws-1',
+      brandId: 'brand-1',
+      versionNo: verNo,
+      status: 'APPROVED',
+      sourceSessionId: null,
+      parentVersionId: null,
+      summaryJson: {},
+      overallConfidence: 1.0,
+      approvedBy: 'usr-1',
+      approvedAt: '2026-12-01T01:00:00Z',
+      archivedAt: null,
+      lockVersion: 1,
+      createdBy: 'usr-1',
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T01:00:00Z',
+    });
+
+    server.use(
+      http.get(`${brainBase}/versions`, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: [
+            buildVersionObj(currentVersionNo),
+            {
+              ...buildVersionObj(0),
+              id: 'ver-old',
+              versionNo: 1,
+              status: 'ARCHIVED',
+            },
+          ],
+        })
+      ),
+      http.get(`${brainBase}/versions/:versionId`, ({ params }) =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            version: buildVersionObj(
+              params.versionId === 'ver-2' ? 2 : params.versionId === 'ver-3' ? 3 : 1
+            ),
+            pendingProposalCount: 0,
+            attributes: [
+              {
+                id: 'attr-1',
+                domainType: 'IDENTITY',
+                attributeKey: 'brand_identity',
+                valueJson: { summary: currentSummary },
+                originalExtractedValueJson: null,
+                provenanceStatus: 'USER_CONFIRMED',
+                originalProvenanceStatus: 'USER_CONFIRMED',
+                confidence: 1.0,
+                originalConfidence: 1.0,
+                lifecycleStatus: 'ACTIVE',
+                sourceId: null,
+                evidenceJson: null,
+                observedAt: null,
+                extractionMethod: 'MANUAL_ENTRY',
+                reasoning: null,
+                confirmedBy: 'usr-1',
+                confirmedAt: '2026-12-01T01:00:00Z',
+                rejectedBy: null,
+                rejectedAt: null,
+                rejectionReason: null,
+                proposedValueJson: null,
+                proposedSourceId: null,
+                proposedEvidenceJson: null,
+                proposedConfidence: null,
+                proposalStatus: 'NONE',
+                lockVersion: 0,
+                updatedAt: '2026-12-01T01:00:00Z',
+              },
+              {
+                id: 'attr-2',
+                domainType: 'AUDIENCE_HYPOTHESES',
+                attributeKey: 'primary_audience_segments',
+                valueJson: {
+                  segments: ['Office skincare shoppers'],
+                  primaryLanguage: 'vi',
+                  llmSynthesisExcerpt:
+                    'Summarize concise Brand Brain signals in plain sentences (no chain-of-thought): Please enable JavaScript',
+                },
+                originalExtractedValueJson: null,
+                provenanceStatus: 'AI_INFERRED',
+                originalProvenanceStatus: 'AI_INFERRED',
+                confidence: 0.78,
+                originalConfidence: 0.78,
+                lifecycleStatus: 'ACTIVE',
+                sourceId: null,
+                evidenceJson: null,
+                observedAt: null,
+                extractionMethod: 'LLM',
+                reasoning: null,
+                confirmedBy: null,
+                confirmedAt: null,
+                rejectedBy: null,
+                rejectedAt: null,
+                rejectionReason: null,
+                proposedValueJson: null,
+                proposedSourceId: null,
+                proposedEvidenceJson: null,
+                proposedConfidence: null,
+                proposalStatus: 'NONE',
+                lockVersion: 0,
+                updatedAt: '2026-12-01T01:00:00Z',
+              },
+            ],
+            products,
+          },
+        })
+      ),
+      http.get(`${brainBase}/versions/:versionId/history`, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: [],
+        })
+      ),
+      http.post(`${brainBase}/direct-edit`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        directEditCalls.push(body);
+        currentVersionNo += 1;
+        if (body.upsertAttribute && typeof body.upsertAttribute === 'object') {
+          const ua = body.upsertAttribute as { valueJson?: { summary?: string } };
+          if (ua.valueJson?.summary) currentSummary = ua.valueJson.summary;
+        }
+        if (body.upsertProduct && typeof body.upsertProduct === 'object') {
+          const up = body.upsertProduct as { name: string; priceText?: string };
+          products = [
+            ...products,
+            {
+              id: `prod-${products.length + 1}`,
+              productKey: 'rose-toner',
+              sku: null,
+              name: up.name,
+              category: null,
+              priceText: up.priceText ?? null,
+              currency: 'VND',
+              description: null,
+              benefits: [],
+              imageUrls: [],
+              productUrl: null,
+              originalExtractedValueJson: null,
+              provenanceStatus: 'USER_CONFIRMED',
+              originalProvenanceStatus: 'USER_CONFIRMED',
+              confidence: 1.0,
+              originalConfidence: 1.0,
+              lifecycleStatus: 'ACTIVE',
+              sourceId: null,
+              evidenceJson: null,
+              observedAt: null,
+              extractionMethod: 'MANUAL_ENTRY',
+              reasoning: null,
+              confirmedBy: 'usr-1',
+              confirmedAt: '2026-12-01T01:00:00Z',
+              rejectedBy: null,
+              rejectedAt: null,
+              rejectionReason: null,
+              proposedValueJson: null,
+              proposedSourceId: null,
+              proposedEvidenceJson: null,
+              proposedConfidence: null,
+              proposalStatus: 'NONE',
+              lockVersion: 0,
+              updatedAt: '2026-12-01T01:00:00Z',
+            },
+          ];
+        }
+        return HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'Updated',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            version: buildVersionObj(currentVersionNo),
+            pendingProposalCount: 0,
+            attributes: [],
+            products,
+          },
+        });
+      })
+    );
+
+    renderWithProviders(<BrandBrainEditorView />, { locale: 'en' });
+
+    await waitFor(() => {
+      expect(screen.getByText('Natural Vietnamese skincare')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Active for AI')).toBeInTheDocument();
+    expect(screen.getByText(/2\/5 required items/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Summarize concise Brand Brain signals/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Select version')).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    const summaryBox = screen.getByLabelText('Short description / What makes you stand out *');
+    await user.clear(summaryBox);
+    await user.type(summaryBox, 'Updated 1-click skincare story');
+    await user.click(screen.getByRole('button', { name: 'Save & Confirm' }));
+
+    await waitFor(() => {
+      expect(directEditCalls[0]).toMatchObject({
+        publish: true,
+        upsertAttribute: {
+          domainType: 'IDENTITY',
+          attributeKey: 'brand_identity',
+          valueJson: expect.objectContaining({
+            brandName: 'LumeSkin',
+            taglineOrSummary: 'Updated 1-click skincare story',
+            summary: 'Updated 1-click skincare story',
+          }),
+        },
+      });
+    });
+
+    await user.click(screen.getByRole('button', { name: /Products & Services/i }));
+    await user.click(screen.getAllByRole('button', { name: 'Add Product' })[0]);
+    await user.type(screen.getByLabelText('Product name *'), 'Rose Calming Toner');
+    await user.type(screen.getByLabelText(/Price/i), '250000');
+    await user.click(screen.getByRole('button', { name: 'Save & Confirm' }));
+
+    await waitFor(() => {
+      expect(directEditCalls[1]).toMatchObject({
+        publish: true,
+        upsertProduct: {
+          name: 'Rose Calming Toner',
+          priceText: '250000',
+        },
+      });
     });
   });
 });

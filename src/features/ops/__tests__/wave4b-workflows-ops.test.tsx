@@ -233,30 +233,30 @@ describe('Wave 4B — Workflows, ChatOps, Ops Reports & Weekly Digest', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByPlaceholderText('Workflow name (e.g. Weekly Content Pipeline)')
+        screen.getByPlaceholderText('Automation name (e.g. Weekly Monday Posts)')
       ).toBeInTheDocument()
     );
 
     await user.type(
-      screen.getByPlaceholderText('Workflow name (e.g. Weekly Content Pipeline)'),
+      screen.getByPlaceholderText('Automation name (e.g. Weekly Monday Posts)'),
       'Weekly Content Pipeline'
     );
-    await user.click(screen.getByRole('button', { name: 'Create Workflow' }));
+    await user.click(screen.getByRole('button', { name: 'Save Automation' }));
     await waitFor(() => expect(screen.getByText('Weekly Content Pipeline')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Start Run' }));
-    await waitFor(() => expect(screen.getByText('RUNNING')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Run Now' }));
+    await waitFor(() => expect(screen.getByText('Running')).toBeInTheDocument());
     expect(capturedRunIdempotencyKey).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Pause' }));
-    await waitFor(() => expect(screen.getByText('PAUSED')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Paused')).toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Resume' }));
-    await waitFor(() => expect(screen.getByText('RUNNING')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Running')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Cancel Run' }));
-    await waitFor(() => expect(screen.getByText('CANCELLED')).toBeInTheDocument());
-    expect(screen.getByText('Pending Reconciliation')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Stop Run' }));
+    await waitFor(() => expect(screen.getByText('Cancelled')).toBeInTheDocument());
+    expect(screen.getByText('Confirming')).toBeInTheDocument();
   });
 
   it('configures ChatOps channel and issues one-time link token', async () => {
@@ -292,14 +292,18 @@ describe('Wave 4B — Workflows, ChatOps, Ops Reports & Weekly Digest', () => {
 
     renderWithProviders(<WorkflowsWorkspace />);
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'ChatOps' })).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'ChatOps' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Chat Notifications & Approvals' })
+      ).toBeInTheDocument()
+    );
+    await user.click(screen.getByRole('button', { name: 'Chat Notifications & Approvals' }));
 
-    await user.type(screen.getByPlaceholderText('External Channel ID...'), 'oa-channel-88');
+    await user.type(screen.getByPlaceholderText('Channel / Group ID...'), 'oa-channel-88');
     await user.click(screen.getByRole('button', { name: 'Save Channel' }));
     await waitFor(() => expect(screen.getByText('oa-channel-88')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Issue Link Token' }));
+    await user.click(screen.getByRole('button', { name: 'Get Link Code' }));
     await waitFor(() => expect(screen.getByText('LINK-ZALO-9942')).toBeInTheDocument());
   });
 
@@ -376,11 +380,11 @@ describe('Wave 4B — Workflows, ChatOps, Ops Reports & Weekly Digest', () => {
     renderWithProviders(<OpsReportsWorkspace />);
 
     await waitFor(() =>
-      expect(screen.getByText('Weekly Plan for week starting 2026-12-01')).toBeInTheDocument()
+      expect(screen.getByText('Plan for week starting 2026-12-01')).toBeInTheDocument()
     );
     expect(screen.getByText('Streak: 3 wks (Best: 5)')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Approve Weekly Digest' }));
+    await user.click(screen.getByRole('button', { name: 'Approve Weekly Plan' }));
     await waitFor(() => expect(screen.getByText('APPROVED')).toBeInTheDocument());
     await waitFor(() => expect(screen.getByText('Streak: 4 wks (Best: 5)')).toBeInTheDocument());
   });

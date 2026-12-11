@@ -3,11 +3,11 @@ import { queryKeys } from '@/lib/api/query-keys';
 import { teamService } from '../services/team.service';
 import type { CreateInvitationRequest, TenantRole } from '../types/team.types';
 
-export function useOrgMembers(orgId: string | null) {
+export function useOrgMembers(orgId: string | null, enabled = true) {
   return useQuery({
     queryKey: queryKeys.team.members(orgId ?? 'none'),
     queryFn: () => teamService.listMembers(orgId!),
-    enabled: Boolean(orgId),
+    enabled: Boolean(orgId) && enabled,
   });
 }
 

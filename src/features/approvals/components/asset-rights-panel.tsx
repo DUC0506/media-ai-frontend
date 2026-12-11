@@ -22,7 +22,13 @@ function getRightsVariant(status: string): 'mint' | 'apricot' | 'outline' {
   return 'outline';
 }
 
-export function AssetRightsPanel({ scope }: { scope: BrandScope }) {
+export function AssetRightsPanel({
+  scope,
+  initialAssetId,
+}: {
+  scope: BrandScope;
+  initialAssetId?: string | null;
+}) {
   const t = useTranslations('approvals.rights');
   const assetsQuery = useAssets(scope, { page: 0, size: 50 });
   const assets = assetsQuery.data?.content ?? [];
@@ -34,7 +40,7 @@ export function AssetRightsPanel({ scope }: { scope: BrandScope }) {
   const [channelsInput, setChannelsInput] = React.useState('FACEBOOK, TIKTOK');
   const [evidenceNotes, setEvidenceNotes] = React.useState('');
 
-  const activeAssetId = manualAssetId || assets[0]?.id || '';
+  const activeAssetId = manualAssetId || initialAssetId || assets[0]?.id || '';
   const historyQuery = useRightsClearances(scope, activeAssetId || null, verNo);
   const recordMutation = useRecordRightsClearance(scope);
   const revokeMutation = useRevokeRightsClearance(scope);
@@ -47,17 +53,21 @@ export function AssetRightsPanel({ scope }: { scope: BrandScope }) {
       .map((s) => s.trim().toUpperCase())
       .filter(Boolean);
 
-    await recordMutation.mutateAsync({
-      assetId: activeAssetId,
-      verNo,
-      payload: {
-        intendedUsage,
-        status,
-        permittedChannels: permittedChannels.length > 0 ? permittedChannels : undefined,
-        evidenceNotes: evidenceNotes.trim() || undefined,
-      },
-    });
-    setEvidenceNotes('');
+    try {
+      await recordMutation.mutateAsync({
+        assetId: activeAssetId,
+        verNo,
+        payload: {
+          intendedUsage,
+          status,
+          permittedChannels: permittedChannels.length > 0 ? permittedChannels : undefined,
+          evidenceNotes: evidenceNotes.trim() || undefined,
+        },
+      });
+      setEvidenceNotes('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const clearances = historyQuery.data ?? [];
@@ -214,7 +224,7 @@ export function AssetRightsPanel({ scope }: { scope: BrandScope }) {
                       size="sm"
                       disabled={revokeMutation.isPending}
                       onClick={() =>
-                        void revokeMutation.mutateAsync({
+                        revokeMutation.mutate({
                           assetId: c.assetId,
                           verNo: c.assetVersionNo,
                           payload: { intendedUsage: c.intendedUsage as AssetIntendedUsage },

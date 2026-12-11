@@ -9,6 +9,8 @@ import { AUTH_SESSION_HINT_KEY, useAuthStore } from '@/stores/auth.store';
 import { useTenantStore } from '@/stores/tenant.store';
 import type { ResultMessage } from '@/types/api.types';
 
+let inflightSessionRefresh: Promise<SanitizedAuthResult | null> | null = null;
+
 interface UserProfileResponse {
   id: string;
   email: string;
@@ -54,6 +56,13 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     hydrateFromStorage();
 
     async function initializeSession() {
+      if (useAuthStore.getState().accessToken) {
+        if (mounted) {
+          setLoading(false);
+        }
+        return;
+      }
+
       const hasSessionHint =
         typeof window !== 'undefined' &&
         window.localStorage.getItem(AUTH_SESSION_HINT_KEY) === '1';
@@ -67,16 +76,25 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
       setLoading(true);
       try {
-        const refreshRes = await axios.post<ResultMessage<SanitizedAuthResult>>(
-          API_ENDPOINTS.BFF_AUTH.REFRESH,
-          {},
-          { withCredentials: true }
-        );
-        const authResult = refreshRes.data?.result;
+        if (!inflightSessionRefresh) {
+          inflightSessionRefresh = axios
+            .post<ResultMessage<SanitizedAuthResult>>(
+              API_ENDPOINTS.BFF_AUTH.REFRESH,
+              {},
+              { withCredentials: true }
+            )
+            .then((res) => res.data?.result ?? null)
+            .finally(() => {
+              inflightSessionRefresh = null;
+            });
+        }
+
+        const authResult = await inflightSessionRefresh;
         const accessToken = authResult?.accessToken;
 
-        if (!mounted || !accessToken) {
-          if (mounted) clearAuth();
+        if (!mounted) return;
+        if (!accessToken) {
+          clearAuth();
           return;
         }
 
@@ -104,9 +122,15 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
           status: profile.status,
           roles: resolvedRoles,
         });
-      } catch {
-        if (mounted) {
+      } catch (err) {
+        if (!mounted) return;
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+        // Clear persisted session hint only on genuine auth invalidation (401/403),
+        // never on transient rate-limit (429) or backend outage (5xx).
+        if (status === 401 || status === 403) {
           clearAuth();
+        } else {
+          setLoading(false);
         }
       }
     }

@@ -30,14 +30,18 @@ export function GovernanceExceptionsPanel({ scope }: { scope: BrandScope }) {
   const handleGrant = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ruleVersionId.trim() || !targetId.trim() || !reason.trim()) return;
-    await grantMutation.mutateAsync({
-      ruleVersionId: ruleVersionId.trim(),
-      targetType,
-      targetId: targetId.trim(),
-      reason: reason.trim(),
-    });
-    setTargetId('');
-    setReason('');
+    try {
+      await grantMutation.mutateAsync({
+        ruleVersionId: ruleVersionId.trim(),
+        targetType,
+        targetId: targetId.trim(),
+        reason: reason.trim(),
+      });
+      setTargetId('');
+      setReason('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const exceptions = exceptionsQuery.data ?? [];
@@ -117,7 +121,7 @@ export function GovernanceExceptionsPanel({ scope }: { scope: BrandScope }) {
                     variant="outline"
                     size="sm"
                     disabled={revokeMutation.isPending}
-                    onClick={() => void revokeMutation.mutateAsync(ex.id)}
+                    onClick={() => revokeMutation.mutate(ex.id)}
                   >
                     <ShieldOff className="mr-1 h-3.5 w-3.5" />
                     {t('revokeBtn')}

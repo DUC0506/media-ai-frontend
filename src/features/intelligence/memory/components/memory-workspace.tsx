@@ -138,59 +138,79 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
   const handleCreateCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!topicKey.trim() || !itemTitle.trim() || !memoryText.trim()) return;
-    await createItemMutation.mutateAsync({
-      memoryDomain,
-      topicKey: topicKey.trim(),
-      title: itemTitle.trim(),
-      memoryText: memoryText.trim(),
-      confidenceLevel: 'MEDIUM',
-      contextScope: channelScope.trim() ? { channel: channelScope.trim() } : undefined,
-    });
-    setTopicKey('');
-    setItemTitle('');
-    setMemoryText('');
+    try {
+      await createItemMutation.mutateAsync({
+        memoryDomain,
+        topicKey: topicKey.trim(),
+        title: itemTitle.trim(),
+        memoryText: memoryText.trim(),
+        confidenceLevel: 'MEDIUM',
+        contextScope: channelScope.trim() ? { channel: channelScope.trim() } : undefined,
+      });
+      setTopicKey('');
+      setItemTitle('');
+      setMemoryText('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    const saved = await updateSettingsMutation.mutateAsync({
-      memoryEnabled: effectiveSettings.memoryEnabled,
-      contextInjectionEnabled: effectiveSettings.contextInjectionEnabled,
-      crossBrandSharingAllowed: false,
-      maxInjectedItems: effectiveSettings.maxInjectedItems,
-      maxInjectedTokens: effectiveSettings.maxInjectedTokens,
-      staleReviewDays: effectiveSettings.staleReviewDays,
-    });
-    setDraftSettings(saved);
+    try {
+      const saved = await updateSettingsMutation.mutateAsync({
+        memoryEnabled: effectiveSettings.memoryEnabled,
+        contextInjectionEnabled: effectiveSettings.contextInjectionEnabled,
+        crossBrandSharingAllowed: false,
+        maxInjectedItems: effectiveSettings.maxInjectedItems,
+        maxInjectedTokens: effectiveSettings.maxInjectedTokens,
+        staleReviewDays: effectiveSettings.staleReviewDays,
+      });
+      setDraftSettings(saved);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handlePromote = async (suggestionId: string) => {
-    const res = await promoteMutation.mutateAsync(suggestionId);
-    setPromotedResult(res);
+    try {
+      const res = await promoteMutation.mutateAsync(suggestionId);
+      setPromotedResult(res);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handlePreviewContext = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await previewMutation.mutateAsync({
-      studioHandler,
-      contextScope: channelScope.trim() ? { channel: channelScope.trim() } : undefined,
-      userInstructions: previewInstructions.trim() || undefined,
-    });
-    setPreviewResult(res);
+    try {
+      const res = await previewMutation.mutateAsync({
+        studioHandler,
+        contextScope: channelScope.trim() ? { channel: channelScope.trim() } : undefined,
+        userInstructions: previewInstructions.trim() || undefined,
+      });
+      setPreviewResult(res);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleCheckSimilarity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!similarityText.trim()) return;
-    const res = await checkSimilarityMutation.mutateAsync({
-      contentText: similarityText.trim(),
-      targetType: 'CONTENT_DRAFT',
-    });
-    setSimilarityResult(res);
+    try {
+      const res = await checkSimilarityMutation.mutateAsync({
+        contentText: similarityText.trim(),
+        targetType: 'CONTENT_DRAFT',
+      });
+      setSimilarityResult(res);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
-  const handleComputeEffectiveness = async () => {
-    await computeEffectivenessMutation.mutateAsync({
+  const handleComputeEffectiveness = () => {
+    computeEffectivenessMutation.mutate({
       windowDays: 30,
       totalGenerations: 24,
       firstPassApprovedCount: 18,
@@ -453,7 +473,7 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                             size="sm"
                             disabled={confirmItemMutation.isPending}
                             onClick={() =>
-                              void confirmItemMutation.mutateAsync({ itemId: item.id })
+                              confirmItemMutation.mutate({ itemId: item.id })
                             }
                           >
                             <Check className="mr-1 h-3.5 w-3.5" />
@@ -466,7 +486,7 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                           size="sm"
                           variant="outline"
                           disabled={rejectItemMutation.isPending}
-                          onClick={() => void rejectItemMutation.mutateAsync({ itemId: item.id })}
+                          onClick={() => rejectItemMutation.mutate({ itemId: item.id })}
                         >
                           {t('items.rejectBtn')}
                         </Button>
@@ -478,7 +498,7 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                           variant="outline"
                           disabled={deprecateItemMutation.isPending}
                           onClick={() =>
-                            void deprecateItemMutation.mutateAsync({ itemId: item.id })
+                            deprecateItemMutation.mutate({ itemId: item.id })
                           }
                         >
                           {t('items.deprecateBtn')}
@@ -490,7 +510,7 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                         variant="outline"
                         disabled={legalHoldMutation.isPending}
                         onClick={() =>
-                          void legalHoldMutation.mutateAsync({
+                          legalHoldMutation.mutate({
                             itemId: item.id,
                             legalHold: !item.legalHold,
                             reason: item.legalHold ? 'Released hold' : 'Audit hold',
@@ -506,7 +526,7 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                           size="sm"
                           variant="ghost"
                           disabled={deleteItemMutation.isPending}
-                          onClick={() => void deleteItemMutation.mutateAsync({ itemId: item.id })}
+                          onClick={() => deleteItemMutation.mutate({ itemId: item.id })}
                         >
                           <Trash2 className="mr-1 h-3.5 w-3.5" />
                           {t('items.deleteBtn')}
@@ -587,7 +607,7 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                           variant="outline"
                           disabled={dismissSuggestionMutation.isPending}
                           onClick={() =>
-                            void dismissSuggestionMutation.mutateAsync({ suggestionId: sug.id })
+                            dismissSuggestionMutation.mutate({ suggestionId: sug.id })
                           }
                         >
                           {t('suggestions.dismissBtn')}
@@ -944,7 +964,7 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                   variant="outline"
                   disabled={triggerPurgeMutation.isPending}
                   onClick={() =>
-                    void triggerPurgeMutation.mutateAsync({
+                    triggerPurgeMutation.mutate({
                       dryRun: true,
                       triggerReason: 'MANUAL_UI_DRY_RUN',
                     })

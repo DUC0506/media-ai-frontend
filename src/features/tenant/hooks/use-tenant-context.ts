@@ -112,25 +112,68 @@ export function useTenantContext() {
 
 export function useCreateBrandMutation() {
   const queryClient = useQueryClient();
+  const setActiveOrg = useTenantStore((s) => s.setActiveOrg);
+  const setActiveWorkspace = useTenantStore((s) => s.setActiveWorkspace);
   const setActiveBrand = useTenantStore((s) => s.setActiveBrand);
 
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       orgId,
       workspaceId,
       payload,
     }: {
-      orgId: string;
-      workspaceId: string;
+      orgId?: string | null;
+      workspaceId?: string | null;
       payload: CreateBrandPayload;
-    }) => tenantService.createBrand(orgId, workspaceId, payload),
-    onSuccess: async (created, variables) => {
+    }) => {
+      let resolvedOrgId = orgId || null;
+      const hadOrgId = Boolean(resolvedOrgId);
+
+      if (!resolvedOrgId) {
+        const orgsPage = await tenantService.listOrganizations(0, 20);
+        if (orgsPage.content.length > 0) {
+          resolvedOrgId = orgsPage.content[0].id;
+        } else {
+          const baseName =
+            useAuthStore.getState().user?.fullName?.trim() || payload.name.trim() || 'Default';
+          const name = `${baseName}'s Organization`.slice(0, 150);
+          const slug = `org-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+          const createdOrg = await tenantService.createOrganization({ name, slug });
+          resolvedOrgId = createdOrg.id;
+        }
+      }
+
+      let resolvedWorkspaceId = hadOrgId && workspaceId ? workspaceId : null;
+      if (!resolvedWorkspaceId) {
+        const workspacesPage = await tenantService.listWorkspaces(resolvedOrgId, 0, 20);
+        if (workspacesPage.content.length > 0) {
+          resolvedWorkspaceId = workspacesPage.content[0].id;
+        } else {
+          const createdWs = await tenantService.createWorkspace(resolvedOrgId, {
+            name: 'Main Workspace',
+            slug: 'main-workspace',
+          });
+          resolvedWorkspaceId = createdWs.id;
+        }
+      }
+
+      return tenantService.createBrand(resolvedOrgId, resolvedWorkspaceId, payload);
+    },
+    onSuccess: async (created) => {
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.brands.list(variables.orgId, variables.workspaceId),
+        queryKey: queryKeys.organizations.list(),
       });
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.subscription.byOrg(variables.orgId),
+        queryKey: queryKeys.workspaces.list(created.organizationId),
       });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.brands.list(created.organizationId, created.workspaceId),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.subscription.byOrg(created.organizationId),
+      });
+      setActiveOrg(created.organizationId);
+      setActiveWorkspace(created.workspaceId);
       setActiveBrand(created.id);
     },
   });

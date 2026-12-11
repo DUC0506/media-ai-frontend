@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Loader2, User } from 'lucide-react';
+import { KeyRound, Loader2, SlidersHorizontal, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -13,10 +13,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { OrgSettingsNav } from '@/features/settings/components/org-settings-nav';
 import { ApiError } from '@/lib/api/api-error';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useAuthStore } from '@/stores/auth.store';
 import { notify } from '@/stores/notification.store';
+import { useUiStore } from '@/stores/ui.store';
 import { authService } from '../services/auth.service';
 import type { UserProfileView } from '../types/auth.types';
 
@@ -236,6 +238,8 @@ function PasswordFormCard() {
 export function ProfileSettingsView() {
   const t = useTranslations('profile');
   const tCommon = useTranslations('common');
+  const advancedMode = useUiStore((s) => s.advancedMode);
+  const setAdvancedMode = useUiStore((s) => s.setAdvancedMode);
 
   const profileQuery = useQuery({
     queryKey: queryKeys.users.me(),
@@ -264,7 +268,36 @@ export function ProfileSettingsView() {
         <p className="mt-1 text-sm text-[var(--text-body)]">{t('pageSubtitle')}</p>
       </div>
 
+      <OrgSettingsNav />
+
       <ProfileFormCard key={profileQuery.data.updatedAt} profile={profileQuery.data} />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <SlidersHorizontal className="h-4 w-4 text-[var(--brand-accent)]" />
+            {t('advancedCardTitle')}
+          </CardTitle>
+          <CardDescription>{t('advancedCardDesc')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <input
+              type="checkbox"
+              checked={advancedMode}
+              onChange={(e) => setAdvancedMode(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--brand-accent)]"
+            />
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {t('advancedModeLabel')}
+              </p>
+              <p className="text-xs text-[var(--text-body)]">{t('advancedModeHint')}</p>
+            </div>
+          </label>
+        </CardContent>
+      </Card>
+
       <PasswordFormCard />
     </div>
   );

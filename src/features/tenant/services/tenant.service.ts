@@ -4,6 +4,7 @@ import type { PageResponse } from '@/types/common.types';
 import type {
   BrandView,
   CreateBrandPayload,
+  CreateOrganizationPayload,
   CreateWorkspacePayload,
   OrganizationView,
   WorkspaceView,
@@ -14,6 +15,14 @@ export const tenantService = {
     const response = await apiClient.get<PageResponse<OrganizationView>>(
       API_ENDPOINTS.ORGANIZATIONS.BASE,
       { params: { page, size } }
+    );
+    return response.data;
+  },
+
+  async createOrganization(payload: CreateOrganizationPayload): Promise<OrganizationView> {
+    const response = await apiClient.post<OrganizationView>(
+      API_ENDPOINTS.ORGANIZATIONS.BASE,
+      payload
     );
     return response.data;
   },

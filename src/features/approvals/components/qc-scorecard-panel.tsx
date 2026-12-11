@@ -63,16 +63,20 @@ export function QcScorecardPanel({
 
   const handleRunQc = async () => {
     if (!itemId) return;
-    const res = await startMutation.mutateAsync({
-      itemId,
-      revNo: revisionNo,
-      payload: {
-        executionMode,
-        checkTypes: selectedChecks.length > 0 ? selectedChecks : undefined,
-      },
-    });
-    setLatestDetail(res);
-    setSelectedRunId(res.run.id);
+    try {
+      const res = await startMutation.mutateAsync({
+        itemId,
+        revNo: revisionNo,
+        payload: {
+          executionMode,
+          checkTypes: selectedChecks.length > 0 ? selectedChecks : undefined,
+        },
+      });
+      setLatestDetail(res);
+      setSelectedRunId(res.run.id);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const activeDetail = detailQuery.data ?? latestDetail;

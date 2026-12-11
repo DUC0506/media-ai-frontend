@@ -1,13 +1,34 @@
 'use client';
 
 import * as React from 'react';
-import { FileUp } from 'lucide-react';
+import {
+  BarChart3,
+  FileSpreadsheet,
+  FileUp,
+  MessageSquareText,
+  ShoppingBag,
+  UploadCloud,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { formatFileSize } from '@/lib/utils';
 import { useFileImports, useUploadFileImport } from '../hooks/use-integrations';
+
+type ImportTypeCode = 'PERFORMANCE_CSV' | 'PRODUCT_CATALOG' | 'VOC_FEEDBACK' | 'CUSTOM';
+
+const IMPORT_OPTIONS: Array<{
+  code: ImportTypeCode;
+  key: 'performance' | 'catalog' | 'voc' | 'custom';
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { code: 'PERFORMANCE_CSV', key: 'performance', icon: BarChart3 },
+  { code: 'PRODUCT_CATALOG', key: 'catalog', icon: ShoppingBag },
+  { code: 'VOC_FEEDBACK', key: 'voc', icon: MessageSquareText },
+  { code: 'CUSTOM', key: 'custom', icon: FileSpreadsheet },
+];
 
 export function FileImportsPanel({
   orgId,
@@ -23,18 +44,32 @@ export function FileImportsPanel({
   const uploadMutation = useUploadFileImport(orgId);
 
   const [file, setFile] = React.useState<File | null>(null);
-  const [importType, setImportType] = React.useState('PERFORMANCE_CSV');
+  const [importType, setImportType] = React.useState<ImportTypeCode>('PERFORMANCE_CSV');
+  const [isDragging, setIsDragging] = React.useState(false);
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return;
-    await uploadMutation.mutateAsync({
-      file,
-      importType,
-      workspaceId,
-      brandId,
-    });
-    setFile(null);
+    try {
+      await uploadMutation.mutateAsync({
+        file,
+        importType,
+        workspaceId,
+        brandId,
+      });
+      setFile(null);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const dropped = e.dataTransfer.files?.[0] ?? null;
+    if (dropped) {
+      setFile(dropped);
+    }
   };
 
   const imports = importsQuery.data?.content ?? [];
@@ -49,29 +84,100 @@ export function FileImportsPanel({
         <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        <form
-          onSubmit={(e) => void handleUpload(e)}
-          className="grid gap-2 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 sm:grid-cols-3"
-        >
-          <Input
-            type="file"
-            aria-label={t('fileLabel')}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="h-10 text-xs"
-          />
+      <CardContent className="space-y-5">
+        <form onSubmit={(e) => void handleUpload(e)} className="space-y-4">
+          {/* Visual 4-Card Data Type Selector */}
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">{t('typeLabel')}</p>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {IMPORT_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const active = importType === option.code;
+                return (
+                  <button
+                    key={option.code}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setImportType(option.code)}
+                    className={`flex flex-col items-start gap-1.5 rounded-[14px] border p-3 text-left transition-all cursor-pointer ${
+                      active
+                        ? 'border-[var(--brand-primary)] bg-[var(--bg-surface)] shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)]'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-[10px] ${
+                        active
+                          ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                          : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">
+                      {t(`types.${option.key}.title`)}
+                    </span>
+                    <span className="text-[11px] leading-snug text-[var(--text-muted)]">
+                      {t(`types.${option.key}.desc`)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-          <select
-            value={importType}
-            onChange={(e) => setImportType(e.target.value)}
-            aria-label={t('typeLabel')}
-            className="h-10 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs"
-          >
-            <option value="PERFORMANCE_CSV">PERFORMANCE_CSV</option>
-            <option value="PRODUCT_CATALOG">PRODUCT_CATALOG</option>
-            <option value="VOC_FEEDBACK">VOC_FEEDBACK</option>
-            <option value="CUSTOM">CUSTOM</option>
-          </select>
+          {/* Drag-and-Drop / Click Upload Box */}
+          <div className="space-y-2">
+            <label
+              htmlFor="channel-file-import-input"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={`flex cursor-pointer flex-col items-center justify-center rounded-[16px] border border-dashed p-6 text-center transition-colors ${
+                isDragging
+                  ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)]/35'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-elevated)]/60'
+              }`}
+            >
+              <UploadCloud className="mb-2 h-6 w-6 text-[var(--brand-accent)]" />
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
+                {t('fileLabel')}
+              </span>
+              <span className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {t('dropzoneHint')}
+              </span>
+              <input
+                id="channel-file-import-input"
+                type="file"
+                accept=".csv,.xlsx,.xls,.json,.pdf"
+                aria-label={t('fileLabel')}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="sr-only"
+              />
+            </label>
+
+            {file && (
+              <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-mint)]/35 px-3 py-2 text-xs">
+                <div className="min-w-0">
+                  <span className="font-semibold text-[var(--text-primary)]">{file.name}</span>{' '}
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    ({formatFileSize(file.size)})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFile(null)}
+                  aria-label={t('clearFile')}
+                  className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
 
           <Button
             type="submit"
@@ -83,30 +189,37 @@ export function FileImportsPanel({
           </Button>
         </form>
 
-        {imports.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">{t('empty')}</p>
-        ) : (
-          <div className="space-y-2">
-            {imports.map((rec) => (
-              <div
-                key={rec.id}
-                className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-[var(--text-primary)]">
-                    {rec.originalFilename}
-                  </p>
-                  <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                    {rec.importType} · {Math.max(1, Math.round(rec.sizeBytes / 1024))} KB
-                  </p>
-                </div>
-                <Badge variant={rec.status === 'PROCESSED' ? 'mint' : 'apricot'}>
-                  {rec.status}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+          <p className="text-xs font-semibold text-[var(--text-primary)]">{t('historyTitle')}</p>
+          {imports.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)]">{t('empty')}</p>
+          ) : (
+            <div className="space-y-2">
+              {imports.map((rec) => {
+                const matchedOption = IMPORT_OPTIONS.find((opt) => opt.code === rec.importType);
+                return (
+                  <div
+                    key={rec.id}
+                    className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-[var(--text-primary)]">
+                        {rec.originalFilename}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                        {matchedOption ? t(`types.${matchedOption.key}.title`) : rec.importType}{' '}
+                        <span className="font-mono">· {formatFileSize(rec.sizeBytes)}</span>
+                      </p>
+                    </div>
+                    <Badge variant={rec.status === 'PROCESSED' ? 'mint' : 'apricot'}>
+                      {rec.status === 'PROCESSED' ? t('statusProcessed') : rec.status}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

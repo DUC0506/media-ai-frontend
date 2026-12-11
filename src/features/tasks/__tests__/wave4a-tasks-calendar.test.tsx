@@ -167,6 +167,19 @@ function seedContext() {
           first: true,
           last: true,
         })
+    ),
+    http.get(
+      `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/creative-items`,
+      () =>
+        okEnvelope({
+          content: [],
+          page: 0,
+          size: 50,
+          totalElements: 0,
+          totalPages: 0,
+          first: true,
+          last: true,
+        })
     )
   );
 }
@@ -263,15 +276,17 @@ describe('Wave 4A — AI PM Tasks & Publishing Calendar', () => {
 
     renderWithProviders(<TasksWorkspace />);
 
-    await waitFor(() => expect(screen.getByText('1/2 DONE')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('1/2 Done')).toBeInTheDocument());
     await user.type(
-      screen.getByPlaceholderText('Describe the campaign brief to decompose into tasks...'),
+      screen.getByPlaceholderText(
+        'e.g. Need 4 Facebook posts, 4 product photos, and 1 short 15s video for weekend promo...'
+      ),
       'Launch Tet Serum campaign across Facebook and TikTok'
     );
-    await user.click(screen.getByRole('button', { name: 'AI Decompose Brief' }));
+    await user.click(screen.getByRole('button', { name: 'Split Into Tasks' }));
 
     await waitFor(() =>
-      expect(screen.getByText('Created 1 DAG tasks from brief.')).toBeInTheDocument()
+      expect(screen.getByText('AI created 1 tasks from your request.')).toBeInTheDocument()
     );
     await waitFor(() =>
       expect(screen.getByText('Write Tet Serum Facebook Copy')).toBeInTheDocument()
@@ -390,15 +405,18 @@ describe('Wave 4A — AI PM Tasks & Publishing Calendar', () => {
 
     await waitFor(() => expect(screen.getByText('Generate Hero Packshot')).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(screen.getAllByText('TODO').length).toBeGreaterThan(1));
+    await waitFor(() => expect(screen.getAllByText('To Do').length).toBeGreaterThan(1));
 
-    await user.click(screen.getByRole('button', { name: 'Inspect' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Update Status' })).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Details' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Update' })).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
     await waitFor(() => expect(capturedLockVersion).toBe(6));
 
-    await user.type(screen.getByPlaceholderText('Add a task comment...'), 'Asset looks sharp');
+    await user.type(
+      screen.getByPlaceholderText('Write a note or update for this task...'),
+      'Asset looks sharp'
+    );
     await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(screen.getByText('Asset looks sharp')).toBeInTheDocument());
   });
@@ -470,10 +488,10 @@ describe('Wave 4A — AI PM Tasks & Publishing Calendar', () => {
 
     renderWithProviders(<CalendarWorkspace />);
 
-    await waitFor(() => expect(screen.getByText('LumeSkin FB Page (META_ADS)')).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Schedule Publish' }));
+    await waitFor(() => expect(screen.getByText('LumeSkin FB Page')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Schedule Post' }));
 
-    await waitFor(() => expect(screen.getByText('SCHEDULED')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Scheduled')).toBeInTheDocument());
     expect(capturedIdempotencyKey).toBeTruthy();
   });
 
@@ -487,7 +505,7 @@ describe('Wave 4A — AI PM Tasks & Publishing Calendar', () => {
         creativeItemId: 'ci-1',
         revisionNo: 1,
         channel: 'FACEBOOK',
-        status: 'PUBLISHING',
+        status: 'RECONCILIATION_REQUIRED',
         checkpointStage: 'DISPATCHED',
         payloadSha256: 'abc',
         scheduledAt: '2026-12-10T10:00:00Z',
@@ -548,14 +566,185 @@ describe('Wave 4A — AI PM Tasks & Publishing Calendar', () => {
 
     renderWithProviders(<CalendarWorkspace />);
 
-    await waitFor(() => expect(screen.getByText('PUBLISHING')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Needs Confirmation')).toBeInTheDocument());
 
-    const reconcileBtns = screen.getAllByRole('button', { name: 'Confirm Published' });
+    const reconcileBtns = screen.getAllByRole('button', { name: 'Mark as Posted' });
     await user.click(reconcileBtns[0]);
-    await waitFor(() => expect(screen.getByText('PUBLISHED')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Published')).toBeInTheDocument());
 
-    const cancelBtns = screen.getAllByRole('button', { name: 'Cancel' });
+    const cancelBtns = screen.getAllByRole('button', { name: 'Cancel Schedule' });
     await user.click(cancelBtns[0]);
-    await waitFor(() => expect(screen.getByText('CANCELLED')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Cancelled')).toBeInTheDocument());
+  });
+
+  it('displays View Live Post link on PUBLISHED schedule and submits YouTube options', async () => {
+    seedContext();
+    const user = userEvent.setup();
+
+    const captured = { body: null as Record<string, unknown> | null };
+
+    const schedules: PublishScheduleView[] = [
+      {
+        id: 'sched-live-1',
+        creativeItemId: 'ci-1',
+        revisionNo: 1,
+        channel: 'FACEBOOK',
+        status: 'PUBLISHED',
+        checkpointStage: 'CONFIRMED',
+        payloadSha256: 'abc',
+        scheduledAt: '2026-12-10T10:00:00Z',
+        externalPostId: 'page-101_999',
+        externalPostUrl: 'https://www.facebook.com/page-101_999',
+        lastErrorCode: null,
+      },
+    ];
+
+    server.use(
+      http.get(`${envConfig.apiBaseUrl}/organizations/org-1/integrations/connections`, () =>
+        okEnvelope({
+          content: [
+            {
+              id: 'conn-yt-1',
+              organizationId: 'org-1',
+              workspaceId: 'ws-1',
+              brandId: 'brand-1',
+              connectorCode: 'YOUTUBE_DATA',
+              displayName: 'LumeSkin Studio TV',
+              externalAccountId: 'UC12345',
+              status: 'ACTIVE',
+              authType: 'OAUTH2',
+              scopes: ['https://www.googleapis.com/auth/youtube.upload'],
+              hasCredentials: true,
+              tokenExpiresAt: '2027-01-01T00:00:00Z',
+              lastSyncedAt: null,
+              lastError: null,
+              revokedAt: null,
+              createdBy: 'usr-1',
+              createdAt: '2026-12-01T00:00:00Z',
+              updatedAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+          first: true,
+          last: true,
+        })
+      ),
+      http.get(
+        `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/calendar`,
+        () => okEnvelope(schedules)
+      ),
+      http.post(
+        `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/publish-schedules`,
+        async ({ request }) => {
+          captured.body = (await request.json()) as Record<string, unknown>;
+          return okEnvelope(schedules[0], 201);
+        }
+      )
+    );
+
+    renderWithProviders(<CalendarWorkspace />);
+
+    const liveLink = await screen.findByRole('link', { name: /View Live Post/i });
+    expect(liveLink).toHaveAttribute('href', 'https://www.facebook.com/page-101_999');
+
+    await user.selectOptions(screen.getByLabelText('Channel'), 'YOUTUBE');
+    await user.type(screen.getByLabelText('YouTube Video Title'), 'Serum Morning Routine');
+    await user.selectOptions(screen.getByLabelText('YouTube Visibility'), 'unlisted');
+    await user.click(screen.getByRole('button', { name: 'Schedule Post' }));
+
+    await waitFor(() => expect(captured.body).not.toBeNull());
+    expect(captured.body?.channel).toBe('YOUTUBE');
+    expect(JSON.parse(String(captured.body?.adaptedPayloadJson))).toEqual({
+      title: 'Serum Morning Routine',
+      privacyStatus: 'unlisted',
+    });
+  });
+
+  it('submits TikTok privacy and interaction options in adaptedPayloadJson', async () => {
+    seedContext();
+    const user = userEvent.setup();
+
+    const captured = { body: null as Record<string, unknown> | null };
+
+    server.use(
+      http.get(`${envConfig.apiBaseUrl}/organizations/org-1/integrations/connections`, () =>
+        okEnvelope({
+          content: [
+            {
+              id: 'conn-tt-1',
+              organizationId: 'org-1',
+              workspaceId: 'ws-1',
+              brandId: 'brand-1',
+              connectorCode: 'TIKTOK_CONTENT',
+              displayName: 'LumeSkin TikTok',
+              externalAccountId: 'open-123',
+              status: 'ACTIVE',
+              authType: 'OAUTH2',
+              scopes: ['video.publish'],
+              hasCredentials: true,
+              tokenExpiresAt: '2027-01-01T00:00:00Z',
+              lastSyncedAt: null,
+              lastError: null,
+              revokedAt: null,
+              createdBy: 'usr-1',
+              createdAt: '2026-12-01T00:00:00Z',
+              updatedAt: '2026-12-01T00:00:00Z',
+            },
+          ],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+          first: true,
+          last: true,
+        })
+      ),
+      http.get(
+        `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/calendar`,
+        () => okEnvelope([])
+      ),
+      http.post(
+        `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/publish-schedules`,
+        async ({ request }) => {
+          captured.body = (await request.json()) as Record<string, unknown>;
+          return okEnvelope(
+            {
+              id: 'sched-tt-1',
+              creativeItemId: 'ci-1',
+              revisionNo: 1,
+              channel: 'TIKTOK',
+              status: 'SCHEDULED',
+              checkpointStage: 'QUEUED',
+              payloadSha256: 'abc',
+              scheduledAt: '2026-12-10T10:00:00Z',
+              externalPostId: null,
+              externalPostUrl: null,
+              lastErrorCode: null,
+            },
+            201
+          );
+        }
+      )
+    );
+
+    renderWithProviders(<CalendarWorkspace />);
+
+    await waitFor(() => expect(screen.getByLabelText('Channel')).toBeInTheDocument());
+    await user.selectOptions(screen.getByLabelText('Channel'), 'TIKTOK');
+    await user.selectOptions(screen.getByLabelText('TikTok Privacy'), 'PUBLIC_TO_EVERYONE');
+    await user.click(screen.getByLabelText('Disable Duet'));
+    await user.click(screen.getByRole('button', { name: 'Schedule Post' }));
+
+    await waitFor(() => expect(captured.body).not.toBeNull());
+    expect(captured.body?.channel).toBe('TIKTOK');
+    expect(JSON.parse(String(captured.body?.adaptedPayloadJson))).toEqual({
+      privacyLevel: 'PUBLIC_TO_EVERYONE',
+      disableComment: false,
+      disableDuet: true,
+      disableStitch: false,
+    });
   });
 });

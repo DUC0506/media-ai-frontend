@@ -114,7 +114,7 @@ export function AdminAiProvidersWorkspace() {
                       size="sm"
                       disabled={updateMutation.isPending}
                       onClick={() =>
-                        void updateMutation.mutateAsync({
+                        updateMutation.mutate({
                           profileId: profile.id,
                           payload: {
                             priority: Number(draft.priority) || profile.priority,
@@ -131,7 +131,7 @@ export function AdminAiProvidersWorkspace() {
                       variant="outline"
                       disabled={updateMutation.isPending}
                       onClick={() =>
-                        void updateMutation.mutateAsync({
+                        updateMutation.mutate({
                           profileId: profile.id,
                           payload: { enabled: !profile.enabled },
                         })

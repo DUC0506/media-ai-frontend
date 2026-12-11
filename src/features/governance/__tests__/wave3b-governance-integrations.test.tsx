@@ -8,6 +8,7 @@ import { IntegrationsWorkspace } from '@/features/integrations/components/integr
 import { integrationService } from '@/features/integrations/services/integration.service';
 import { useAuthStore } from '@/stores/auth.store';
 import { useTenantStore } from '@/stores/tenant.store';
+import { useUiStore } from '@/stores/ui.store';
 import { renderWithProviders } from '@/test/test-utils';
 import { GovernanceWorkspace } from '../components/governance-workspace';
 
@@ -124,6 +125,7 @@ describe('Wave 3B — Governance, Integrations & Zalo OA', () => {
     vi.clearAllMocks();
     useAuthStore.getState().clearAuth();
     useTenantStore.getState().resetTenant();
+    useUiStore.getState().setAdvancedMode(false);
   });
   afterAll(() => server.close());
 
@@ -216,26 +218,31 @@ describe('Wave 3B — Governance, Integrations & Zalo OA', () => {
       )
     );
 
+    useUiStore.getState().setAdvancedMode(true);
     renderWithProviders(<GovernanceWorkspace />);
 
     await waitFor(() => expect(screen.getByText('No Medical Cure Claims')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Create Rule' }));
+    await user.click(screen.getByRole('button', { name: 'Add New Rule' }));
     await user.type(
-      screen.getByPlaceholderText('rule_key (e.g. vn.cosmetics.no_cure_claim)'),
+      screen.getByPlaceholderText('Technical rule key (auto-generated if empty)'),
       'vn.tone.warm'
     );
-    await user.type(screen.getByPlaceholderText('Rule name'), 'Warm Vietnamese Tone');
+    await user.type(
+      screen.getByPlaceholderText('Rule name (e.g. No medical cure claims)'),
+      'Warm Vietnamese Tone'
+    );
     await user.click(screen.getByRole('button', { name: 'Save Rule' }));
     await waitFor(() => expect(screen.getByText('Warm Vietnamese Tone')).toBeInTheDocument());
 
-    const approveBtns = screen.getAllByRole('button', { name: 'Approve' });
+    const approveBtns = screen.getAllByRole('button', { name: 'Activate Now' });
     await user.click(approveBtns[0]);
     await waitFor(() => expect(capturedApproveLockVersion).toBe(4));
   });
 
   it('runs evaluate-preview and grants a rule exception', async () => {
     seedContext();
+    useUiStore.getState().setAdvancedMode(true);
     const user = userEvent.setup();
 
     let exceptions: Array<Record<string, unknown>> = [];
@@ -310,24 +317,24 @@ describe('Wave 3B — Governance, Integrations & Zalo OA', () => {
     renderWithProviders(<GovernanceWorkspace />);
 
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Evaluate Preview' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Test Your Copy' })).toBeInTheDocument()
     );
-    await user.click(screen.getByRole('button', { name: 'Evaluate Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Test Your Copy' }));
     await user.type(
-      screen.getByPlaceholderText('Enter copy to evaluate...'),
+      screen.getByPlaceholderText('Paste your post or ad copy here...'),
       'Serum trị dứt điểm nám'
     );
-    await user.click(screen.getByRole('button', { name: 'Run Evaluate Preview' }));
+    await user.click(screen.getByRole('button', { name: 'Check Copy Now' }));
     await waitFor(() =>
       expect(screen.getByText('Contains prohibited medical claim')).toBeInTheDocument()
     );
-    expect(screen.getByText(/Matched terms/)).toBeInTheDocument();
+    expect(screen.getByText(/Words to fix/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Exceptions' }));
+    await user.click(screen.getByRole('button', { name: 'Exceptions (Advanced)' }));
     await user.type(screen.getByPlaceholderText('Rule Version ID...'), 'ver-1');
     await user.type(screen.getByPlaceholderText('Target ID...'), 'rev-1');
     await user.type(
-      screen.getByPlaceholderText('Justification for granting exception...'),
+      screen.getByPlaceholderText('Reason for granting exception...'),
       'Approved legal waiver'
     );
     await user.click(screen.getByRole('button', { name: 'Grant Exception' }));
@@ -489,13 +496,13 @@ describe('Wave 3B — Governance, Integrations & Zalo OA', () => {
     renderWithProviders(<IntegrationsWorkspace />);
 
     await waitFor(() => expect(screen.getByText('LumeSkin Meta BM')).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Test' }));
+    await user.click(screen.getByRole('button', { name: 'Check' }));
     await waitFor(() => expect(screen.getByText('Meta Graph API reachable')).toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Sync' }));
     await waitFor(() => expect(screen.getByText(/42 ok/)).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'File Imports' }));
+    await user.click(screen.getByRole('button', { name: 'Import Spreadsheets (CSV)' }));
     const uploadSpy = vi.spyOn(integrationService, 'uploadFileImport').mockImplementation(async () => {
       const created = {
         id: 'imp-1',
@@ -519,11 +526,11 @@ describe('Wave 3B — Governance, Integrations & Zalo OA', () => {
       imports = [created];
       return created;
     });
-    const fileInput = screen.getByLabelText('Select import file');
+    const fileInput = screen.getByLabelText('Choose file');
     const file = new File(['date,spend\n2026-12-01,100'], 'ads-metrics.csv', { type: 'text/csv' });
     fireEvent.change(fileInput, { target: { files: [file] } });
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Upload & Validate' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Upload & Check' })).toBeEnabled()
     );
     fireEvent.submit(fileInput.closest('form')!);
     await waitFor(() => expect(uploadSpy).toHaveBeenCalledTimes(1));
@@ -534,6 +541,7 @@ describe('Wave 3B — Governance, Integrations & Zalo OA', () => {
 
   it('saves Zalo OA config, links Zalo user identity, and dispatches approval card', async () => {
     seedContext();
+    useUiStore.getState().setAdvancedMode(true);
     const user = userEvent.setup();
 
     let identities: Array<Record<string, unknown>> = [];
@@ -599,21 +607,23 @@ describe('Wave 3B — Governance, Integrations & Zalo OA', () => {
 
     renderWithProviders(<IntegrationsWorkspace />);
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Zalo OA' })).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Zalo OA' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Zalo OA Approvals' })).toBeInTheDocument()
+    );
+    await user.click(screen.getByRole('button', { name: 'Zalo OA Approvals' }));
 
     await user.type(screen.getByPlaceholderText('Zalo OA ID *'), 'oa-999');
     await user.type(screen.getByPlaceholderText('Zalo App ID *'), 'app-888');
-    await user.click(screen.getByRole('button', { name: 'Save OA Config' }));
-    await waitFor(() => expect(screen.getByText('Zalo OA config saved (oa-999).')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Save Zalo OA Setup' }));
+    await waitFor(() => expect(screen.getByText('Zalo OA settings saved (oa-999).')).toBeInTheDocument());
 
     await user.type(screen.getByPlaceholderText('Zalo User ID *'), 'zalo-usr-77');
-    await user.click(screen.getByRole('button', { name: 'Link Zalo User' }));
+    await user.click(screen.getByRole('button', { name: 'Link Zalo' }));
     await waitFor(() => expect(screen.getByText('zalo-usr-77')).toBeInTheDocument());
 
     await user.type(screen.getByPlaceholderText('Approval Step ID *'), 'step-1');
     await user.type(screen.getByPlaceholderText('Target User ID *'), 'usr-1');
-    await user.click(screen.getByRole('button', { name: 'Dispatch Card' }));
+    await user.click(screen.getByRole('button', { name: 'Send Zalo Card' }));
     await waitFor(() => expect(screen.getByText(/znoti-123/)).toBeInTheDocument());
   });
 });

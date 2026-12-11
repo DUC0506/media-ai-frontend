@@ -235,17 +235,17 @@ describe('Wave 5A — VoC & Market Intelligence', () => {
     renderWithProviders(<VocWorkspace />);
 
     await waitFor(() =>
-      expect(screen.getByPlaceholderText('Enter customer review or feedback text...')).toBeInTheDocument()
+      expect(screen.getByPlaceholderText('Paste customer review or comment here...')).toBeInTheDocument()
     );
     await user.type(
-      screen.getByPlaceholderText('Enter customer review or feedback text...'),
+      screen.getByPlaceholderText('Paste customer review or comment here...'),
       'Thấm nhanh không nhờn rít trên da dầu'
     );
-    await user.click(screen.getByRole('button', { name: 'Ingest Feedback' }));
+    await user.click(screen.getByRole('button', { name: 'Save Feedback' }));
     await waitFor(() => expect(screen.getByText('1/1 rows')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Run Topic Analysis' }));
-    await user.click(screen.getByRole('button', { name: 'Topic Clusters' }));
+    await user.click(screen.getByRole('button', { name: 'Analyze Themes' }));
+    await user.click(screen.getByRole('button', { name: 'Key Themes' }));
     await waitFor(() =>
       expect(screen.getByText('Fast Absorption & Gentle Texture')).toBeInTheDocument()
     );
@@ -378,16 +378,16 @@ describe('Wave 5A — VoC & Market Intelligence', () => {
     await waitFor(() =>
       expect(screen.getByText('Sensitive skin users fear alcohol fragrance')).toBeInTheDocument()
     );
-    await user.click(screen.getByRole('button', { name: 'Generate Opportunities' }));
+    await user.click(screen.getByRole('button', { name: 'Suggest Post Ideas' }));
 
-    await user.click(screen.getByRole('button', { name: 'Content Opportunities' }));
+    await user.click(screen.getByRole('button', { name: 'Post Ideas' }));
     await waitFor(() =>
       expect(screen.getByText('Zero-Alcohol Gentle Routine Campaign')).toBeInTheDocument()
     );
-    await user.click(screen.getByRole('button', { name: 'Convert to Brief' }));
+    await user.click(screen.getByRole('button', { name: 'Use as Campaign' }));
 
     await waitFor(() =>
-      expect(screen.getByText('Converted to brief for campaign camp-voc-7.')).toBeInTheDocument()
+      expect(screen.getByText('Created campaign brief (camp-voc-7).')).toBeInTheDocument()
     );
   });
 
@@ -550,10 +550,10 @@ describe('Wave 5A — VoC & Market Intelligence', () => {
 
     await waitFor(() => expect(screen.getByText('Barrier Repair Serum Surge')).toBeInTheDocument());
     await user.type(
-      screen.getByPlaceholderText('Watchlist name (e.g. Skincare Tet 2026)'),
+      screen.getByPlaceholderText('List name (e.g. Skincare Tet 2026)'),
       'Tet 2026 Beauty'
     );
-    await user.click(screen.getByRole('button', { name: 'Create Watchlist' }));
+    await user.click(screen.getByRole('button', { name: 'Create List' }));
     await waitFor(() => expect(screen.getByText('Tet 2026 Beauty')).toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Competitors' }));
@@ -561,7 +561,7 @@ describe('Wave 5A — VoC & Market Intelligence', () => {
     await user.click(screen.getByRole('button', { name: 'Add Competitor' }));
     await waitFor(() => expect(screen.getByText('AuraGlow VN')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Monitor Now' }));
+    await user.click(screen.getByRole('button', { name: 'Check Now' }));
   });
 
   it('updates benchmark consent, converts market opportunity to brief, and queues market report', async () => {
@@ -698,24 +698,24 @@ describe('Wave 5A — VoC & Market Intelligence', () => {
 
     renderWithProviders(<MarketWorkspace />);
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Benchmarks' })).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Benchmarks' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Grant Consent' })).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Grant Consent' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Revoke Consent' })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Industry Benchmarks' })).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Industry Benchmarks' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Opt In' })).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Opt In' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Opt Out' })).toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Opportunities & Reports' }));
     await waitFor(() => expect(screen.getByText('Tet Skincare Gift Set Trend')).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Convert to Brief' }));
+    await user.click(screen.getByRole('button', { name: 'Use as Campaign' }));
     await waitFor(() =>
       expect(
-        screen.getByText('Converted market opportunity to brief for campaign camp-mkt-9.')
+        screen.getByText('Created campaign brief from opportunity (camp-mkt-9).')
       ).toBeInTheDocument()
     );
 
-    await user.click(screen.getByRole('button', { name: 'Generate Market Report' }));
+    await user.click(screen.getByRole('button', { name: 'Create Market Report' }));
     await waitFor(() =>
-      expect(screen.getByText('Market report generation job queued.')).toBeInTheDocument()
+      expect(screen.getByText('Market report is being prepared.')).toBeInTheDocument()
     );
   });
 });

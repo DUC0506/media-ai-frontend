@@ -39,23 +39,31 @@ export function RevisionDiffPanel({
   const handleRequestChanges = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!itemId || !changeReason.trim()) return;
-    await requestChangesMutation.mutateAsync({
-      itemId,
-      revNo: currentRevisionNo,
-      payload: { reason: changeReason.trim() },
-    });
-    setChangeReason('');
-    setStatusBanner(t('changesRequestedMsg'));
+    try {
+      await requestChangesMutation.mutateAsync({
+        itemId,
+        revNo: currentRevisionNo,
+        payload: { reason: changeReason.trim() },
+      });
+      setChangeReason('');
+      setStatusBanner(t('changesRequestedMsg'));
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const handleReopen = async () => {
     if (!itemId) return;
-    await reopenMutation.mutateAsync({
-      itemId,
-      reason: reopenReason.trim() || undefined,
-    });
-    setReopenReason('');
-    setStatusBanner(t('reopenedMsg'));
+    try {
+      await reopenMutation.mutateAsync({
+        itemId,
+        reason: reopenReason.trim() || undefined,
+      });
+      setReopenReason('');
+      setStatusBanner(t('reopenedMsg'));
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const diff = compareQuery.data;

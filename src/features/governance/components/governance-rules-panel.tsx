@@ -2,12 +2,20 @@
 
 import * as React from 'react';
 import { CheckCircle2, PauseCircle, Plus, Send, ShieldCheck } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
+import {
+  humanizeGovernanceCategory,
+  humanizeGovernanceScope,
+  humanizeGovernanceSeverity,
+  humanizeGovernanceStatus,
+  slugifyCode,
+} from '@/lib/i18n/human-labels';
+import { useUiStore } from '@/stores/ui.store';
 import {
   useApproveBrandVersion,
   useApproveOrgVersion,
@@ -34,6 +42,9 @@ function getVersionStatusVariant(status: string): 'mint' | 'apricot' | 'outline'
 
 export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
   const t = useTranslations('governance.rules');
+  const locale = useLocale();
+  const advancedMode = useUiStore((s) => s.advancedMode);
+
   const [scopeTab, setScopeTab] = React.useState<'BRAND' | 'ORGANIZATION'>('BRAND');
   const [showCreate, setShowCreate] = React.useState(false);
 
@@ -61,7 +72,8 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ruleKey.trim() || !name.trim()) return;
+    if (!name.trim()) return;
+    const finalRuleKey = ruleKey.trim() || slugifyCode(name, 'rule');
     const prohibitedTerms = prohibitedTermsInput
       .split(',')
       .map((s) => s.trim())
@@ -72,7 +84,7 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
       .filter(Boolean);
 
     const payload = {
-      ruleKey: ruleKey.trim(),
+      ruleKey: finalRuleKey,
       name: name.trim(),
       category,
       scope: scopeTab === 'ORGANIZATION' ? ('ORGANIZATION' as const) : ruleScope,
@@ -86,16 +98,20 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
       },
     };
 
-    if (scopeTab === 'ORGANIZATION') {
-      await createOrgRule.mutateAsync(payload);
-    } else {
-      await createBrandRule.mutateAsync(payload);
+    try {
+      if (scopeTab === 'ORGANIZATION') {
+        await createOrgRule.mutateAsync(payload);
+      } else {
+        await createBrandRule.mutateAsync(payload);
+      }
+      setRuleKey('');
+      setName('');
+      setProhibitedTermsInput('');
+      setDisclaimersInput('');
+      setShowCreate(false);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
     }
-    setRuleKey('');
-    setName('');
-    setProhibitedTermsInput('');
-    setDisclaimersInput('');
-    setShowCreate(false);
   };
 
   const rules =
@@ -147,14 +163,7 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
           </CardHeader>
           <CardContent>
             <form onSubmit={(e) => void handleCreate(e)} className="space-y-3">
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Input
-                  value={ruleKey}
-                  onChange={(e) => setRuleKey(e.target.value)}
-                  placeholder={t('ruleKeyPlaceholder')}
-                  className="h-9 font-mono text-xs"
-                  required
-                />
+              <div className={advancedMode ? 'grid gap-2 sm:grid-cols-2' : ''}>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -162,6 +171,14 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                   className="h-9 text-xs"
                   required
                 />
+                {advancedMode && (
+                  <Input
+                    value={ruleKey}
+                    onChange={(e) => setRuleKey(e.target.value)}
+                    placeholder={t('ruleKeyPlaceholder')}
+                    className="h-9 font-mono text-xs"
+                  />
+                )}
               </div>
 
               <div className="grid gap-2 sm:grid-cols-3">
@@ -171,11 +188,21 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                   aria-label={t('categoryLabel')}
                   className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
                 >
-                  <option value="CONTENT_GOVERNANCE">CONTENT_GOVERNANCE</option>
-                  <option value="BRAND_IDENTITY">BRAND_IDENTITY</option>
-                  <option value="VISUAL_GOVERNANCE">VISUAL_GOVERNANCE</option>
-                  <option value="PRODUCT_GOVERNANCE">PRODUCT_GOVERNANCE</option>
-                  <option value="LEGAL_COMPLIANCE">LEGAL_COMPLIANCE</option>
+                  <option value="CONTENT_GOVERNANCE">
+                    {humanizeGovernanceCategory('CONTENT_GOVERNANCE', locale)}
+                  </option>
+                  <option value="BRAND_IDENTITY">
+                    {humanizeGovernanceCategory('BRAND_IDENTITY', locale)}
+                  </option>
+                  <option value="VISUAL_GOVERNANCE">
+                    {humanizeGovernanceCategory('VISUAL_GOVERNANCE', locale)}
+                  </option>
+                  <option value="PRODUCT_GOVERNANCE">
+                    {humanizeGovernanceCategory('PRODUCT_GOVERNANCE', locale)}
+                  </option>
+                  <option value="LEGAL_COMPLIANCE">
+                    {humanizeGovernanceCategory('LEGAL_COMPLIANCE', locale)}
+                  </option>
                 </select>
 
                 {scopeTab === 'BRAND' && (
@@ -185,9 +212,9 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                     aria-label={t('scopeLabel')}
                     className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
                   >
-                    <option value="BRAND">BRAND</option>
-                    <option value="CHANNEL">CHANNEL</option>
-                    <option value="PRODUCT">PRODUCT</option>
+                    <option value="BRAND">{humanizeGovernanceScope('BRAND', locale)}</option>
+                    <option value="CHANNEL">{humanizeGovernanceScope('CHANNEL', locale)}</option>
+                    <option value="PRODUCT">{humanizeGovernanceScope('PRODUCT', locale)}</option>
                   </select>
                 )}
 
@@ -197,9 +224,9 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                   aria-label={t('severityLabel')}
                   className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
                 >
-                  <option value="BLOCK">BLOCK</option>
-                  <option value="WARN">WARN</option>
-                  <option value="INFO">INFO</option>
+                  <option value="BLOCK">{humanizeGovernanceSeverity('BLOCK', locale)}</option>
+                  <option value="WARN">{humanizeGovernanceSeverity('WARN', locale)}</option>
+                  <option value="INFO">{humanizeGovernanceSeverity('INFO', locale)}</option>
                 </select>
               </div>
 
@@ -261,11 +288,17 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-sm">{rule.name}</CardTitle>
-                    <p className="font-mono text-[11px] text-[var(--text-muted)]">{rule.ruleKey}</p>
+                    {advancedMode && (
+                      <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                        {rule.ruleKey}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="outline">{rule.scope}</Badge>
-                    <Badge variant="outline">{rule.category}</Badge>
+                    <Badge variant="outline">{humanizeGovernanceScope(rule.scope, locale)}</Badge>
+                    <Badge variant="outline">
+                      {humanizeGovernanceCategory(rule.category, locale)}
+                    </Badge>
                   </div>
                 </div>
               </CardHeader>
@@ -277,10 +310,15 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                     className="flex flex-col justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-xs sm:flex-row sm:items-center"
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono font-semibold">v{ver.versionNo}</span>
-                      <Badge variant={getVersionStatusVariant(ver.status)}>{ver.status}</Badge>
-                      <Badge variant="outline">{ver.severity}</Badge>
-                      <Badge variant="outline">{ver.provenance}</Badge>
+                      <span className="font-semibold text-[var(--text-muted)]">
+                        v{ver.versionNo}
+                      </span>
+                      <Badge variant={getVersionStatusVariant(ver.status)}>
+                        {humanizeGovernanceStatus(ver.status, locale)}
+                      </Badge>
+                      <Badge variant="outline">
+                        {humanizeGovernanceSeverity(ver.severity, locale)}
+                      </Badge>
                       {ver.evidenceStatus && <Badge variant="outline">{ver.evidenceStatus}</Badge>}
                     </div>
 
@@ -290,17 +328,19 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                           type="button"
                           variant="soft"
                           size="sm"
-                          onClick={() =>
-                            void (scopeTab === 'ORGANIZATION'
-                              ? submitOrg.mutateAsync({
-                                  versionId: ver.id,
-                                  expectedLockVersion: ver.lockVersion,
-                                })
-                              : submitBrand.mutateAsync({
-                                  versionId: ver.id,
-                                  expectedLockVersion: ver.lockVersion,
-                                }))
-                          }
+                          onClick={() => {
+                            if (scopeTab === 'ORGANIZATION') {
+                              submitOrg.mutate({
+                                versionId: ver.id,
+                                expectedLockVersion: ver.lockVersion,
+                              });
+                            } else {
+                              submitBrand.mutate({
+                                versionId: ver.id,
+                                expectedLockVersion: ver.lockVersion,
+                              });
+                            }
+                          }}
                         >
                           <Send className="mr-1 h-3.5 w-3.5" />
                           {t('submitBtn')}
@@ -311,23 +351,25 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                           type="button"
                           variant="primary"
                           size="sm"
-                          onClick={() =>
-                            void (scopeTab === 'ORGANIZATION'
-                              ? approveOrg.mutateAsync({
-                                  versionId: ver.id,
-                                  payload: {
-                                    confirmProvenance: true,
-                                    expectedLockVersion: ver.lockVersion,
-                                  },
-                                })
-                              : approveBrand.mutateAsync({
-                                  versionId: ver.id,
-                                  payload: {
-                                    confirmProvenance: true,
-                                    expectedLockVersion: ver.lockVersion,
-                                  },
-                                }))
-                          }
+                          onClick={() => {
+                            if (scopeTab === 'ORGANIZATION') {
+                              approveOrg.mutate({
+                                versionId: ver.id,
+                                payload: {
+                                  confirmProvenance: true,
+                                  expectedLockVersion: ver.lockVersion,
+                                },
+                              });
+                            } else {
+                              approveBrand.mutate({
+                                versionId: ver.id,
+                                payload: {
+                                  confirmProvenance: true,
+                                  expectedLockVersion: ver.lockVersion,
+                                },
+                              });
+                            }
+                          }}
                         >
                           <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
                           {t('approveBtn')}
@@ -339,7 +381,7 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                           variant="outline"
                           size="sm"
                           onClick={() =>
-                            void suspendBrand.mutateAsync({
+                            suspendBrand.mutate({
                               versionId: ver.id,
                               expectedLockVersion: ver.lockVersion,
                             })
@@ -355,7 +397,7 @@ export function GovernanceRulesPanel({ scope }: { scope: BrandScope }) {
                           variant="soft"
                           size="sm"
                           onClick={() =>
-                            void verifyEvidence.mutateAsync({
+                            verifyEvidence.mutate({
                               versionId: ver.id,
                               expectedLockVersion: ver.lockVersion,
                             })

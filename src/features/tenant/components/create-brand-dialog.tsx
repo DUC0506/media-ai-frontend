@@ -66,7 +66,6 @@ export function CreateBrandDialog({
   });
 
   const onSubmit = async (values: FormValues) => {
-    if (!orgId || !workspaceId) return;
     try {
       const created = await createBrand.mutateAsync({
         orgId,
@@ -141,7 +140,7 @@ export function CreateBrandDialog({
             type="submit"
             variant="primary"
             size="sm"
-            disabled={createBrand.isPending || !orgId || !workspaceId}
+            disabled={createBrand.isPending}
           >
             {createBrand.isPending && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
             {t('submit')}

@@ -3,7 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/api/query-keys';
 import { brandBrainService } from '../services/brand-brain.service';
-import type { BrandScope, ProposalDecision } from '../types/brand-brain.types';
+import type {
+  BrandScope,
+  DirectEditPayload,
+  ManualSetupPayload,
+  ProposalDecision,
+} from '../types/brand-brain.types';
 
 // ---- Onboarding Hooks ----
 
@@ -153,7 +158,8 @@ export function useBrandBrainHistory(scope: BrandScope | null, versionId: string
 export function useBrandBrainDiff(
   scope: BrandScope | null,
   targetVersionId: string | null,
-  baseVersionId?: string | null
+  baseVersionId?: string | null,
+  enabled = true
 ) {
   return useQuery({
     queryKey: queryKeys.brandBrain.diff(
@@ -162,7 +168,7 @@ export function useBrandBrainDiff(
       targetVersionId ?? 'none'
     ),
     queryFn: () => brandBrainService.diffVersions(scope!, targetVersionId!, baseVersionId),
-    enabled: Boolean(scope && targetVersionId),
+    enabled: Boolean(enabled && scope && targetVersionId),
   });
 }
 
@@ -320,6 +326,21 @@ export function useBrandBrainReviewMutations(scope: BrandScope | null, versionId
     onSuccess: invalidateVersion,
   });
 
+  const manualSetup = useMutation({
+    mutationFn: (payload: ManualSetupPayload) => brandBrainService.manualSetup(scope!, payload),
+    onSuccess: invalidateVersion,
+  });
+
+  const directEdit = useMutation({
+    mutationFn: (payload: DirectEditPayload) => brandBrainService.directEdit(scope!, payload),
+    onSuccess: async () => {
+      if (!scope) return;
+      await qc.invalidateQueries({ queryKey: queryKeys.brandBrain.versions(scope.brandId) });
+      await qc.invalidateQueries({ queryKey: queryKeys.brandBrain.current(scope.brandId) });
+      await qc.invalidateQueries({ queryKey: ['brandBrain', scope.brandId] });
+    },
+  });
+
   return {
     createDraft,
     confirmOrEditAttribute,
@@ -331,6 +352,8 @@ export function useBrandBrainReviewMutations(scope: BrandScope | null, versionId
     confirmAllSourceVerified,
     approveVersion,
     triggerRescan,
+    manualSetup,
+    directEdit,
   };
 }
 

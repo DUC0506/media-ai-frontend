@@ -2,13 +2,16 @@
 
 import * as React from 'react';
 import { AlertTriangle, Eye, ListChecks, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { OrgSettingsNav } from '@/features/settings/components/org-settings-nav';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import { humanizeJobStatus, humanizeJobType } from '@/lib/i18n/human-labels';
+import { useUiStore } from '@/stores/ui.store';
 import {
   useCancelJob,
   useDeadLetters,
@@ -26,6 +29,8 @@ function getJobStatusVariant(status: string): 'mint' | 'apricot' | 'outline' {
 
 export function JobsMonitorWorkspace() {
   const t = useTranslations('jobs');
+  const locale = useLocale();
+  const advancedMode = useUiStore((s) => s.advancedMode);
   const { activeOrgId, isLoading: tenantLoading } = useTenantContext();
 
   const [activeTab, setActiveTab] = React.useState<'jobs' | 'deadLetters'>('jobs');
@@ -92,6 +97,8 @@ export function JobsMonitorWorkspace() {
         </Button>
       </div>
 
+      <OrgSettingsNav />
+
       {/* Tabs */}
       <div className="flex gap-2 border-b border-[var(--border-subtle)] pb-2">
         <button
@@ -137,13 +144,15 @@ export function JobsMonitorWorkspace() {
                 className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)]"
               >
                 <option value="">{t('filters.allStatuses')}</option>
-                <option value="QUEUED">QUEUED</option>
-                <option value="RUNNING">RUNNING</option>
-                <option value="RETRY_SCHEDULED">RETRY_SCHEDULED</option>
-                <option value="SUCCEEDED">SUCCEEDED</option>
-                <option value="TIMED_OUT">TIMED_OUT</option>
-                <option value="CANCELLED">CANCELLED</option>
-                <option value="DEAD_LETTERED">DEAD_LETTERED</option>
+                <option value="QUEUED">{humanizeJobStatus('QUEUED', locale)}</option>
+                <option value="RUNNING">{humanizeJobStatus('RUNNING', locale)}</option>
+                <option value="RETRY_SCHEDULED">
+                  {humanizeJobStatus('RETRY_SCHEDULED', locale)}
+                </option>
+                <option value="SUCCEEDED">{humanizeJobStatus('SUCCEEDED', locale)}</option>
+                <option value="TIMED_OUT">{humanizeJobStatus('TIMED_OUT', locale)}</option>
+                <option value="CANCELLED">{humanizeJobStatus('CANCELLED', locale)}</option>
+                <option value="DEAD_LETTERED">{humanizeJobStatus('DEAD_LETTERED', locale)}</option>
               </select>
 
               <Input
@@ -171,7 +180,7 @@ export function JobsMonitorWorkspace() {
           ) : (
             <div className="overflow-x-auto rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
+                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] uppercase text-[var(--text-muted)]">
                   <tr>
                     <th className="px-4 py-3">{t('table.jobType')}</th>
                     <th className="px-4 py-3">{t('table.status')}</th>
@@ -187,18 +196,24 @@ export function JobsMonitorWorkspace() {
                     return (
                       <tr key={job.id} className="hover:bg-[var(--bg-elevated)]/50">
                         <td className="px-4 py-3">
-                          <p className="font-mono font-semibold text-[var(--text-primary)]">
-                            {job.jobType}
+                          <p className="font-semibold text-[var(--text-primary)]">
+                            {humanizeJobType(job.jobType, locale)}
                           </p>
-                          <p className="font-mono text-[10px] text-[var(--text-muted)]">{job.id}</p>
+                          {advancedMode && (
+                            <p className="font-mono text-[10px] text-[var(--text-muted)]">
+                              {job.id}
+                            </p>
+                          )}
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant={getJobStatusVariant(job.status)}>{job.status}</Badge>
+                          <Badge variant={getJobStatusVariant(job.status)}>
+                            {humanizeJobStatus(job.status, locale)}
+                          </Badge>
                         </td>
-                        <td className="px-4 py-3 font-mono">
+                        <td className="px-4 py-3">
                           {job.attemptCount}/{job.maxAttempts}
                         </td>
-                        <td className="px-4 py-3 font-mono">
+                        <td className="px-4 py-3">
                           {job.actualCredits ?? job.reservedCredits}
                         </td>
                         <td className="max-w-[220px] truncate px-4 py-3 text-rose-600 dark:text-rose-400">
@@ -221,7 +236,7 @@ export function JobsMonitorWorkspace() {
                                 variant="outline"
                                 size="sm"
                                 disabled={cancelMutation.isPending}
-                                onClick={() => void cancelMutation.mutateAsync(job.id)}
+                                onClick={() => cancelMutation.mutate(job.id)}
                               >
                                 <XCircle className="mr-1 h-3.5 w-3.5" />
                                 {t('cancelBtn')}
@@ -281,12 +296,14 @@ export function JobsMonitorWorkspace() {
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                        <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
-                          {dl.jobType}
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">
+                          {humanizeJobType(dl.jobType, locale)}
                         </span>
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {dl.jobId}
-                        </Badge>
+                        {advancedMode && (
+                          <Badge variant="outline" className="font-mono text-[10px]">
+                            {dl.jobId}
+                          </Badge>
+                        )}
                         {dl.requeuedAt && <Badge variant="mint">{t('requeuedBadge')}</Badge>}
                       </div>
                       <p className="text-xs text-rose-700 dark:text-rose-300">
@@ -309,7 +326,7 @@ export function JobsMonitorWorkspace() {
                         variant="primary"
                         size="sm"
                         disabled={Boolean(dl.requeuedAt) || requeueMutation.isPending}
-                        onClick={() => void requeueMutation.mutateAsync(dl.jobId)}
+                        onClick={() => requeueMutation.mutate(dl.jobId)}
                       >
                         <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                         {t('requeueBtn')}

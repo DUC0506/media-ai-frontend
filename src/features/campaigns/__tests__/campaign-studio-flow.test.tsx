@@ -233,7 +233,7 @@ describe('Wave 2A Campaigns & Studio Flows', () => {
       expect(screen.getByText('Tet Nguyen Dan 2027')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Use as Campaign' }));
+    await user.click(screen.getByRole('button', { name: 'Use This Holiday' }));
     await user.click(screen.getByRole('button', { name: 'Create Campaign' }));
 
     await waitFor(() => {
@@ -372,6 +372,24 @@ describe('Wave 2A Campaigns & Studio Flows', () => {
           ],
         })
       ),
+      http.get(`${brandBase}/assets/:assetId/download-url`, ({ params }) =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            assetId: String(params.assetId),
+            versionNo: 1,
+            contentType: 'image/png',
+            sizeBytes: 2048,
+            downloadUrl: `https://s3.local/${params.assetId}`,
+            expiresInSeconds: 300,
+          },
+        })
+      ),
       http.post(`${brandBase}/campaigns/camp-1/content/estimate-cost`, () =>
         HttpResponse.json({
           success: true,
@@ -467,30 +485,453 @@ describe('Wave 2A Campaigns & Studio Flows', () => {
     renderWithProviders(<CampaignStudioPageView campaignId="camp-1" />, { locale: 'en' });
 
     await waitFor(() => {
-      expect(screen.getByText('Revision #1 · SUCCEEDED')).toBeInTheDocument();
+      expect(screen.getByText('v1')).toBeInTheDocument();
     });
 
     // Apply Vietnamese Typography on img-1
-    await user.click(screen.getByRole('button', { name: 'Vietnamese Typography' }));
+    await user.click(screen.getByRole('button', { name: 'Add Text to Image' }));
     await user.type(
       screen.getByPlaceholderText('Tet 2026 Offer · 20% Off'),
       'Ưu đãi Tết 2026'
     );
-    await user.click(screen.getByRole('button', { name: 'Apply Typography' }));
+    await user.click(screen.getByRole('button', { name: 'Apply Text to Image' }));
 
     await waitFor(() => {
       expect(capturedTypoText).toBe('Ưu đãi Tết 2026');
     });
 
-    // Estimate & Generate Content
-    await user.click(screen.getByRole('button', { name: 'Estimate Credits' }));
+    // Open 30-second Create New Post modal -> choose Text Post Only -> verify CostPill -> submit with Idempotency-Key
+    await user.click(screen.getByRole('button', { name: /Create New Post/i }));
+    await user.click(screen.getByRole('button', { name: /Text Post Only/i }));
     await waitFor(() => {
-      expect(screen.getByText('~8 credits')).toBeInTheDocument();
+      expect(screen.getByText('About 8 credits')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Generate Content' }));
+    await user.click(screen.getByRole('button', { name: 'Create Now' }));
     await waitFor(() => {
       expect(capturedContentIdem).toBeTruthy();
+    });
+  });
+
+  it('approves the newest revision from descending list and hides approve button once approved', async () => {
+    const user = userEvent.setup();
+    seedContext();
+
+    let approvedRevisionNo: number | null = null;
+    const brandBase = `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1`;
+
+    server.use(
+      http.get(`${brandBase}/campaigns/camp-1/workspace`, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            campaign: {
+              id: 'camp-1',
+              organizationId: 'org-1',
+              workspaceId: 'ws-1',
+              brandId: 'brand-1',
+              name: 'Tet 2026',
+              status: 'ACTIVE',
+              brandBrainVersionId: 'ver-1',
+              campaignCreditCap: 300,
+              reservedCredits: 0,
+              spentCredits: 10,
+              overageCredits: 0,
+              lockVersion: 1,
+              createdBy: 'usr-1',
+              createdAt: '2026-12-06T00:00:00Z',
+              updatedAt: '2026-12-06T00:00:00Z',
+            },
+            briefs: [],
+            strategies: [],
+            concepts: [],
+            reservations: [],
+            creativeItems: [
+              {
+                id: 'cnt-tiktok',
+                organizationId: 'org-1',
+                workspaceId: 'ws-1',
+                brandId: 'brand-1',
+                campaignId: 'camp-1',
+                conceptId: null,
+                templateId: null,
+                batchRunId: null,
+                parentItemId: null,
+                parentRevisionNo: null,
+                variationType: null,
+                studioType: 'CONTENT',
+                formatType: 'CAPTION',
+                channel: 'TIKTOK',
+                aspectRatio: null,
+                status: approvedRevisionNo ? 'APPROVED' : 'READY',
+                currentRevisionNo: 2,
+                approvedRevisionNo,
+                idempotencyKey: null,
+                lockVersion: approvedRevisionNo ? 2 : 1,
+                createdBy: 'usr-1',
+                createdAt: '2026-12-06T00:00:00Z',
+                updatedAt: '2026-12-06T00:00:00Z',
+              },
+            ],
+          },
+        })
+      ),
+      http.get(`${brandBase}/creative-items/cnt-tiktok/revisions`, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: [
+            {
+              id: 'rev-2',
+              organizationId: 'org-1',
+              campaignId: 'camp-1',
+              creativeItemId: 'cnt-tiktok',
+              revisionNo: 2,
+              parentRevisionNo: 1,
+              changeSummary: 'Regenerated',
+              status: 'READY',
+              promptSnapshot: null,
+              textPayload: { body: 'Newest TikTok copy' },
+              assetId: null,
+              assetVersionNo: null,
+              assetSha256Checksum: null,
+              overlaySpec: null,
+              complianceReport: null,
+              providerCode: 'LOCAL_STUB',
+            },
+            {
+              id: 'rev-1',
+              organizationId: 'org-1',
+              campaignId: 'camp-1',
+              creativeItemId: 'cnt-tiktok',
+              revisionNo: 1,
+              parentRevisionNo: null,
+              changeSummary: 'Initial',
+              status: 'READY',
+              promptSnapshot: null,
+              textPayload: { body: 'Older TikTok copy' },
+              assetId: null,
+              assetVersionNo: null,
+              assetSha256Checksum: null,
+              overlaySpec: null,
+              complianceReport: null,
+              providerCode: 'LOCAL_STUB',
+            },
+          ],
+        })
+      ),
+      http.post(`${brandBase}/creative-items/cnt-tiktok/approve`, async ({ request }) => {
+        const body = (await request.json()) as { revisionNo: number };
+        approvedRevisionNo = body.revisionNo;
+        return HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'Approved',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            id: 'cnt-tiktok',
+            organizationId: 'org-1',
+            workspaceId: 'ws-1',
+            brandId: 'brand-1',
+            campaignId: 'camp-1',
+            conceptId: null,
+            templateId: null,
+            batchRunId: null,
+            parentItemId: null,
+            parentRevisionNo: null,
+            variationType: null,
+            studioType: 'CONTENT',
+            formatType: 'CAPTION',
+            channel: 'TIKTOK',
+            aspectRatio: null,
+            status: 'APPROVED',
+            currentRevisionNo: 2,
+            approvedRevisionNo: 2,
+            idempotencyKey: null,
+            lockVersion: 2,
+            createdBy: 'usr-1',
+            createdAt: '2026-12-06T00:00:00Z',
+            updatedAt: '2026-12-06T00:00:00Z',
+          },
+        });
+      })
+    );
+
+    renderWithProviders(<CampaignStudioPageView campaignId="camp-1" />, { locale: 'en' });
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('post-preview-tiktok').length).toBeGreaterThan(0);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+
+    await waitFor(() => {
+      expect(approvedRevisionNo).toBe(2);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Schedule on TikTok/i })).toBeInTheDocument();
+    });
+  });
+
+  it('supports inline text editing, attaching library media, and deleting a variant', async () => {
+    const user = userEvent.setup();
+    seedContext();
+
+    let savedBody: string | null = null;
+    let attachedAssetId: string | null = null;
+    let deletedItemId: string | null = null;
+    const brandBase = `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1`;
+
+    server.use(
+      http.get(`${brandBase}/campaigns/camp-1/workspace`, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            campaign: {
+              id: 'camp-1',
+              organizationId: 'org-1',
+              workspaceId: 'ws-1',
+              brandId: 'brand-1',
+              name: 'Tet 2026',
+              status: 'ACTIVE',
+              brandBrainVersionId: 'ver-1',
+              campaignCreditCap: 300,
+              reservedCredits: 0,
+              spentCredits: 10,
+              overageCredits: 0,
+              lockVersion: 1,
+              createdBy: 'usr-1',
+              createdAt: '2026-12-06T00:00:00Z',
+              updatedAt: '2026-12-06T00:00:00Z',
+            },
+            briefs: [],
+            strategies: [],
+            concepts: [],
+            reservations: [],
+            creativeItems: [
+              {
+                id: 'cnt-edit',
+                organizationId: 'org-1',
+                workspaceId: 'ws-1',
+                brandId: 'brand-1',
+                campaignId: 'camp-1',
+                conceptId: null,
+                templateId: null,
+                batchRunId: null,
+                parentItemId: null,
+                parentRevisionNo: null,
+                variationType: null,
+                studioType: 'CONTENT',
+                formatType: 'CAPTION',
+                channel: 'FACEBOOK',
+                aspectRatio: null,
+                status: 'READY',
+                currentRevisionNo: 1,
+                approvedRevisionNo: null,
+                idempotencyKey: null,
+                lockVersion: 1,
+                createdBy: 'usr-1',
+                createdAt: '2026-12-06T00:00:00Z',
+                updatedAt: '2026-12-06T00:00:00Z',
+              },
+            ],
+          },
+        })
+      ),
+      http.get(`${brandBase}/creative-items/cnt-edit/revisions`, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: [
+            {
+              id: 'rev-1',
+              organizationId: 'org-1',
+              campaignId: 'camp-1',
+              creativeItemId: 'cnt-edit',
+              revisionNo: 1,
+              parentRevisionNo: null,
+              changeSummary: 'Initial',
+              status: 'READY',
+              promptSnapshot: null,
+              textPayload: { body: 'Original Facebook copy' },
+              assetId: null,
+              assetVersionNo: null,
+              assetSha256Checksum: null,
+              overlaySpec: null,
+              complianceReport: null,
+              providerCode: 'LOCAL_STUB',
+            },
+          ],
+        })
+      ),
+      http.get(`${brandBase}/assets`, () =>
+        HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'OK',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            content: [
+              {
+                id: 'asset-lib-1',
+                organizationId: 'org-1',
+                workspaceId: 'ws-1',
+                brandId: 'brand-1',
+                folderId: null,
+                title: 'Product Hero Shot',
+                assetType: 'IMAGE',
+                status: 'ACTIVE',
+                sourceType: 'UPLOADED',
+                provenance: null,
+                rights: null,
+                tags: [],
+                metadata: null,
+                currentVersionNo: 1,
+                createdBy: 'usr-1',
+                createdAt: '2026-12-06T00:00:00Z',
+                updatedAt: '2026-12-06T00:00:00Z',
+              },
+            ],
+            page: 0,
+            size: 24,
+            totalElements: 1,
+            totalPages: 1,
+            first: true,
+            last: true,
+          },
+        })
+      ),
+      http.post(`${brandBase}/creative-items/cnt-edit/revisions`, async ({ request }) => {
+        const body = (await request.json()) as {
+          textPayload?: { body?: string };
+          assetId?: string;
+        };
+        if (body.textPayload?.body) savedBody = body.textPayload.body;
+        if (body.assetId) attachedAssetId = body.assetId;
+        return HttpResponse.json(
+          {
+            success: true,
+            code: 201,
+            errorCode: null,
+            message: 'Created',
+            traceId: null,
+            timestamp: new Date().toISOString(),
+            result: {
+              id: 'rev-2',
+              organizationId: 'org-1',
+              campaignId: 'camp-1',
+              creativeItemId: 'cnt-edit',
+              revisionNo: 2,
+              parentRevisionNo: 1,
+              changeSummary: 'Updated',
+              status: 'READY',
+              promptSnapshot: null,
+              textPayload: { body: savedBody ?? 'Original Facebook copy' },
+              assetId: attachedAssetId,
+              assetVersionNo: attachedAssetId ? 1 : null,
+              assetSha256Checksum: null,
+              overlaySpec: null,
+              complianceReport: null,
+              providerCode: 'LOCAL_STUB',
+            },
+          },
+          { status: 201 }
+        );
+      }),
+      http.delete(`${brandBase}/creative-items/cnt-edit`, () => {
+        deletedItemId = 'cnt-edit';
+        return HttpResponse.json({
+          success: true,
+          code: 200,
+          errorCode: null,
+          message: 'Deleted',
+          traceId: null,
+          timestamp: new Date().toISOString(),
+          result: {
+            id: 'cnt-edit',
+            organizationId: 'org-1',
+            workspaceId: 'ws-1',
+            brandId: 'brand-1',
+            campaignId: 'camp-1',
+            conceptId: null,
+            templateId: null,
+            batchRunId: null,
+            parentItemId: null,
+            parentRevisionNo: null,
+            variationType: null,
+            studioType: 'CONTENT',
+            formatType: 'CAPTION',
+            channel: 'FACEBOOK',
+            aspectRatio: null,
+            status: 'ARCHIVED',
+            currentRevisionNo: 2,
+            approvedRevisionNo: null,
+            idempotencyKey: null,
+            lockVersion: 2,
+            createdBy: 'usr-1',
+            createdAt: '2026-12-06T00:00:00Z',
+            updatedAt: '2026-12-06T00:00:00Z',
+          },
+        });
+      })
+    );
+
+    renderWithProviders(<CampaignStudioPageView campaignId="camp-1" />, { locale: 'en' });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Post Copy (edit directly)')).toHaveValue('Original Facebook copy');
+    });
+
+    // 1. Direct inline edit (no separate Edit button needed)
+    const editBox = screen.getByLabelText('Post Copy (edit directly)');
+    await user.clear(editBox);
+    await user.type(editBox, 'Edited Facebook copy');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => {
+      expect(savedBody).toBe('Edited Facebook copy');
+    });
+
+    // 2. Attach media from Library
+    await user.click(screen.getByRole('button', { name: 'Add from Library' }));
+    await waitFor(() => {
+      expect(screen.getByText('Product Hero Shot')).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: 'Attach' }));
+
+    await waitFor(() => {
+      expect(attachedAssetId).toBe('asset-lib-1');
+    });
+
+    // 3. Delete variant from sidebar
+    await user.click(screen.getByRole('button', { name: 'Delete variant' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Delete' }));
+
+    await waitFor(() => {
+      expect(deletedItemId).toBe('cnt-edit');
     });
   });
 });

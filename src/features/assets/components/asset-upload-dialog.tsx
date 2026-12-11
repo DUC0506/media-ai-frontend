@@ -49,7 +49,6 @@ export function AssetUploadDialog({
   const [title, setTitle] = React.useState('');
   const [folderId, setFolderId] = React.useState<string>(defaultFolderId ?? '');
   const [tagsInput, setTagsInput] = React.useState('');
-  const [mode, setMode] = React.useState<'presigned' | 'direct'>('presigned');
   const [progress, setProgress] = React.useState(0);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
@@ -64,22 +63,22 @@ export function AssetUploadDialog({
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const payload = {
+      file,
+      title: title.trim() || undefined,
+      folderId: folderId || null,
+      tags: parsedTags.length > 0 ? parsedTags : undefined,
+    };
+
     try {
-      if (mode === 'presigned') {
+      try {
         await onUploadPresigned({
-          file,
-          title: title.trim() || undefined,
-          folderId: folderId || null,
-          tags: parsedTags.length > 0 ? parsedTags : undefined,
+          ...payload,
           onProgress: (pct) => setProgress(pct),
         });
-      } else {
-        await onUploadDirect({
-          file,
-          title: title.trim() || undefined,
-          folderId: folderId || null,
-          tags: parsedTags.length > 0 ? parsedTags : undefined,
-        });
+      } catch {
+        // Transparent fallback to direct multipart upload
+        await onUploadDirect(payload);
       }
       onOpenChange(false);
     } catch (err) {
@@ -157,34 +156,9 @@ export function AssetUploadDialog({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2">
-          <button
-            type="button"
-            onClick={() => setMode('presigned')}
-            className={`flex-1 rounded-[8px] px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              mode === 'presigned'
-                ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
-                : 'text-[var(--text-body)] hover:bg-[var(--bg-elevated)]'
-            }`}
-          >
-            {t('modePresigned')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('direct')}
-            className={`flex-1 rounded-[8px] px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              mode === 'direct'
-                ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
-                : 'text-[var(--text-body)] hover:bg-[var(--bg-elevated)]'
-            }`}
-          >
-            {t('modeDirect')}
-          </button>
-        </div>
-
-        {isUploading && mode === 'presigned' && (
+        {isUploading && (
           <div className="space-y-1">
-            <div className="flex justify-between font-mono text-[11px] text-[var(--text-muted)]">
+            <div className="flex justify-between text-[11px] text-[var(--text-muted)]">
               <span>{t('uploading')}</span>
               <span>{progress}%</span>
             </div>

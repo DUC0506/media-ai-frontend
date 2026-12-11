@@ -2,7 +2,15 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Brain, Plus, Sparkles, UserCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Brain,
+  CalendarDays,
+  CheckCircle2,
+  Circle,
+  Plus,
+  Sparkles,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +18,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MorningPanel } from '@/components/ui/morning-panel';
 import { StepBars } from '@/components/ui/step-bars';
+import { useBrandBrainVersions } from '@/features/brand-brain/hooks/use-brand-brain';
+import { useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
 import { useEntitlements } from '@/features/subscription/hooks/use-entitlements';
 import { CreateBrandDialog } from '@/features/tenant/components/create-brand-dialog';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
@@ -24,6 +34,7 @@ export default function StudioDashboardPage() {
   const {
     activeOrgId,
     activeWorkspaceId,
+    activeBrandId,
     activeOrganization,
     activeBrand,
     brands,
@@ -32,6 +43,17 @@ export default function StudioDashboardPage() {
 
   const { planName, getQuota, creditMeter, hasEntitlement, isLoading: subLoading } =
     useEntitlements(activeOrgId);
+
+  const brandScope = React.useMemo(
+    () =>
+      activeOrgId && activeWorkspaceId && activeBrandId
+        ? { orgId: activeOrgId, workspaceId: activeWorkspaceId, brandId: activeBrandId }
+        : null,
+    [activeBrandId, activeOrgId, activeWorkspaceId]
+  );
+
+  const versionsQuery = useBrandBrainVersions(brandScope);
+  const campaignsQuery = useCampaigns(brandScope);
 
   if (tenantLoading || subLoading) {
     return <LoadingSpinner text={tCommon('loading')} />;
@@ -45,6 +67,10 @@ export default function StudioDashboardPage() {
     ? Math.max(1, Math.round(storageQuota.limitValue / (1024 * 1024 * 1024)))
     : 10;
 
+  const hasBrand = brands.length > 0;
+  const hasBrandBrain = (versionsQuery.data?.length ?? 0) > 0;
+  const hasCampaign = (campaignsQuery.data?.content?.length ?? 0) > 0;
+
   return (
     <div className="space-y-6">
       {/* Compact Header */}
@@ -55,7 +81,7 @@ export default function StudioDashboardPage() {
               {t('greeting', { name: user?.fullName || user?.email || '' })}
             </h1>
             {planName && (
-              <Badge variant="mint" className="font-mono text-[11px]">
+              <Badge variant="mint" className="text-[11px] font-semibold">
                 {planName}
               </Badge>
             )}
@@ -70,15 +96,23 @@ export default function StudioDashboardPage() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          onClick={() => setCreateBrandOpen(true)}
-        >
-          <Plus className="mr-1.5 h-3.5 w-3.5" />
-          {t('createBrandBtn')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            onClick={() => setCreateBrandOpen(true)}
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            {t('createBrandBtn')}
+          </Button>
+          <Link href="/campaigns">
+            <Button type="button" variant="primary" size="sm">
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+              {t('newCampaignBtn')}
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Empty Brand Onboarding Banner */}
@@ -101,6 +135,125 @@ export default function StudioDashboardPage() {
         </MorningPanel>
       )}
 
+      {/* 4-Step Getting Started Checklist */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">{t('checklistTitle')}</CardTitle>
+          <CardDescription>{t('checklistSubtitle')}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                {hasBrand ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Circle className="h-4 w-4 text-[var(--text-muted)]" />
+                )}
+                {hasBrand && (
+                  <Badge variant="mint" className="text-[10px]">
+                    {t('stepDoneBadge')}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {t('steps.step1Title')}
+              </p>
+              <p className="text-[11px] leading-relaxed text-[var(--text-body)]">
+                {t('steps.step1Desc')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreateBrandOpen(true)}
+              className="inline-flex w-fit items-center gap-1 text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
+            >
+              {t('steps.step1Cta')}
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                {hasBrandBrain ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Circle className="h-4 w-4 text-[var(--text-muted)]" />
+                )}
+                {hasBrandBrain && (
+                  <Badge variant="mint" className="text-[10px]">
+                    {t('stepDoneBadge')}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {t('steps.step2Title')}
+              </p>
+              <p className="text-[11px] leading-relaxed text-[var(--text-body)]">
+                {t('steps.step2Desc')}
+              </p>
+            </div>
+            <Link
+              href="/onboarding"
+              className="inline-flex w-fit items-center gap-1 text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline"
+            >
+              {t('steps.step2Cta')}
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                {hasCampaign ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Circle className="h-4 w-4 text-[var(--text-muted)]" />
+                )}
+                {hasCampaign && (
+                  <Badge variant="mint" className="text-[10px]">
+                    {t('stepDoneBadge')}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {t('steps.step3Title')}
+              </p>
+              <p className="text-[11px] leading-relaxed text-[var(--text-body)]">
+                {t('steps.step3Desc')}
+              </p>
+            </div>
+            <Link
+              href="/campaigns"
+              className="inline-flex w-fit items-center gap-1 text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline"
+            >
+              {t('steps.step3Cta')}
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <div className="space-y-1.5">
+              <Circle className="h-4 w-4 text-[var(--text-muted)]" />
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                {t('steps.step4Title')}
+              </p>
+              <p className="text-[11px] leading-relaxed text-[var(--text-body)]">
+                {t('steps.step4Desc')}
+              </p>
+            </div>
+            <Link
+              href="/approvals"
+              className="inline-flex w-fit items-center gap-1 text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline"
+            >
+              {t('steps.step4Cta')}
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Live Quota & Credit Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
@@ -121,7 +274,7 @@ export default function StudioDashboardPage() {
               total={6}
               completed={Math.min(6, Math.round((creditMeter.percentUsed / 100) * 6))}
             />
-            <p className="font-mono text-[11px] text-[var(--text-muted)]">
+            <p className="text-[11px] text-[var(--text-muted)]">
               {t('cards.creditsSub', { used: creditMeter.used, reserved: creditMeter.reserved })}
             </p>
           </CardContent>
@@ -176,27 +329,8 @@ export default function StudioDashboardPage() {
         </Card>
       </div>
 
-      {/* Wave Roadmap Preview Cards */}
+      {/* Main Action Shortcuts */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--surface-mint)] text-[#13302b]">
-              <UserCheck className="h-4 w-4" />
-            </div>
-            <CardTitle className="text-base">{t('next.profileTitle')}</CardTitle>
-            <CardDescription>{t('next.profileDesc')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link
-              href="/settings/profile"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] underline decoration-[var(--brand-accent)] underline-offset-4"
-            >
-              {t('next.profileCta')}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </CardContent>
-        </Card>
-
         <Card>
           <CardHeader>
             <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-ink)]">
@@ -244,12 +378,6 @@ export default function StudioDashboardPage() {
             >
               {t('next.wave2LibraryCta')}
             </Link>
-            <Link
-              href="/jobs"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-body)] hover:text-[var(--text-primary)]"
-            >
-              {t('next.wave2JobsCta')}
-            </Link>
             {hasEntitlement('VIDEO_STUDIO_ENABLED') && (
               <Link
                 href="/video-studio"
@@ -258,6 +386,37 @@ export default function StudioDashboardPage() {
                 {t('next.wave2VideoCta')}
               </Link>
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--surface-mint)] text-[#13302b]">
+              <CalendarDays className="h-4 w-4" />
+            </div>
+            <CardTitle className="text-base">{t('next.wave3Title')}</CardTitle>
+            <CardDescription>{t('next.wave3Desc')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/approvals"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] underline decoration-[var(--brand-accent)] underline-offset-4"
+            >
+              {t('next.wave3ApprovalsCta')}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/calendar"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-body)] hover:text-[var(--text-primary)]"
+            >
+              {t('next.wave3CalendarCta')}
+            </Link>
+            <Link
+              href="/tasks"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-body)] hover:text-[var(--text-primary)]"
+            >
+              {t('next.wave3TasksCta')}
+            </Link>
           </CardContent>
         </Card>
       </div>

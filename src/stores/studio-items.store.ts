@@ -10,7 +10,9 @@ interface StudioItemsState {
   hydrated: boolean;
   hydrate: () => void;
   upsertItems: (campaignId: string, incoming: CreativeItem[]) => void;
+  removeItem: (campaignId: string, itemId: string) => void;
   clearCampaign: (campaignId: string) => void;
+  clearAll: () => void;
 }
 
 function persist(map: Record<string, CreativeItem[]>): void {
@@ -61,10 +63,31 @@ export const useStudioItemsStore = create<StudioItemsState>((set, get) => ({
     set({ itemsByCampaign: nextMap });
   },
 
+  removeItem: (campaignId, itemId) => {
+    const current = get().itemsByCampaign[campaignId] ?? [];
+    const nextMap = {
+      ...get().itemsByCampaign,
+      [campaignId]: current.filter((item) => item.id !== itemId),
+    };
+    persist(nextMap);
+    set({ itemsByCampaign: nextMap });
+  },
+
   clearCampaign: (campaignId) => {
     const nextMap = { ...get().itemsByCampaign };
     delete nextMap[campaignId];
     persist(nextMap);
     set({ itemsByCampaign: nextMap });
+  },
+
+  clearAll: () => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(STUDIO_ITEMS_STORAGE_KEY);
+      } catch {
+        // Ignore storage removal errors
+      }
+    }
+    set({ itemsByCampaign: {} });
   },
 }));

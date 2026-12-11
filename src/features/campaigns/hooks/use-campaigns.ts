@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { queryKeys } from '@/lib/api/query-keys';
+import { useStudioItemsStore } from '@/stores/studio-items.store';
 import { campaignService } from '../services/campaign.service';
 import type {
   ApplyTypographyPayload,
@@ -33,6 +34,14 @@ export function useCampaignWorkspace(scope: BrandScope | null, campaignId: strin
     queryKey: queryKeys.campaigns.workspace(scope?.brandId ?? 'none', campaignId),
     queryFn: () => campaignService.getWorkspace(scope!, campaignId),
     enabled: Boolean(scope && campaignId),
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (!data) return false;
+      const hasPendingStrategy = data.strategies.some(
+        (s) => s.status === 'GENERATING' || s.status === 'QUEUED' || s.status === 'PENDING'
+      );
+      return hasPendingStrategy ? 2500 : false;
+    },
   });
 }
 
@@ -41,6 +50,15 @@ export function useCampaignCostSummary(scope: BrandScope | null, campaignId: str
     queryKey: queryKeys.campaigns.costSummary(scope?.brandId ?? 'none', campaignId),
     queryFn: () => campaignService.getCostSummary(scope!, campaignId),
     enabled: Boolean(scope && campaignId),
+  });
+}
+
+export function useBrandCreativeItems(scope: BrandScope | null) {
+  return useQuery({
+    queryKey: queryKeys.studio.brandItems(scope?.brandId ?? 'none'),
+    queryFn: () => campaignService.listBrandCreativeItems(scope!, 0, 50),
+    enabled: Boolean(scope),
+    retry: false,
   });
 }
 
@@ -146,6 +164,12 @@ export function useStudioMutations(scope: BrandScope | null, campaignId: string)
   const invalidateStudio = async (itemId?: string) => {
     if (!scope) return;
     await qc.invalidateQueries({
+      queryKey: queryKeys.campaigns.workspace(scope.brandId, campaignId),
+    });
+    await qc.invalidateQueries({
+      queryKey: queryKeys.studio.brandItems(scope.brandId),
+    });
+    await qc.invalidateQueries({
       queryKey: queryKeys.campaigns.costSummary(scope.brandId, campaignId),
     });
     await qc.invalidateQueries({ queryKey: queryKeys.subscription.credits(scope.orgId) });
@@ -178,11 +202,13 @@ export function useStudioMutations(scope: BrandScope | null, campaignId: string)
       itemId,
       instructions,
       tone,
+      baseRevisionNo,
     }: {
       itemId: string;
       instructions?: string;
       tone?: string;
-    }) => campaignService.regenerateItem(scope!, itemId, { instructions, tone }),
+      baseRevisionNo?: number;
+    }) => campaignService.regenerateItem(scope!, itemId, { instructions, tone, baseRevisionNo }),
     onSuccess: (res) => invalidateStudio(res.item.id),
   });
 
@@ -251,6 +277,7 @@ export function useStudioMutations(scope: BrandScope | null, campaignId: string)
       aspectRatio?: string;
       prompt: string;
       conceptId?: string;
+      parentItemId?: string;
     }) => campaignService.generateImage(scope!, campaignId, payload),
     onSuccess: (res) => invalidateStudio(res.item.id),
   });
@@ -285,6 +312,39 @@ export function useStudioMutations(scope: BrandScope | null, campaignId: string)
     onSuccess: (rev) => invalidateStudio(rev.creativeItemId),
   });
 
+  const deleteItem = useMutation({
+    mutationFn: (itemId: string) => campaignService.deleteItem(scope!, itemId),
+    onSuccess: async (_res, itemId) => {
+      useStudioItemsStore.getState().removeItem(campaignId, itemId);
+      await invalidateStudio(itemId);
+    },
+  });
+
+  const renameItem = useMutation({
+    mutationFn: ({ itemId, title }: { itemId: string; title: string | null }) =>
+      campaignService.renameItem(scope!, itemId, title),
+    onSuccess: (updated) => invalidateStudio(updated.id),
+  });
+
+  const saveManualRevision = useMutation({
+    mutationFn: ({
+      itemId,
+      payload,
+    }: {
+      itemId: string;
+      payload: {
+        parentRevisionNo?: number;
+        changeSummary?: string;
+        textPayload?: Record<string, unknown>;
+        assetId?: string;
+        assetVersionNo?: number;
+        assetSha256Checksum?: string;
+        overlaySpec?: Record<string, unknown>;
+      };
+    }) => campaignService.createNextRevision(scope!, itemId, payload),
+    onSuccess: (rev) => invalidateStudio(rev.creativeItemId),
+  });
+
   return {
     estimateContentCost,
     generateContent,
@@ -297,5 +357,8 @@ export function useStudioMutations(scope: BrandScope | null, campaignId: string)
     editImage,
     adaptImageSizes,
     applyTypography,
+    deleteItem,
+    renameItem,
+    saveManualRevision,
   };
 }

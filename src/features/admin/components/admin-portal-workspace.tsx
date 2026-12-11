@@ -1,35 +1,62 @@
 'use client';
 
 import * as React from 'react';
-import { AlertOctagon, Building2, FileSearch, Users } from 'lucide-react';
+import { AlertOctagon, Building2, FileSearch, SlidersHorizontal, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { ApiError } from '@/lib/api/api-error';
+import { notify } from '@/stores/notification.store';
 import {
   useAdjustAdminCredits,
   useAdminAuditLogs,
   useAdminDeadLetters,
   useAdminOrganizations,
+  useAdminPlans,
   useAdminUsers,
+  useChangeAdminOrgPlan,
   useUpdateAdminOrgStatus,
+  useUpdateAdminPlanQuota,
   useUpdateAdminUserStatus,
   useUpsertAdminEntitlement,
   useUpsertAdminQuota,
 } from '../hooks/use-admin';
 import type { EntityStatus, UserStatus } from '../types/admin.types';
 
+const ALL_QUOTA_KEYS = [
+  'MAX_ACTIVE_CONNECTIONS',
+  'MONTHLY_AI_CREDITS',
+  'MAX_BRANDS',
+  'MAX_WORKSPACES',
+  'MAX_MEMBERS',
+  'MAX_STORAGE_BYTES',
+  'MAX_FILE_SIZE_BYTES',
+  'MONTHLY_CONTENT_GENERATIONS',
+  'MONTHLY_IMAGE_GENERATIONS',
+  'MONTHLY_VIDEO_SECONDS',
+  'MONTHLY_VIDEO_CLIPS',
+  'MAX_CONCURRENT_JOBS',
+  'MAX_ACTIVE_WORKFLOWS',
+  'MONTHLY_AI_QC_ALLOWANCE',
+  'MAX_AI_QC_RUNS_PER_MONTH',
+] as const;
+
 export function AdminPortalWorkspace() {
   const t = useTranslations('admin.portal');
   const [activeTab, setActiveTab] = React.useState<
-    'organizations' | 'users' | 'deadLetters' | 'auditLogs'
+    'organizations' | 'plans' | 'users' | 'deadLetters' | 'auditLogs'
   >('organizations');
 
   const [pickedOrgId, setPickedOrgId] = React.useState<string | null>(null);
+  const [targetPlanCode, setTargetPlanCode] = React.useState('MIDMARKET_GROWTH');
   const [quotaKey, setQuotaKey] = React.useState('MONTHLY_AI_CREDITS');
   const [quotaLimit, setQuotaLimit] = React.useState('10000');
   const [quotaReason, setQuotaReason] = React.useState('');
+
+  const [planDrafts, setPlanDrafts] = React.useState<Record<string, string>>({});
+  const [planReason, setPlanReason] = React.useState('');
 
   const [entKey, setEntKey] = React.useState('VIDEO_STUDIO_ENABLED');
   const [entEnabled, setEntEnabled] = React.useState(true);
@@ -43,6 +70,7 @@ export function AdminPortalWorkspace() {
   const [auditActionFilter, setAuditActionFilter] = React.useState('');
 
   const orgsQuery = useAdminOrganizations();
+  const plansQuery = useAdminPlans(activeTab === 'plans');
   const usersQuery = useAdminUsers();
   const dlqQuery = useAdminDeadLetters();
   const auditQuery = useAdminAuditLogs({
@@ -51,12 +79,15 @@ export function AdminPortalWorkspace() {
   });
 
   const updateOrgStatusMutation = useUpdateAdminOrgStatus();
+  const changeOrgPlanMutation = useChangeAdminOrgPlan();
+  const updatePlanQuotaMutation = useUpdateAdminPlanQuota();
   const upsertQuotaMutation = useUpsertAdminQuota();
   const upsertEntMutation = useUpsertAdminEntitlement();
   const adjustCreditsMutation = useAdjustAdminCredits();
   const updateUserStatusMutation = useUpdateAdminUserStatus();
 
   const orgs = orgsQuery.data?.content ?? [];
+  const plans = plansQuery.data ?? [];
   const selectedOrgId = pickedOrgId ?? orgs[0]?.id ?? null;
   const users = usersQuery.data?.content ?? [];
   const deadLetters = dlqQuery.data?.content ?? [];
@@ -65,45 +96,93 @@ export function AdminPortalWorkspace() {
   const handleQuotaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrgId) return;
-    await upsertQuotaMutation.mutateAsync({
-      orgId: selectedOrgId,
-      payload: {
-        quotaKey,
-        limitValue: Number(quotaLimit) || 0,
-        reason: quotaReason.trim() || undefined,
-      },
-    });
-    setFeedbackMsg(t('orgs.quotaSavedMsg', { orgId: selectedOrgId, key: quotaKey }));
-    setQuotaReason('');
+    try {
+      await upsertQuotaMutation.mutateAsync({
+        orgId: selectedOrgId,
+        payload: {
+          quotaKey,
+          limitValue: Number(quotaLimit) || 0,
+          reason: quotaReason.trim() || undefined,
+        },
+      });
+      setFeedbackMsg(t('orgs.quotaSavedMsg', { orgId: selectedOrgId, key: quotaKey }));
+      setQuotaReason('');
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Failed to save quota');
+    }
   };
 
   const handleEntitlementSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrgId) return;
-    await upsertEntMutation.mutateAsync({
-      orgId: selectedOrgId,
-      payload: {
-        entitlementKey: entKey,
-        enabled: entEnabled,
-        reason: entReason.trim() || undefined,
-      },
-    });
-    setFeedbackMsg(t('orgs.entSavedMsg', { orgId: selectedOrgId, key: entKey }));
-    setEntReason('');
+    try {
+      await upsertEntMutation.mutateAsync({
+        orgId: selectedOrgId,
+        payload: {
+          entitlementKey: entKey,
+          enabled: entEnabled,
+          reason: entReason.trim() || undefined,
+        },
+      });
+      setFeedbackMsg(t('orgs.entSavedMsg', { orgId: selectedOrgId, key: entKey }));
+      setEntReason('');
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Failed to save entitlement');
+    }
   };
 
   const handleCreditsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrgId) return;
-    await adjustCreditsMutation.mutateAsync({
-      orgId: selectedOrgId,
-      payload: {
-        creditsDelta: Number(creditsDelta) || 0,
-        reason: creditsReason.trim() || 'Admin credit adjustment',
-      },
-    });
-    setFeedbackMsg(t('orgs.creditsSavedMsg', { orgId: selectedOrgId, delta: creditsDelta }));
-    setCreditsReason('');
+    try {
+      await adjustCreditsMutation.mutateAsync({
+        orgId: selectedOrgId,
+        payload: {
+          creditsDelta: Number(creditsDelta) || 0,
+          reason: creditsReason.trim() || 'Admin credit adjustment',
+        },
+      });
+      setFeedbackMsg(t('orgs.creditsSavedMsg', { orgId: selectedOrgId, delta: creditsDelta }));
+      setCreditsReason('');
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Failed to adjust credits');
+    }
+  };
+
+  const handleChangeOrgPlanSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrgId) return;
+    try {
+      await changeOrgPlanMutation.mutateAsync({
+        orgId: selectedOrgId,
+        payload: { targetPlanCode },
+      });
+      setFeedbackMsg(
+        t('orgs.planChangedMsg', { orgId: selectedOrgId, planCode: targetPlanCode })
+      );
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Failed to change plan');
+    }
+  };
+
+  const handleSavePlanQuota = async (planId: string, planCode: string, key: string, currentVal: number) => {
+    const draftKey = `${planId}:${key}`;
+    const nextValue = Math.max(0, Number(planDrafts[draftKey] ?? currentVal) || 0);
+    try {
+      await updatePlanQuotaMutation.mutateAsync({
+        planId,
+        payload: {
+          quotaKey: key,
+          limitValue: nextValue,
+          reason: planReason.trim() || undefined,
+        },
+      });
+      setFeedbackMsg(
+        t('plans.savedMsg', { key, limit: String(nextValue), planCode })
+      );
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Failed to update plan quota');
+    }
   };
 
   return (
@@ -122,7 +201,7 @@ export function AdminPortalWorkspace() {
       )}
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
-        {(['organizations', 'users', 'deadLetters', 'auditLogs'] as const).map((tab) => (
+        {(['organizations', 'plans', 'users', 'deadLetters', 'auditLogs'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -184,7 +263,7 @@ export function AdminPortalWorkspace() {
                       value={org.status}
                       disabled={updateOrgStatusMutation.isPending}
                       onChange={(e) =>
-                        void updateOrgStatusMutation.mutateAsync({
+                        updateOrgStatusMutation.mutate({
                           orgId: org.id,
                           status: e.target.value as EntityStatus,
                         })
@@ -217,10 +296,11 @@ export function AdminPortalWorkspace() {
                     onChange={(e) => setQuotaKey(e.target.value)}
                     className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)]"
                   >
-                    <option value="MONTHLY_AI_CREDITS">MONTHLY_AI_CREDITS</option>
-                    <option value="MAX_BRANDS">MAX_BRANDS</option>
-                    <option value="MAX_MEMBERS">MAX_MEMBERS</option>
-                    <option value="MONTHLY_VIDEO_SECONDS">MONTHLY_VIDEO_SECONDS</option>
+                    {ALL_QUOTA_KEYS.map((key) => (
+                      <option key={key} value={key}>
+                        {key}
+                      </option>
+                    ))}
                   </select>
                   <Input
                     type="number"
@@ -314,6 +394,124 @@ export function AdminPortalWorkspace() {
                 </form>
               </CardContent>
             </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{t('orgs.changePlanTitle')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleChangeOrgPlanSubmit} className="space-y-2.5">
+                  <select
+                    aria-label={t('orgs.changePlanTitle')}
+                    value={targetPlanCode}
+                    onChange={(e) => setTargetPlanCode(e.target.value)}
+                    className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)]"
+                  >
+                    <option value="SME_STARTER">SME_STARTER</option>
+                    <option value="MIDMARKET_GROWTH">MIDMARKET_GROWTH</option>
+                    <option value="ENTERPRISE_CUSTOM">ENTERPRISE_CUSTOM</option>
+                  </select>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="outline"
+                    disabled={!selectedOrgId || changeOrgPlanMutation.isPending}
+                  >
+                    {t('orgs.changePlanBtn')}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'plans' && (
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <SlidersHorizontal className="h-4 w-4 text-[var(--brand-accent)]" />
+                {t('plans.title')}
+              </CardTitle>
+              <CardDescription>{t('plans.subtitle')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Input
+                value={planReason}
+                onChange={(e) => setPlanReason(e.target.value)}
+                placeholder={t('plans.reasonPlaceholder')}
+                className="max-w-md"
+              />
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            {plans.map((plan) => (
+              <Card key={plan.id}>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-base">{plan.name}</CardTitle>
+                    <Badge variant="outline">{plan.code}</Badge>
+                  </div>
+                  <CardDescription>
+                    {plan.segment} · {plan.defaultOveragePolicy}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {plan.quotaLimits.map((limit) => {
+                    const draftKey = `${plan.id}:${limit.quotaKey}`;
+                    const valueStr = planDrafts[draftKey] ?? String(limit.limitValue);
+                    return (
+                      <div
+                        key={limit.id}
+                        className="flex items-center justify-between gap-2 rounded-[10px] border border-[var(--border-subtle)] p-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+                            {limit.quotaKey}
+                          </p>
+                          <p className="text-[10px] text-[var(--text-muted)]">
+                            {limit.resetPeriod} · {limit.enforcementMode}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <Input
+                            type="number"
+                            min={0}
+                            aria-label={`${plan.code}-${limit.quotaKey}`}
+                            value={valueStr}
+                            onChange={(e) =>
+                              setPlanDrafts((prev) => ({
+                                ...prev,
+                                [draftKey]: e.target.value,
+                              }))
+                            }
+                            className="h-8 w-24 text-xs"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={updatePlanQuotaMutation.isPending}
+                            onClick={() =>
+                              void handleSavePlanQuota(
+                                plan.id,
+                                plan.code,
+                                limit.quotaKey,
+                                limit.limitValue
+                              )
+                            }
+                          >
+                            {t('plans.saveBtn')}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </div>
       )}
@@ -352,7 +550,7 @@ export function AdminPortalWorkspace() {
                     value={u.status}
                     disabled={updateUserStatusMutation.isPending}
                     onChange={(e) =>
-                      void updateUserStatusMutation.mutateAsync({
+                      updateUserStatusMutation.mutate({
                         userId: u.id,
                         status: e.target.value as UserStatus,
                       })

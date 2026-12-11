@@ -369,14 +369,14 @@ describe('Wave 2B — Asset Library, Async Jobs & Video Studio', () => {
       expect(screen.getByText('https://s3.local/presigned-get-ast-1')).toBeInTheDocument()
     );
 
-    // Upload via Presigned S3
-    await user.click(screen.getByRole('button', { name: 'Upload Asset' }));
+    // Upload via Presigned S3 (automatic under the hood)
+    await user.click(screen.getByRole('button', { name: 'Upload File' }));
     const fileInput = screen.getByLabelText('File *');
     const file = new File(['hello-img'], 'tet-banner.png', { type: 'image/png' });
     await user.upload(fileInput, file);
-    await user.clear(screen.getByLabelText('Display title'));
-    await user.type(screen.getByLabelText('Display title'), 'Tet Banner');
-    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    await user.clear(screen.getByLabelText('Display name'));
+    await user.type(screen.getByLabelText('Display name'), 'Tet Banner');
+    await user.click(screen.getByRole('button', { name: 'Upload Now' }));
 
     await waitFor(() => expect(screen.getByText('Tet Banner')).toBeInTheDocument());
     expect(uploadInitCalled).toBe(true);
@@ -468,15 +468,15 @@ describe('Wave 2B — Asset Library, Async Jobs & Video Studio', () => {
 
     renderWithProviders(<JobsMonitorWorkspace />);
 
-    await waitFor(() => expect(screen.getByText('VIDEO_RENDER')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Short video rendering')).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.getAllByText('CANCELLED').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText('Cancelled').length).toBeGreaterThan(0));
 
-    await user.click(screen.getByRole('button', { name: /Dead-Letter Queue/i }));
-    await waitFor(() => expect(screen.getByText('IMAGE_GENERATION')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: /Failed Tasks to Retry/i }));
+    await waitFor(() => expect(screen.getByText('IMAGE GENERATION')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Requeue' }));
-    await waitFor(() => expect(screen.getByText('Requeued')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Retry Task' }));
+    await waitFor(() => expect(screen.getByText('Queued for retry')).toBeInTheDocument());
   });
 
   it('shows locked upgrade panel in Video Studio when VIDEO_STUDIO_ENABLED is false', async () => {
@@ -484,7 +484,9 @@ describe('Wave 2B — Asset Library, Async Jobs & Video Studio', () => {
     renderWithProviders(<VideoStudioWorkspace />);
 
     await waitFor(() =>
-      expect(screen.getByText('Video Studio is not enabled on your current plan')).toBeInTheDocument()
+      expect(
+        screen.getByText('Short Video Studio is not enabled on your current plan')
+      ).toBeInTheDocument()
     );
   });
 
@@ -667,18 +669,16 @@ describe('Wave 2B — Asset Library, Async Jobs & Video Studio', () => {
     await waitFor(() => expect(screen.getByText('Tet Lo-Fi Beat')).toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Select' }));
-    await user.click(screen.getByRole('button', { name: 'Estimate Cost' }));
-    await waitFor(() => expect(screen.getByText('Within campaign cap')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Preview Credit Cost' }));
+    await waitFor(() => expect(screen.getByText('Within campaign limit')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Create Storyboard' }));
-    await waitFor(() => expect(screen.getByText('Storyboard Scene Editor')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Create Scene Script' }));
+    await waitFor(() => expect(screen.getByText('Scene Editor')).toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Save Scenes' }));
-    await waitFor(() => expect(screen.getByText('Storyboard scenes saved.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Scenes saved.')).toBeInTheDocument());
 
-    await user.click(
-      screen.getByLabelText('I confirm paid execution and credit reservation for this video job')
-    );
+    await user.click(screen.getByLabelText('I confirm using AI credits for this video'));
     await user.click(screen.getByRole('button', { name: 'Render Video' }));
 
     await waitFor(() => expect(screen.getByText(/job-vid-99/)).toBeInTheDocument());

@@ -3,8 +3,9 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, ExternalLink, Loader2, Sparkles } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { ReadableJson } from '@/components/shared/readable-json';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +13,7 @@ import { MorningPanel } from '@/components/ui/morning-panel';
 import { StepBars } from '@/components/ui/step-bars';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
 import { ApiError } from '@/lib/api/api-error';
+import { humanizeChannel, humanizeCreativeFormat } from '@/lib/i18n/human-labels';
 import { notify } from '@/stores/notification.store';
 import {
   useConfirmFirstCreativePreview,
@@ -27,6 +29,20 @@ import { BrandSelectionGuard } from './provenance-badge';
 const CHANNELS = ['FACEBOOK', 'TIKTOK', 'SHOPEE', 'ZALO_OA', 'INSTAGRAM'] as const;
 const CREATIVE_TYPES = ['SOCIAL_POST', 'PROMO_BANNER', 'SHORT_SCRIPT'] as const;
 
+function humanizeProposalType(type: string, locale: string): string {
+  if (type === 'PROMO_BANNER') return locale === 'en' ? 'Promo Banner' : 'Ảnh khuyến mãi';
+  if (type === 'SHORT_SCRIPT') return locale === 'en' ? 'Short Video Script' : 'Kịch bản video ngắn';
+  return humanizeCreativeFormat(type, locale);
+}
+
+function humanizeProposalStatus(status: string, locale: string): string {
+  if (status === 'READY') return locale === 'en' ? 'Ready' : 'Đã xong';
+  if (status === 'TEXT_READY') return locale === 'en' ? 'Text Ready' : 'Đã có bài viết';
+  if (status === 'PREVIEW_GENERATING') return locale === 'en' ? 'Creating Image...' : 'Đang tạo ảnh...';
+  if (status === 'DRAFT_GENERATING') return locale === 'en' ? 'Writing...' : 'Đang viết...';
+  return status.replace(/_/g, ' ');
+}
+
 function FirstCreativeWorkspace({
   scope,
   brandName,
@@ -36,6 +52,7 @@ function FirstCreativeWorkspace({
 }) {
   const t = useTranslations('brandBrain.firstCreative');
   const tCommon = useTranslations('common');
+  const locale = useLocale();
 
   const [targetChannel, setTargetChannel] = React.useState<string>('FACEBOOK');
   const [creativeType, setCreativeType] = React.useState<string>('SOCIAL_POST');
@@ -141,7 +158,7 @@ function FirstCreativeWorkspace({
           <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
             {t('title', { brand: brandName })}
           </h1>
-          <Badge variant="mint" className="font-mono text-[11px]">
+          <Badge variant="mint" className="text-[11px]">
             Brand Brain v{snapshot.versionNo}
           </Badge>
         </div>
@@ -169,7 +186,7 @@ function FirstCreativeWorkspace({
                   >
                     {CHANNELS.map((ch) => (
                       <option key={ch} value={ch}>
-                        {ch}
+                        {humanizeChannel(ch, locale)}
                       </option>
                     ))}
                   </select>
@@ -186,7 +203,7 @@ function FirstCreativeWorkspace({
                   >
                     {CREATIVE_TYPES.map((ct) => (
                       <option key={ct} value={ct}>
-                        {ct}
+                        {humanizeProposalType(ct, locale)}
                       </option>
                     ))}
                   </select>
@@ -261,7 +278,8 @@ function FirstCreativeWorkspace({
                       : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)]'
                   }`}
                 >
-                  #{proposals.length - idx} · {p.targetChannel} ({p.status})
+                  #{proposals.length - idx} · {humanizeChannel(p.targetChannel, locale)} (
+                  {humanizeProposalStatus(p.status, locale)})
                 </button>
               ))}
             </div>
@@ -278,15 +296,17 @@ function FirstCreativeWorkspace({
               <CardHeader className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Badge variant="apricot">{activeProposal.targetChannel}</Badge>
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {activeProposal.creativeType}
+                    <Badge variant="apricot">
+                      {humanizeChannel(activeProposal.targetChannel, locale)}
+                    </Badge>
+                    <Badge variant="outline" className="text-[11px]">
+                      {humanizeProposalType(activeProposal.creativeType, locale)}
                     </Badge>
                     <Badge variant={activeProposal.status === 'READY' ? 'mint' : 'default'}>
-                      {activeProposal.status}
+                      {humanizeProposalStatus(activeProposal.status, locale)}
                     </Badge>
                   </div>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  <span className="text-[11px] font-medium text-[var(--text-muted)]">
                     {activeProposal.actualCredits ?? activeProposal.reservedCredits} credits
                   </span>
                 </div>
@@ -305,9 +325,9 @@ function FirstCreativeWorkspace({
                     <p className="text-xs font-semibold text-[var(--text-primary)]">
                       {t('proposalOutputTitle')}
                     </p>
-                    <pre className="max-h-72 overflow-auto rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 font-mono text-xs text-[var(--text-primary)] whitespace-pre-wrap">
-                      {JSON.stringify(activeProposal.proposalsJson, null, 2)}
-                    </pre>
+                    <div className="max-h-72 overflow-auto rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+                      <ReadableJson data={activeProposal.proposalsJson} />
+                    </div>
                   </div>
                 )}
 
@@ -347,7 +367,7 @@ function FirstCreativeWorkspace({
                         href={previewUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block truncate font-mono text-xs text-[var(--brand-accent-ink)] underline"
+                        className="block truncate text-xs text-[var(--brand-accent-ink)] underline"
                       >
                         {previewUrl}
                       </a>
@@ -368,7 +388,13 @@ export function FirstCreativeView() {
 
   return (
     <BrandSelectionGuard orgId={activeOrgId} workspaceId={activeWorkspaceId} brandId={activeBrandId}>
-      {(scope) => <FirstCreativeWorkspace key={scope.brandId} scope={scope} brandName={activeBrand?.name ?? ''} />}
+      {(scope) => (
+        <FirstCreativeWorkspace
+          key={scope.brandId}
+          scope={scope}
+          brandName={activeBrand?.name ?? ''}
+        />
+      )}
     </BrandSelectionGuard>
   );
 }

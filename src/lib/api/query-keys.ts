@@ -71,6 +71,7 @@ export const queryKeys = {
   },
   studio: {
     all: ['studio'] as const,
+    brandItems: (brandId: string) => [...queryKeys.studio.all, brandId, 'items'] as const,
     revisions: (brandId: string, itemId: string) =>
       [...queryKeys.studio.all, brandId, itemId, 'revisions'] as const,
   },
@@ -279,6 +280,7 @@ export const queryKeys = {
   },
   admin: {
     all: ['admin'] as const,
+    plans: () => [...queryKeys.admin.all, 'plans'] as const,
     organizations: () => [...queryKeys.admin.all, 'organizations'] as const,
     users: () => [...queryKeys.admin.all, 'users'] as const,
     aiProviders: () => [...queryKeys.admin.all, 'aiProviders'] as const,

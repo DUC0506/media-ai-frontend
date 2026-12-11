@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { KanbanSquare, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { KanbanSquare, LayoutList, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,11 @@ import { BrandSelectionGuard } from '@/features/brand-brain/components/provenanc
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import {
+  humanizeAssigneeType,
+  humanizeTaskStatus,
+  humanizeTaskType,
+} from '@/lib/i18n/human-labels';
 import { useCreateTask, useRetryTask, useTasks } from '../hooks/use-tasks';
 import type {
   MediaTaskStatus,
@@ -28,13 +33,22 @@ function getTaskStatusVariant(status: string): 'mint' | 'apricot' | 'outline' {
   return 'outline';
 }
 
+const BOARD_COLUMNS: Array<{ key: string; statuses: string[]; labelStatus: string }> = [
+  { key: 'todo', statuses: ['TODO'], labelStatus: 'TODO' },
+  { key: 'inProgress', statuses: ['IN_PROGRESS', 'BLOCKED'], labelStatus: 'IN_PROGRESS' },
+  { key: 'review', statuses: ['WAITING_APPROVAL'], labelStatus: 'WAITING_APPROVAL' },
+  { key: 'done', statuses: ['DONE'], labelStatus: 'DONE' },
+];
+
 function TasksContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('tasks');
+  const locale = useLocale();
   const campaignsQuery = useCampaigns(scope);
   const campaigns = campaignsQuery.data?.content ?? [];
 
   const [selectedCampaignId, setSelectedCampaignId] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<MediaTaskStatus | ''>('');
+  const [viewMode, setViewMode] = React.useState<'list' | 'board'>('list');
   const [showCreate, setShowCreate] = React.useState(false);
   const [title, setTitle] = React.useState('');
   const [taskType, setTaskType] = React.useState<MediaTaskType>('COPYWRITING');
@@ -49,14 +63,18 @@ function TasksContent({ scope }: { scope: BrandScope }) {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!effectiveCampaignId || !title.trim()) return;
-    await createMutation.mutateAsync({
-      campaignId: effectiveCampaignId,
-      title: title.trim(),
-      taskType,
-      assigneeType,
-    });
-    setTitle('');
-    setShowCreate(false);
+    try {
+      await createMutation.mutateAsync({
+        campaignId: effectiveCampaignId,
+        title: title.trim(),
+        taskType,
+        assigneeType,
+      });
+      setTitle('');
+      setShowCreate(false);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const tasks = tasksQuery.data?.content ?? [];
@@ -113,11 +131,11 @@ function TasksContent({ scope }: { scope: BrandScope }) {
                     aria-label={t('typeLabel')}
                     className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs"
                   >
-                    <option value="COPYWRITING">COPYWRITING</option>
-                    <option value="IMAGE_GEN">IMAGE_GEN</option>
-                    <option value="VIDEO_GEN">VIDEO_GEN</option>
-                    <option value="QC_REVIEW">QC_REVIEW</option>
-                    <option value="PUBLISHING">PUBLISHING</option>
+                    <option value="COPYWRITING">{humanizeTaskType('COPYWRITING', locale)}</option>
+                    <option value="IMAGE_GEN">{humanizeTaskType('IMAGE_GEN', locale)}</option>
+                    <option value="VIDEO_GEN">{humanizeTaskType('VIDEO_GEN', locale)}</option>
+                    <option value="QC_REVIEW">{humanizeTaskType('QC_REVIEW', locale)}</option>
+                    <option value="PUBLISHING">{humanizeTaskType('PUBLISHING', locale)}</option>
                   </select>
                   <select
                     value={assigneeType}
@@ -125,8 +143,8 @@ function TasksContent({ scope }: { scope: BrandScope }) {
                     aria-label={t('assigneeLabel')}
                     className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs"
                   >
-                    <option value="USER">USER</option>
-                    <option value="AI_AGENT">AI_AGENT</option>
+                    <option value="USER">{humanizeAssigneeType('USER', locale)}</option>
+                    <option value="AI_AGENT">{humanizeAssigneeType('AI_AGENT', locale)}</option>
                   </select>
                   <Button
                     type="submit"
@@ -143,24 +161,57 @@ function TasksContent({ scope }: { scope: BrandScope }) {
           )}
 
           <Card>
-            <CardContent className="flex items-center justify-between gap-3 p-3">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
               <span className="text-xs font-semibold text-[var(--text-muted)]">
                 {t('listTitle')} ({tasks.length})
               </span>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as MediaTaskStatus | '')}
-                aria-label={t('statusFilterLabel')}
-                className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
-              >
-                <option value="">{t('allStatuses')}</option>
-                <option value="TODO">TODO</option>
-                <option value="IN_PROGRESS">IN_PROGRESS</option>
-                <option value="WAITING_APPROVAL">WAITING_APPROVAL</option>
-                <option value="BLOCKED">BLOCKED</option>
-                <option value="DONE">DONE</option>
-                <option value="FAILED">FAILED</option>
-              </select>
+              <div className="flex items-center gap-2">
+                <div className="inline-flex rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    title={t('viewList')}
+                    className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                      viewMode === 'list'
+                        ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                        : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    <LayoutList className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{t('viewList')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('board')}
+                    title={t('viewBoard')}
+                    className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                      viewMode === 'board'
+                        ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                        : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    <KanbanSquare className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{t('viewBoard')}</span>
+                  </button>
+                </div>
+
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as MediaTaskStatus | '')}
+                  aria-label={t('statusFilterLabel')}
+                  className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+                >
+                  <option value="">{t('allStatuses')}</option>
+                  <option value="TODO">{humanizeTaskStatus('TODO', locale)}</option>
+                  <option value="IN_PROGRESS">{humanizeTaskStatus('IN_PROGRESS', locale)}</option>
+                  <option value="WAITING_APPROVAL">
+                    {humanizeTaskStatus('WAITING_APPROVAL', locale)}
+                  </option>
+                  <option value="BLOCKED">{humanizeTaskStatus('BLOCKED', locale)}</option>
+                  <option value="DONE">{humanizeTaskStatus('DONE', locale)}</option>
+                  <option value="FAILED">{humanizeTaskStatus('FAILED', locale)}</option>
+                </select>
+              </div>
             </CardContent>
           </Card>
 
@@ -172,6 +223,43 @@ function TasksContent({ scope }: { scope: BrandScope }) {
                 {t('empty')}
               </CardContent>
             </Card>
+          ) : viewMode === 'board' ? (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              {BOARD_COLUMNS.map((col) => {
+                const colTasks = tasks.filter((tk) => col.statuses.includes(tk.status));
+                return (
+                  <div
+                    key={col.key}
+                    className="space-y-2 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
+                  >
+                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+                      <span>{humanizeTaskStatus(col.labelStatus, locale)}</span>
+                      <Badge variant="outline" className="text-[10px]">
+                        {colTasks.length}
+                      </Badge>
+                    </div>
+                    <div className="space-y-2">
+                      {colTasks.map((task) => (
+                        <button
+                          key={task.id}
+                          type="button"
+                          onClick={() => setSelectedTask(task)}
+                          className="w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)] cursor-pointer"
+                        >
+                          <p className="text-xs font-semibold text-[var(--text-primary)]">
+                            {task.title}
+                          </p>
+                          <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                            {humanizeTaskType(task.taskType, locale)} ·{' '}
+                            {humanizeAssigneeType(task.assigneeType, locale)}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           ) : (
             <div className="space-y-2.5">
               {tasks.map((task) => (
@@ -179,15 +267,17 @@ function TasksContent({ scope }: { scope: BrandScope }) {
                   <CardContent className="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-sm text-[var(--text-primary)]">
+                        <span className="text-sm font-semibold text-[var(--text-primary)]">
                           {task.title}
                         </span>
-                        <Badge variant={getTaskStatusVariant(task.status)}>{task.status}</Badge>
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {task.taskType}
+                        <Badge variant={getTaskStatusVariant(task.status)}>
+                          {humanizeTaskStatus(task.status, locale)}
                         </Badge>
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {task.assigneeType}
+                        <Badge variant="outline" className="text-[11px]">
+                          {humanizeTaskType(task.taskType, locale)}
+                        </Badge>
+                        <Badge variant="outline" className="text-[11px]">
+                          {humanizeAssigneeType(task.assigneeType, locale)}
                         </Badge>
                       </div>
                       {task.blockedReason && (
@@ -204,7 +294,7 @@ function TasksContent({ scope }: { scope: BrandScope }) {
                           variant="outline"
                           size="sm"
                           disabled={retryMutation.isPending}
-                          onClick={() => void retryMutation.mutateAsync(task.id)}
+                          onClick={() => retryMutation.mutate(task.id)}
                         >
                           <RotateCcw className="mr-1 h-3.5 w-3.5" />
                           {t('detail.retryBtn')}
@@ -233,6 +323,7 @@ function TasksContent({ scope }: { scope: BrandScope }) {
           key={`${selectedTask.id}-${selectedTask.lockVersion}`}
           scope={scope}
           task={selectedTask}
+          allTasks={tasks}
           open={Boolean(selectedTask)}
           onOpenChange={(isOpen) => {
             if (!isOpen) setSelectedTask(null);

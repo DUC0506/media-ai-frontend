@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { Sparkles } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StepBars } from '@/components/ui/step-bars';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
+import { humanizeTaskStatus } from '@/lib/i18n/human-labels';
 import { useCampaignProgress, useDecomposeBrief } from '../hooks/use-tasks';
 import type { BriefDecompositionView } from '../types/task.types';
 
@@ -22,6 +23,7 @@ export function DecomposeBriefCard({
   onSelectCampaign: (campaignId: string) => void;
 }) {
   const t = useTranslations('tasks.pm');
+  const locale = useLocale();
   const campaignsQuery = useCampaigns(scope);
   const campaigns = campaignsQuery.data?.content ?? [];
   const effectiveCampaignId = selectedCampaignId || campaigns[0]?.id || '';
@@ -35,11 +37,15 @@ export function DecomposeBriefCard({
   const handleDecompose = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!effectiveCampaignId || !briefText.trim()) return;
-    const res = await decomposeMutation.mutateAsync({
-      campaignId: effectiveCampaignId,
-      briefText: briefText.trim(),
-    });
-    setLastResult(res);
+    try {
+      const res = await decomposeMutation.mutateAsync({
+        campaignId: effectiveCampaignId,
+        briefText: briefText.trim(),
+      });
+      setLastResult(res);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const report = progressQuery.data;
@@ -118,16 +124,24 @@ export function DecomposeBriefCard({
           <div className="space-y-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[var(--text-primary)]">{t('progressTitle')}</span>
-              <span className="font-mono text-[var(--text-muted)]">
-                {report.doneCount}/{report.totalTasks} DONE
+              <span className="text-[var(--text-muted)]">
+                {report.doneCount}/{report.totalTasks} {humanizeTaskStatus('DONE', locale)}
               </span>
             </div>
             <StepBars total={6} completed={completedBars} />
             <div className="flex flex-wrap gap-1.5 pt-1">
-              <Badge variant="outline">TODO: {report.todoCount}</Badge>
-              <Badge variant="apricot">IN_PROGRESS: {report.inProgressCount}</Badge>
-              <Badge variant="outline">BLOCKED: {report.blockedCount}</Badge>
-              <Badge variant="mint">DONE: {report.doneCount}</Badge>
+              <Badge variant="outline">
+                {humanizeTaskStatus('TODO', locale)}: {report.todoCount}
+              </Badge>
+              <Badge variant="apricot">
+                {humanizeTaskStatus('IN_PROGRESS', locale)}: {report.inProgressCount}
+              </Badge>
+              <Badge variant="outline">
+                {humanizeTaskStatus('BLOCKED', locale)}: {report.blockedCount}
+              </Badge>
+              <Badge variant="mint">
+                {humanizeTaskStatus('DONE', locale)}: {report.doneCount}
+              </Badge>
             </div>
           </div>
         )}

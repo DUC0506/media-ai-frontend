@@ -2,22 +2,39 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useQueries } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  ArrowRight,
+  CalendarDays,
   Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  FileText,
+  Film,
+  History,
   Image as ImageIcon,
   Layers,
   Loader2,
+  Maximize2,
+  MoreHorizontal,
+  Paperclip,
+  Pencil,
   RefreshCw,
   Sparkles,
+  Trash2,
   Type,
+  UploadCloud,
   Wand2,
+  X,
   XCircle,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { ReadableJson } from '@/components/shared/readable-json';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogDescription,
@@ -26,47 +43,45 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { MorningPanel } from '@/components/ui/morning-panel';
+import { useAssets, useUploadAssetDirect } from '@/features/assets/hooks/use-assets';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import { brandBrainService } from '@/features/brand-brain/services/brand-brain.service';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
 import { ApiError } from '@/lib/api/api-error';
+import { queryKeys } from '@/lib/api/query-keys';
+import { humanizeChannel, humanizeCreativeStatus } from '@/lib/i18n/human-labels';
 import { notify } from '@/stores/notification.store';
 import { useStudioItemsStore } from '@/stores/studio-items.store';
+import { useUiStore } from '@/stores/ui.store';
 import {
   useCampaignWorkspace,
   useCreativeRevisions,
   useStudioMutations,
 } from '../hooks/use-campaigns';
+import { campaignService } from '../services/campaign.service';
+import {
+  deriveNormalizedStates,
+  extractPostMedia,
+  formatVariantLabel,
+  getLatestRevision,
+  isChildMediaItem,
+  sortRevisionsNewestFirst,
+  type PostMediaAttachment,
+} from '../lib/studio-item-helpers';
+import { buildQuickEditInstructions, QUICK_EDITS } from '../lib/studio-quick-edits';
+import { CreatePostModal, type CreationMode } from './create-post-modal';
+import { PostPreview, type PreviewMediaSlide } from './post-preview';
+import { StudioItemsSidebar } from './studio-items-sidebar';
+import { StudioStepper } from './studio-stepper';
 import type {
-  CostEstimateView,
-  CreativeFormatType,
   CreativeItem,
+  CreativeRevision,
   TypographyAlignment,
   TypographyOverflowPolicy,
   VariationType,
 } from '../types/campaign.types';
-
-const CONTENT_FORMATS: CreativeFormatType[] = [
-  'CAPTION',
-  'AD_COPY',
-  'PRODUCT_DESCRIPTION',
-  'HEADLINE',
-  'CTA',
-  'STORYTELLING',
-  'VIDEO_SCRIPT',
-];
-
-const IMAGE_FORMATS: CreativeFormatType[] = [
-  'PRODUCT_AD_IMAGE',
-  'LIFESTYLE_IMAGE',
-  'SOCIAL_POST_IMAGE',
-  'BANNER_THUMBNAIL',
-];
-
-const CHANNELS = ['FACEBOOK', 'TIKTOK', 'SHOPEE', 'ZALO_OA', 'INSTAGRAM'] as const;
-const ASPECT_RATIOS = ['1:1', '4:5', '9:16', '16:9'] as const;
 
 function CampaignStudioInner({
   scope,
@@ -78,6 +93,10 @@ function CampaignStudioInner({
   const t = useTranslations('campaigns.studio');
   const tTypo = useTranslations('campaigns.typography');
   const tCommon = useTranslations('common');
+  const locale = useLocale();
+  const isEn = locale === 'en';
+  const advancedMode = useUiStore((s) => s.advancedMode);
+  const { activeBrand } = useTenantContext();
 
   const hydrate = useStudioItemsStore((s) => s.hydrate);
   const upsertItems = useStudioItemsStore((s) => s.upsertItems);
@@ -87,34 +106,97 @@ function CampaignStudioInner({
     hydrate();
   }, [hydrate]);
 
-  const items: CreativeItem[] = React.useMemo(
-    () => itemsByCampaign[campaignId] ?? [],
-    [campaignId, itemsByCampaign]
+  const workspaceQuery = useCampaignWorkspace(scope, campaignId);
+  const serverItems = workspaceQuery.data?.creativeItems;
+
+  React.useEffect(() => {
+    if (serverItems && serverItems.length > 0) {
+      upsertItems(campaignId, serverItems);
+    }
+  }, [campaignId, serverItems, upsertItems]);
+
+  const items: CreativeItem[] = React.useMemo(() => {
+    const map = new Map<string, CreativeItem>();
+    for (const item of itemsByCampaign[campaignId] ?? []) {
+      if (item.brandId === scope.brandId) {
+        map.set(item.id, item);
+      }
+    }
+    for (const item of serverItems ?? []) {
+      map.set(item.id, item);
+    }
+    return Array.from(map.values());
+  }, [campaignId, itemsByCampaign, scope.brandId, serverItems]);
+
+  // 1 Post = 1 Tab: hide companion child IMAGE items from sidebar (they live inside their parent post)
+  const topLevelItems = React.useMemo(
+    () => items.filter((it) => !isChildMediaItem(it, items)),
+    [items]
+  );
+
+  const [filterChannel, setFilterChannel] = React.useState<string>('ALL');
+  const filteredItems = React.useMemo(
+    () =>
+      topLevelItems.filter((it) => filterChannel === 'ALL' || it.channel === filterChannel),
+    [filterChannel, topLevelItems]
   );
 
   const [selectedItemId, setSelectedItemId] = React.useState<string | null>(null);
-  const activeItem = items.find((i) => i.id === selectedItemId) ?? items[0] ?? null;
+  const activeItem =
+    filteredItems.find((i) => i.id === selectedItemId) ??
+    topLevelItems.find((i) => i.id === selectedItemId) ??
+    filteredItems[0] ??
+    topLevelItems[0] ??
+    null;
 
-  const workspaceQuery = useCampaignWorkspace(scope, campaignId);
+  // Child AI image items owned by the active CONTENT post
+  const childMediaItems = React.useMemo(
+    () =>
+      activeItem && activeItem.studioType === 'CONTENT'
+        ? items.filter((it) => it.parentItemId === activeItem.id && it.studioType === 'IMAGE')
+        : [],
+    [activeItem, items]
+  );
+
   const revisionsQuery = useCreativeRevisions(scope, activeItem?.id ?? null);
+  const childRevisionQueries = useQueries({
+    queries: childMediaItems.map((child) => ({
+      queryKey: queryKeys.studio.revisions(scope.brandId, child.id),
+      queryFn: () => campaignService.listRevisions(scope, child.id),
+      refetchInterval: (q: { state: { data?: CreativeRevision[] } }) => {
+        const revs = q.state.data;
+        if (!revs || revs.length === 0) return 2500;
+        const pending = revs.some(
+          (r) => r.status === 'GENERATING' || r.status === 'QUEUED' || r.status === 'PENDING'
+        );
+        return pending ? 2500 : false;
+      },
+    })),
+  });
+
   const studio = useStudioMutations(scope, campaignId);
+  const uploadDirect = useUploadAssetDirect(scope);
 
-  // Content generator state
-  const [contentFormat, setContentFormat] = React.useState<CreativeFormatType>('CAPTION');
-  const [contentChannel, setContentChannel] = React.useState<string>('FACEBOOK');
-  const [contentConceptId, setContentConceptId] = React.useState<string>('');
-  const [contentTone, setContentTone] = React.useState<string>('');
-  const [contentInstructions, setContentInstructions] = React.useState<string>('');
-  const [contentEstimate, setContentEstimate] = React.useState<CostEstimateView | null>(null);
+  const [initialConceptId] = React.useState<string | null>(() =>
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('conceptId')
+      : null
+  );
 
-  // Image generator state
-  const [imageFormat, setImageFormat] = React.useState<CreativeFormatType>('PRODUCT_AD_IMAGE');
-  const [imageChannel, setImageChannel] = React.useState<string>('FACEBOOK');
-  const [imageRatio, setImageRatio] = React.useState<string>('1:1');
-  const [imagePrompt, setImagePrompt] = React.useState<string>('');
-  const [imageEstimate, setImageEstimate] = React.useState<CostEstimateView | null>(null);
+  // Create Post Modal state
+  const [createOpen, setCreateOpen] = React.useState(() => Boolean(initialConceptId));
+  const [createInitialMode, setCreateInitialMode] = React.useState<CreationMode>('post_with_image');
 
-  // Action dialogs
+  // Inline editing map keyed by itemId (avoids setState in useEffect)
+  const [draftByItemId, setDraftByItemId] = React.useState<Record<string, string>>({});
+
+  // History & extra menu state
+  const [showHistory, setShowHistory] = React.useState(false);
+  const [selectedRevNo, setSelectedRevNo] = React.useState<number | null>(null);
+  const [showMoreMenu, setShowMoreMenu] = React.useState(false);
+
+  // Action dialogs (imageActionItemId lets Typography/Edit Image target either activeItem or a child AI image)
+  const [imageActionItemId, setImageActionItemId] = React.useState<string | null>(null);
   const [regenOpen, setRegenOpen] = React.useState(false);
   const [regenInstructions, setRegenInstructions] = React.useState('');
 
@@ -122,6 +204,7 @@ function CampaignStudioInner({
   const [editImgPrompt, setEditImgPrompt] = React.useState('');
 
   const [typoOpen, setTypoOpen] = React.useState(false);
+  const [typoShowAdvanced, setTypoShowAdvanced] = React.useState(false);
   const [typoText, setTypoText] = React.useState('');
   const [typoFont, setTypoFont] = React.useState('BeVietnamPro');
   const [typoSize, setTypoSize] = React.useState(48);
@@ -131,61 +214,347 @@ function CampaignStudioInner({
   const [typoOverflow, setTypoOverflow] =
     React.useState<TypographyOverflowPolicy>('AUTO_SHRINK_TO_MIN_FONT');
 
+  const [attachOpen, setAttachOpen] = React.useState(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<CreativeItem | null>(null);
+  const [renamingItemId, setRenamingItemId] = React.useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = React.useState('');
+  const [lightboxMedia, setLightboxMedia] = React.useState<{
+    url: string;
+    mediaType: 'IMAGE' | 'VIDEO';
+    title: string;
+  } | null>(null);
+  const libraryAssetsQuery = useAssets(attachOpen ? scope : null, { page: 0, size: 24 });
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
   const [assetUrls, setAssetUrls] = React.useState<Record<string, string>>({});
+  const [assetMediaTypes, setAssetMediaTypes] = React.useState<Record<string, 'IMAGE' | 'VIDEO'>>({});
+  const fetchedAssetIdsRef = React.useRef<Set<string>>(new Set());
 
   const concepts = workspaceQuery.data?.concepts ?? [];
-  const revisions = revisionsQuery.data ?? [];
-  const latestRevision = revisions[revisions.length - 1] ?? null;
+  const campaignName = workspaceQuery.data?.campaign.name ?? campaignId;
+  const revisions = React.useMemo(
+    () => sortRevisionsNewestFirst(revisionsQuery.data ?? []),
+    [revisionsQuery.data]
+  );
+  const latestRevision = getLatestRevision(revisions);
+  const displayedRevision =
+    (selectedRevNo != null ? revisions.find((r) => r.revisionNo === selectedRevNo) : null) ??
+    latestRevision;
 
-  const handleEstimateContent = async () => {
-    try {
-      const est = await studio.estimateContentCost.mutateAsync(1);
-      setContentEstimate(est);
-    } catch (err) {
-      notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
+  // Map child item id -> latest revision
+  const childLatestRevById = React.useMemo(() => {
+    const map: Record<string, CreativeRevision | null> = {};
+    childMediaItems.forEach((child, idx) => {
+      const revs = childRevisionQueries[idx]?.data ?? [];
+      map[child.id] = getLatestRevision(revs);
+    });
+    return map;
+  }, [childMediaItems, childRevisionQueries]);
+
+  // Extract attached media from the post's revision + child AI images
+  const attachedMedia = React.useMemo(
+    () => extractPostMedia(displayedRevision),
+    [displayedRevision]
+  );
+
+  // Collect all assetIds needing presigned download URLs (from post revisions + mediaAttachments + child AI images)
+  const allReferencedAssetIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    for (const r of revisions) {
+      if (r.assetId) ids.add(r.assetId);
+      for (const m of extractPostMedia(r)) {
+        ids.add(m.assetId);
+      }
     }
+    for (const childRev of Object.values(childLatestRevById)) {
+      if (childRev?.assetId) ids.add(childRev.assetId);
+    }
+    return Array.from(ids);
+  }, [childLatestRevById, revisions]);
+
+  // Keep workspace item status & currentRevisionNo in sync as soon as polled revision finishes
+  React.useEffect(() => {
+    if (!activeItem || !latestRevision) return;
+    const revDone = latestRevision.status === 'READY' || latestRevision.status === 'SUCCEEDED';
+    const itemStale =
+      activeItem.status === 'GENERATING' || activeItem.currentRevisionNo < latestRevision.revisionNo;
+    if (revDone && itemStale && !workspaceQuery.isFetching) {
+      void workspaceQuery.refetch();
+    }
+  }, [activeItem, latestRevision, workspaceQuery]);
+
+  // Auto-fetch asset preview URLs
+  React.useEffect(() => {
+    const missingIds = allReferencedAssetIds.filter((id) => !fetchedAssetIdsRef.current.has(id));
+    if (missingIds.length === 0) return;
+
+    for (const assetId of missingIds) {
+      fetchedAssetIdsRef.current.add(assetId);
+      brandBrainService
+        .getAssetDownloadUrl(scope, assetId)
+        .then((res) => {
+          setAssetUrls((prev) => ({ ...prev, [assetId]: res.downloadUrl }));
+          const maybeCt = (res as { contentType?: string }).contentType;
+          const isVideo =
+            Boolean(maybeCt?.startsWith('video/')) ||
+            /\.(mp4|mov|webm)(\?|$)/i.test(res.downloadUrl);
+          setAssetMediaTypes((prev) => ({
+            ...prev,
+            [assetId]: prev[assetId] ?? (isVideo ? 'VIDEO' : 'IMAGE'),
+          }));
+        })
+        .catch(() => {
+          fetchedAssetIdsRef.current.delete(assetId);
+        });
+    }
+  }, [allReferencedAssetIds, scope]);
+
+  const activeStates = activeItem ? deriveNormalizedStates(activeItem, latestRevision) : null;
+  const effectiveStatus =
+    activeItem?.status === 'GENERATING' &&
+    (latestRevision?.status === 'READY' || latestRevision?.status === 'SUCCEEDED')
+      ? 'READY'
+      : activeItem?.status ?? 'DRAFT';
+
+  const currentStep: 1 | 2 | 3 =
+    topLevelItems.length === 0 || createOpen
+      ? 1
+      : effectiveStatus === 'APPROVED' || effectiveStatus === 'READY_TO_PUBLISH'
+        ? 3
+        : 2;
+
+  const serverBody =
+    typeof displayedRevision?.textPayload?.body === 'string'
+      ? displayedRevision.textPayload.body
+      : '';
+  const draftBody =
+    activeItem && draftByItemId[activeItem.id] !== undefined
+      ? draftByItemId[activeItem.id]
+      : serverBody;
+  const hasUnsavedText = Boolean(
+    activeItem &&
+      draftByItemId[activeItem.id] !== undefined &&
+      draftByItemId[activeItem.id].trim() !== serverBody.trim()
+  );
+
+  // Build unified PreviewMediaSlide[] from attached media + ready child AI images
+  const previewMediaSlides: PreviewMediaSlide[] = React.useMemo(() => {
+    const slides: PreviewMediaSlide[] = [];
+    const seen = new Set<string>();
+
+    for (const m of attachedMedia) {
+      const url = assetUrls[m.assetId];
+      if (url && !seen.has(m.assetId)) {
+        seen.add(m.assetId);
+        slides.push({
+          url,
+          mediaType: assetMediaTypes[m.assetId] ?? m.mediaType,
+        });
+      }
+    }
+
+    for (const child of childMediaItems) {
+      const childRev = childLatestRevById[child.id];
+      if (childRev?.assetId && !seen.has(childRev.assetId)) {
+        const url = assetUrls[childRev.assetId];
+        if (url) {
+          seen.add(childRev.assetId);
+          slides.push({
+            url,
+            mediaType: assetMediaTypes[childRev.assetId] ?? 'IMAGE',
+            overlayText: childRev.overlaySpec ? String(childRev.overlaySpec.text ?? '') : null,
+          });
+        }
+      }
+    }
+
+    return slides;
+  }, [assetMediaTypes, assetUrls, attachedMedia, childLatestRevById, childMediaItems]);
+
+  const openCreateWithMode = (mode: CreationMode) => {
+    setCreateInitialMode(mode);
+    setCreateOpen(true);
   };
 
-  const handleGenerateContent = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSelectItem = (item: CreativeItem) => {
+    setSelectedItemId(item.id);
+    setSelectedRevNo(null);
+    setShowHistory(false);
+    setShowMoreMenu(false);
+  };
+
+  const saveMediaListRevision = async (
+    nextList: PostMediaAttachment[],
+    summary: string
+  ) => {
+    if (!activeItem || !latestRevision) return;
+    await studio.saveManualRevision.mutateAsync({
+      itemId: activeItem.id,
+      payload: {
+        parentRevisionNo: latestRevision.revisionNo,
+        changeSummary: summary,
+        textPayload: {
+          ...(latestRevision.textPayload ?? {}),
+          body: draftBody.trim() || serverBody,
+          mediaAttachments: nextList,
+        },
+        assetId: nextList[0]?.assetId ?? undefined,
+      },
+    });
+    setSelectedRevNo(null);
+  };
+
+  const handleSaveInlineEdit = async () => {
+    if (!activeItem || !latestRevision || !draftBody.trim()) return;
     try {
-      const res = await studio.generateContent.mutateAsync({
-        formatType: contentFormat,
-        channel: contentChannel,
-        conceptId: contentConceptId || undefined,
-        tone: contentTone.trim() || undefined,
-        instructions: contentInstructions.trim() || undefined,
+      await studio.saveManualRevision.mutateAsync({
+        itemId: activeItem.id,
+        payload: {
+          parentRevisionNo: latestRevision.revisionNo,
+          changeSummary: isEn ? 'Manual text edit' : 'Chỉnh sửa nội dung',
+          textPayload: {
+            ...(latestRevision.textPayload ?? {}),
+            body: draftBody.trim(),
+          },
+        },
       });
-      upsertItems(campaignId, [res.item]);
-      setSelectedItemId(res.item.id);
-      notify.success(t('queuedTitle'), t('contentQueuedMsg'));
+      setDraftByItemId((prev) => {
+        const next = { ...prev };
+        delete next[activeItem.id];
+        return next;
+      });
+      setSelectedRevNo(null);
+      notify.success(
+        isEn ? 'Saved changes' : 'Đã lưu thay đổi',
+        isEn ? 'New post version saved (0 credits).' : 'Đã lưu phiên bản mới (0 credit).'
+      );
     } catch (err) {
       notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
     }
   };
 
-  const handleEstimateImage = async () => {
+  const handleAttachAsset = async (assetId: string, assetType: string, title?: string) => {
+    if (!activeItem || !latestRevision) return;
+    const mediaType: 'IMAGE' | 'VIDEO' = assetType === 'VIDEO' ? 'VIDEO' : 'IMAGE';
+    const currentList = extractPostMedia(latestRevision);
+    const nextList: PostMediaAttachment[] = currentList.some((m) => m.assetId === assetId)
+      ? currentList
+      : [...currentList, { assetId, mediaType, title }];
+
     try {
-      const est = await studio.estimateImageCost.mutateAsync(1);
-      setImageEstimate(est);
+      await saveMediaListRevision(
+        nextList,
+        mediaType === 'VIDEO'
+          ? isEn
+            ? 'Attached video'
+            : 'Đính kèm video'
+          : isEn
+            ? 'Attached image'
+            : 'Đính kèm hình ảnh'
+      );
+      setAssetMediaTypes((prev) => ({
+        ...prev,
+        [assetId]: mediaType,
+      }));
+      setAttachOpen(false);
+      notify.success(
+        isEn ? 'Media attached' : 'Đã đính kèm ảnh/video',
+        isEn
+          ? `Post now has ${nextList.length} media item(s).`
+          : `Bài viết hiện có ${nextList.length} ảnh/video.`
+      );
     } catch (err) {
       notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
     }
   };
 
-  const handleGenerateImage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!imagePrompt.trim()) return;
+  const handleRemoveAttachedMedia = async (assetId: string) => {
+    if (!activeItem || !latestRevision) return;
+    const nextList = extractPostMedia(latestRevision).filter((m) => m.assetId !== assetId);
+    try {
+      await saveMediaListRevision(nextList, isEn ? 'Removed media' : 'Gỡ ảnh/video');
+    } catch (err) {
+      notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
+    }
+  };
+
+  const handleReorderAttachedMedia = async (index: number, direction: -1 | 1) => {
+    if (!activeItem || !latestRevision) return;
+    const list = [...extractPostMedia(latestRevision)];
+    const target = index + direction;
+    if (target < 0 || target >= list.length) return;
+    [list[index], list[target]] = [list[target], list[index]];
+    try {
+      await saveMediaListRevision(list, isEn ? 'Reordered media' : 'Sắp xếp lại ảnh/video');
+    } catch (err) {
+      notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
+    }
+  };
+
+  const handleDirectUploadAndAttach = async (files: FileList) => {
+    if (!activeItem || !latestRevision || files.length === 0) return;
+    try {
+      let currentList = extractPostMedia(latestRevision);
+      for (const file of Array.from(files)) {
+        const uploaded = await uploadDirect.mutateAsync({
+          file,
+          title: file.name,
+          tags: ['studio', campaignId],
+        });
+        const mediaType: 'IMAGE' | 'VIDEO' = file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE';
+        setAssetMediaTypes((prev) => ({ ...prev, [uploaded.id]: mediaType }));
+        if (!currentList.some((m) => m.assetId === uploaded.id)) {
+          currentList = [...currentList, { assetId: uploaded.id, mediaType, title: file.name }];
+        }
+      }
+      await saveMediaListRevision(
+        currentList,
+        isEn ? 'Uploaded media' : 'Tải lên ảnh/video'
+      );
+      notify.success(
+        isEn ? 'Uploaded & attached' : 'Đã tải lên & gắn vào bài',
+        isEn
+          ? `Added ${files.length} media file(s).`
+          : `Đã thêm ${files.length} tệp ảnh/video vào bài viết.`
+      );
+    } catch (err) {
+      notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
+    }
+  };
+
+  const handleSaveRename = async (item: CreativeItem) => {
+    try {
+      const updated = await studio.renameItem.mutateAsync({
+        itemId: item.id,
+        title: renameDraft.trim() || null,
+      });
+      upsertItems(campaignId, [updated]);
+      setRenamingItemId(null);
+      notify.success(
+        isEn ? 'Post renamed' : 'Đã đổi tên bài viết',
+        updated.title
+          ? updated.title
+          : isEn
+            ? 'Restored default post name.'
+            : 'Đã khôi phục tên mặc định.'
+      );
+    } catch (err) {
+      notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
+    }
+  };
+
+  const handleGenerateCompanionImage = async () => {
+    if (!activeItem) return;
     try {
       const res = await studio.generateImage.mutateAsync({
-        formatType: imageFormat,
-        channel: imageChannel,
-        aspectRatio: imageRatio,
-        prompt: imagePrompt.trim(),
-        conceptId: contentConceptId || undefined,
+        formatType: 'SOCIAL_POST_IMAGE',
+        channel: activeItem.channel,
+        aspectRatio: activeItem.channel === 'TIKTOK' ? '9:16' : '1:1',
+        prompt: draftBody.trim().slice(0, 300) || campaignName,
+        conceptId: activeItem.conceptId ?? undefined,
+        parentItemId: activeItem.id,
       });
       upsertItems(campaignId, [res.item]);
-      setSelectedItemId(res.item.id);
       notify.success(t('queuedTitle'), t('imageQueuedMsg'));
     } catch (err) {
       notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
@@ -194,10 +563,11 @@ function CampaignStudioInner({
 
   const handleApplyTypography = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeItem || !typoText.trim()) return;
+    const targetId = imageActionItemId ?? activeItem?.id;
+    if (!targetId || !typoText.trim()) return;
     try {
       await studio.applyTypography.mutateAsync({
-        itemId: activeItem.id,
+        itemId: targetId,
         payload: {
           text: typoText.trim(),
           fontFamily: typoFont,
@@ -210,25 +580,53 @@ function CampaignStudioInner({
       });
       setTypoOpen(false);
       setTypoText('');
+      setImageActionItemId(null);
+      setSelectedRevNo(null);
       notify.success(tTypo('appliedTitle'), tTypo('appliedMsg'));
     } catch (err) {
       notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
     }
   };
 
-  const handleLoadAssetUrl = async (assetId: string) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const deletedId = deleteTarget.id;
     try {
-      const res = await brandBrainService.getAssetDownloadUrl(scope, assetId);
-      setAssetUrls((prev) => ({ ...prev, [assetId]: res.downloadUrl }));
+      await studio.deleteItem.mutateAsync(deletedId);
+      setDeleteTarget(null);
+      if (activeItem?.id === deletedId) {
+        const remaining = topLevelItems.filter((it) => it.id !== deletedId);
+        setSelectedItemId(remaining[0]?.id ?? null);
+      }
+      notify.success(
+        isEn ? 'Deleted' : 'Đã xóa',
+        isEn ? 'Removed from your campaign studio.' : 'Đã xóa khỏi danh sách Studio.'
+      );
     } catch (err) {
       notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
     }
   };
 
+  const handleCopyText = async () => {
+    if (!draftBody.trim()) return;
+    try {
+      await navigator.clipboard.writeText(draftBody.trim());
+      notify.success(
+        isEn ? 'Copied!' : 'Đã sao chép!',
+        isEn ? 'Post copy copied to clipboard.' : 'Đã copy nội dung bài viết.'
+      );
+    } catch {
+      notify.error(t('errorTitle'), isEn ? 'Unable to copy' : 'Không thể copy tự động');
+    }
+  };
+
+  const firstMediaUrl = previewMediaSlides[0]?.url ?? null;
+  const totalMediaCount = attachedMedia.length + childMediaItems.length;
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <div className="space-y-5">
+      {/* Header + 3-Step Visual Stepper */}
+      <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
         <div>
           <Link
             href={`/campaigns/${campaignId}`}
@@ -238,470 +636,906 @@ function CampaignStudioInner({
             {t('backToWorkspace')}
           </Link>
           <h1 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-            {t('title', { campaign: workspaceQuery.data?.campaign.name ?? campaignId })}
+            {t('title', { campaign: campaignName })}
           </h1>
-          <p className="mt-1 text-sm text-[var(--text-body)]">{t('subtitle')}</p>
         </div>
+
+        <StudioStepper currentStep={currentStep} locale={locale} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left: Content & Image Generators */}
-        <Card className="lg:col-span-5">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">{t('generatorTitle')}</CardTitle>
-            <CardDescription>{t('generatorDesc')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="content">
-              <TabsList className="w-full">
-                <TabsTrigger value="content" className="flex-1">
-                  {t('tabs.content')}
-                </TabsTrigger>
-                <TabsTrigger value="image" className="flex-1">
-                  {t('tabs.image')}
-                </TabsTrigger>
-              </TabsList>
-
-              {/* Content Generator */}
-              <TabsContent value="content">
-                <form onSubmit={(e) => void handleGenerateContent(e)} className="space-y-3.5 pt-2">
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <label className="block text-xs font-semibold">{t('formatLabel')}</label>
-                      <select
-                        value={contentFormat}
-                        onChange={(e) => setContentFormat(e.target.value as CreativeFormatType)}
-                        className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold"
-                      >
-                        {CONTENT_FORMATS.map((f) => (
-                          <option key={f} value={f}>
-                            {f}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="block text-xs font-semibold">{t('channelLabel')}</label>
-                      <select
-                        value={contentChannel}
-                        onChange={(e) => setContentChannel(e.target.value)}
-                        className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold"
-                      >
-                        {CHANNELS.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {concepts.length > 0 && (
-                    <div className="space-y-1">
-                      <label className="block text-xs font-semibold">{t('conceptLabel')}</label>
-                      <select
-                        value={contentConceptId}
-                        onChange={(e) => setContentConceptId(e.target.value)}
-                        className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-                      >
-                        <option value="">{t('noConcept')}</option>
-                        {concepts.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.title}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-semibold">{t('toneLabel')}</label>
-                    <Input
-                      type="text"
-                      value={contentTone}
-                      onChange={(e) => setContentTone(e.target.value)}
-                      placeholder={t('tonePlaceholder')}
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-semibold">{t('instructionsLabel')}</label>
-                    <textarea
-                      rows={3}
-                      value={contentInstructions}
-                      onChange={(e) => setContentInstructions(e.target.value)}
-                      placeholder={t('instructionsPlaceholder')}
-                      className="w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]"
-                    />
-                  </div>
-
-                  {contentEstimate && (
-                    <div className="flex items-center justify-between rounded-[12px] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-xs">
-                      <span>~{contentEstimate.estimatedCredits} credits</span>
-                      <Badge variant={contentEstimate.campaignWithinCap ? 'mint' : 'danger'}>
-                        {contentEstimate.campaignWithinCap ? 'Within cap' : 'Over cap'}
-                      </Badge>
-                    </div>
-                  )}
-
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="soft"
-                      size="sm"
-                      onClick={() => void handleEstimateContent()}
-                      disabled={studio.estimateContentCost.isPending}
-                      className="flex-1"
-                    >
-                      {t('estimateBtn')}
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="sm"
-                      disabled={studio.generateContent.isPending}
-                      className="flex-1"
-                    >
-                      {studio.generateContent.isPending ? (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                      )}
-                      {t('generateContentBtn')}
-                    </Button>
-                  </div>
-                </form>
-              </TabsContent>
-
-              {/* Image Generator */}
-              <TabsContent value="image">
-                <form onSubmit={(e) => void handleGenerateImage(e)} className="space-y-3.5 pt-2">
-                  <div className="grid gap-2.5 sm:grid-cols-3">
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="block text-xs font-semibold">{t('formatLabel')}</label>
-                      <select
-                        value={imageFormat}
-                        onChange={(e) => setImageFormat(e.target.value as CreativeFormatType)}
-                        className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold"
-                      >
-                        {IMAGE_FORMATS.map((f) => (
-                          <option key={f} value={f}>
-                            {f}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="block text-xs font-semibold">{t('ratioLabel')}</label>
-                      <select
-                        value={imageRatio}
-                        onChange={(e) => setImageRatio(e.target.value)}
-                        className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 font-mono text-xs font-semibold"
-                      >
-                        {ASPECT_RATIOS.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-semibold">{t('channelLabel')}</label>
-                    <select
-                      value={imageChannel}
-                      onChange={(e) => setImageChannel(e.target.value)}
-                      className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold"
-                    >
-                      {CHANNELS.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-semibold">{t('promptLabel')}</label>
-                    <textarea
-                      rows={3}
-                      value={imagePrompt}
-                      onChange={(e) => setImagePrompt(e.target.value)}
-                      placeholder={t('promptPlaceholder')}
-                      required
-                      className="w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]"
-                    />
-                  </div>
-
-                  {imageEstimate && (
-                    <div className="flex items-center justify-between rounded-[12px] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-xs">
-                      <span>~{imageEstimate.estimatedCredits} credits</span>
-                      <Badge variant={imageEstimate.campaignWithinCap ? 'mint' : 'danger'}>
-                        {imageEstimate.campaignWithinCap ? 'Within cap' : 'Over cap'}
-                      </Badge>
-                    </div>
-                  )}
-
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="soft"
-                      size="sm"
-                      onClick={() => void handleEstimateImage()}
-                      disabled={studio.estimateImageCost.isPending}
-                      className="flex-1"
-                    >
-                      {t('estimateBtn')}
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="sm"
-                      disabled={studio.generateImage.isPending || !imagePrompt.trim()}
-                      className="flex-1"
-                    >
-                      {studio.generateImage.isPending ? (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <ImageIcon className="mr-1.5 h-3.5 w-3.5" />
-                      )}
-                      {t('generateImageBtn')}
-                    </Button>
-                  </div>
-                </form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-
-        {/* Right: Items & Revision Inspector */}
-        <div className="space-y-4 lg:col-span-7">
-          {items.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSelectedItemId(item.id)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                    activeItem?.id === item.id
-                      ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
-                      : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)]'
-                  }`}
-                >
-                  {item.studioType} · {item.formatType} ({item.channel})
-                </button>
-              ))}
+      {/* Empty State — Friendly Quick Start Cards */}
+      {topLevelItems.length === 0 ? (
+        <MorningPanel className="border border-[var(--border-subtle)]/80 p-6 sm:p-8">
+          <div className="space-y-5">
+            <div className="space-y-1.5">
+              <Badge variant="pill" showDiamond className="w-fit">
+                {activeBrand?.name || campaignName}
+              </Badge>
+              <h2 className="text-xl font-semibold text-[var(--text-primary)]">
+                {isEn
+                  ? 'What would you like to create first?'
+                  : 'Bạn muốn bắt đầu tạo nội dung nào cho chiến dịch?'}
+              </h2>
+              <p className="max-w-2xl text-sm text-[var(--text-body)]">
+                {isEn
+                  ? 'Pick a format below — AI already knows your brand voice and products.'
+                  : 'Chọn 1 kiểu bên dưới, AI sẽ tự động viết bài theo đúng thông tin thương hiệu của bạn.'}
+              </p>
             </div>
-          )}
 
-          {!activeItem ? (
-            <Card>
-              <CardContent className="py-12 text-center text-sm text-[var(--text-muted)]">
-                {t('noItems')}
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="apricot">{activeItem.studioType}</Badge>
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {activeItem.formatType}
-                    </Badge>
-                    <Badge variant={activeItem.status === 'APPROVED' ? 'mint' : 'default'}>
-                      {activeItem.status}
-                    </Badge>
-                  </div>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                    rev {activeItem.currentRevisionNo}
-                  </span>
-                </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  mode: 'post_with_image' as const,
+                  icon: Sparkles,
+                  title: isEn ? 'Post + AI Image' : 'Bài viết + Ảnh AI',
+                  desc: isEn
+                    ? 'Complete social post with matching visual'
+                    : 'Tạo trọn bộ chữ + ảnh trong cùng 1 bài',
+                },
+                {
+                  mode: 'text_only' as const,
+                  icon: FileText,
+                  title: isEn ? 'Text Post Only' : 'Chỉ viết bài (Text)',
+                  desc: isEn
+                    ? 'Fast caption, promo copy or storytelling'
+                    : 'Viết caption bán hàng, ưu đãi nhanh chóng',
+                },
+                {
+                  mode: 'image_only' as const,
+                  icon: ImageIcon,
+                  title: isEn ? 'Product Image' : 'Thiết kế Ảnh',
+                  desc: isEn
+                    ? 'Product poster + sharp Vietnamese text'
+                    : 'Tạo ảnh quảng cáo & chèn chữ tiếng Việt',
+                },
+                {
+                  mode: 'video' as const,
+                  icon: Film,
+                  title: isEn ? 'Short Video' : 'Video ngắn',
+                  desc: isEn
+                    ? 'TikTok/Reels script & scene builder'
+                    : 'Lên kịch bản & dựng video ngắn',
+                },
+              ].map((card) => {
+                const Icon = card.icon;
+                return (
+                  <button
+                    key={card.mode}
+                    type="button"
+                    onClick={() => openCreateWithMode(card.mode)}
+                    className="flex cursor-pointer flex-col items-start gap-2 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left transition-all hover:border-[var(--brand-primary)] hover:shadow-sm"
+                  >
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-ink)]">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">{card.title}</p>
+                    <p className="text-xs leading-relaxed text-[var(--text-body)]">{card.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </MorningPanel>
+      ) : (
+        /* Master-Detail Workspace */
+        <div className="grid gap-5 lg:grid-cols-12">
+          {/* Left Compact Sidebar: + Create & Top-level Post List */}
+          <div className="lg:col-span-3">
+            <StudioItemsSidebar
+              items={filteredItems}
+              allItems={topLevelItems}
+              concepts={concepts}
+              activeItemId={activeItem?.id ?? null}
+              filterChannel={filterChannel}
+              locale={locale}
+              onFilterChannelChange={setFilterChannel}
+              onSelectItem={handleSelectItem}
+              onOpenCreate={() => openCreateWithMode('post_with_image')}
+              onRequestDelete={setDeleteTarget}
+            />
+          </div>
 
-                {/* Action Toolbar */}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {activeItem.studioType === 'CONTENT' ? (
-                    <>
-                      <Button
-                        type="button"
-                        variant="soft"
-                        size="sm"
-                        onClick={() => setRegenOpen(true)}
-                      >
-                        <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-                        {t('regenerateBtn')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          void studio.createVariation
-                            .mutateAsync({
-                              itemId: activeItem.id,
-                              variationType: 'AB_COPY' as VariationType,
-                            })
-                            .then((res) => {
-                              upsertItems(campaignId, [res.item]);
-                              setSelectedItemId(res.item.id);
-                            })
-                        }
-                      >
-                        <Layers className="mr-1.5 h-3.5 w-3.5" />
-                        {t('variationBtn')}
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button
-                        type="button"
-                        variant="accent"
-                        size="sm"
-                        onClick={() => setTypoOpen(true)}
-                      >
-                        <Type className="mr-1.5 h-3.5 w-3.5" />
-                        {tTypo('openBtn')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="soft"
-                        size="sm"
-                        onClick={() => setEditImgOpen(true)}
-                      >
-                        <Wand2 className="mr-1.5 h-3.5 w-3.5" />
-                        {t('editImageBtn')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          void studio.adaptImageSizes
-                            .mutateAsync({
-                              itemId: activeItem.id,
-                              aspectRatios: ['1:1', '4:5', '9:16'],
-                            })
-                            .then((list) => {
-                              upsertItems(
-                                campaignId,
-                                list.map((r) => r.item)
-                              );
-                            })
-                        }
-                      >
-                        {t('adaptSizesBtn')}
-                      </Button>
-                    </>
-                  )}
-
-                  {latestRevision && (
-                    <>
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        onClick={() =>
-                          void studio.approveItem
-                            .mutateAsync({
-                              itemId: activeItem.id,
-                              revisionNo: latestRevision.revisionNo,
-                              lockVersion: activeItem.lockVersion,
-                            })
-                            .then((updated) => upsertItems(campaignId, [updated]))
-                        }
-                      >
-                        <Check className="mr-1 h-3.5 w-3.5" />
-                        {t('approveBtn')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          void studio.rejectItem
-                            .mutateAsync({
-                              itemId: activeItem.id,
-                              revisionNo: latestRevision.revisionNo,
-                              lockVersion: activeItem.lockVersion,
-                            })
-                            .then((updated) => upsertItems(campaignId, [updated]))
-                        }
-                        className="text-rose-600 dark:text-rose-400"
-                      >
-                        <XCircle className="mr-1 h-3.5 w-3.5" />
-                        {t('rejectBtn')}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </CardHeader>
-
-              <CardContent className="space-y-3">
-                {revisionsQuery.isLoading ? (
-                  <p className="text-xs text-[var(--text-muted)]">{tCommon('loading')}</p>
-                ) : revisions.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">{t('waitingRevision')}</p>
-                ) : (
-                  revisions.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="space-y-2 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold">
-                          Revision #{rev.revisionNo} · {rev.status}
-                        </span>
-                        {rev.providerCode && (
-                          <Badge variant="outline" className="font-mono text-[10px]">
-                            {rev.providerCode}
-                          </Badge>
-                        )}
-                      </div>
-
-                      {rev.textPayload && (
-                        <pre className="max-h-48 overflow-auto font-mono text-xs text-[var(--text-primary)] whitespace-pre-wrap">
-                          {JSON.stringify(rev.textPayload, null, 2)}
-                        </pre>
-                      )}
-
-                      {rev.overlaySpec && (
-                        <div className="rounded-[10px] bg-[var(--surface-mint)]/50 px-3 py-2 font-mono text-[11px] text-[#13302b]">
-                          Typography applied: {String(rev.overlaySpec.text ?? '')}
-                        </div>
-                      )}
-
-                      {rev.assetId && (
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {/* Right Wide Canvas: Editor + Live Preview + Bottom Action Bar */}
+          <div className="space-y-4 lg:col-span-9">
+            {activeItem && (
+              <Card>
+                <CardHeader className="border-b border-[var(--border-subtle)] pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="apricot">
+                        {humanizeChannel(activeItem.channel, locale)}
+                      </Badge>
+                      {renamingItemId === activeItem.id ? (
+                        <div className="flex items-center gap-1">
+                          <Input
+                            value={renameDraft}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void handleSaveRename(activeItem);
+                              } else if (e.key === 'Escape') {
+                                setRenamingItemId(null);
+                              }
+                            }}
+                            placeholder={
+                              isEn ? 'Enter custom post name...' : 'Nhập tên bài viết...'
+                            }
+                            maxLength={200}
+                            autoFocus
+                            className="h-7 w-56 text-xs"
+                          />
                           <Button
                             type="button"
                             variant="soft"
                             size="sm"
-                            onClick={() => void handleLoadAssetUrl(rev.assetId!)}
+                            aria-label={isEn ? 'Save name' : 'Lưu tên'}
+                            disabled={studio.renameItem.isPending}
+                            onClick={() => void handleSaveRename(activeItem)}
+                            className="h-7 px-2"
                           >
-                            {t('loadAssetBtn')}
+                            {studio.renameItem.isPending ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            )}
                           </Button>
-                          {assetUrls[rev.assetId] && (
-                            <a
-                              href={assetUrls[rev.assetId]}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="truncate font-mono text-xs text-[var(--brand-accent-ink)] underline"
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={tCommon('cancel')}
+                            onClick={() => setRenamingItemId(null)}
+                            className="h-7 px-2"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <CardTitle className="text-sm">
+                            {formatVariantLabel(activeItem, topLevelItems, concepts, locale)}
+                          </CardTitle>
+                          <button
+                            type="button"
+                            title={isEn ? 'Rename post' : 'Đổi tên bài viết'}
+                            aria-label={isEn ? 'Rename post' : 'Đổi tên bài viết'}
+                            onClick={() => {
+                              setRenameDraft(
+                                activeItem.title ??
+                                  formatVariantLabel(activeItem, topLevelItems, concepts, locale)
+                              );
+                              setRenamingItemId(activeItem.id);
+                            }}
+                            className="cursor-pointer rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                      <Badge
+                        variant={
+                          effectiveStatus === 'APPROVED' || effectiveStatus === 'READY_TO_PUBLISH'
+                            ? 'mint'
+                            : effectiveStatus === 'FAILED' || effectiveStatus === 'REJECTED'
+                              ? 'danger'
+                              : 'default'
+                        }
+                      >
+                        {humanizeCreativeStatus(effectiveStatus, locale)}
+                      </Badge>
+                    </div>
+
+                    <div className="relative flex items-center gap-1.5">
+                      {revisions.length > 0 && (
+                        <Button
+                          type="button"
+                          variant="soft"
+                          size="sm"
+                          onClick={() => setShowHistory((v) => !v)}
+                        >
+                          <History className="mr-1.5 h-3.5 w-3.5" />
+                          {isEn
+                            ? `History (${revisions.length})`
+                            : `Lịch sử (${revisions.length} bản)`}
+                        </Button>
+                      )}
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={isEn ? 'More actions' : 'Thao tác khác'}
+                        onClick={() => setShowMoreMenu((v) => !v)}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+
+                      {showMoreMenu && (
+                        <div className="absolute right-0 top-10 z-20 w-52 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg">
+                          {activeItem.studioType === 'CONTENT' ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowMoreMenu(false);
+                                studio.createVariation.mutate(
+                                  {
+                                    itemId: activeItem.id,
+                                    variationType: 'AB_COPY' as VariationType,
+                                  },
+                                  {
+                                    onSuccess: (res) => {
+                                      upsertItems(campaignId, [res.item]);
+                                      handleSelectItem(res.item);
+                                    },
+                                  }
+                                );
+                              }}
+                              className="flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-xs font-medium hover:bg-[var(--bg-canvas)]"
                             >
-                              {assetUrls[rev.assetId]}
-                            </a>
+                              <Layers className="h-3.5 w-3.5" />
+                              {t('variationBtn')}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowMoreMenu(false);
+                                studio.adaptImageSizes.mutate(
+                                  {
+                                    itemId: activeItem.id,
+                                    aspectRatios: ['1:1', '4:5', '9:16'],
+                                  },
+                                  {
+                                    onSuccess: (list) => {
+                                      upsertItems(
+                                        campaignId,
+                                        list.map((r) => r.item)
+                                      );
+                                    },
+                                  }
+                                );
+                              }}
+                              className="flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-xs font-medium hover:bg-[var(--bg-canvas)]"
+                            >
+                              <Layers className="h-3.5 w-3.5" />
+                              {t('adaptSizesBtn')}
+                            </button>
                           )}
+
+                          {activeItem.status !== 'GENERATING' &&
+                            activeItem.status !== 'READY_TO_PUBLISH' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowMoreMenu(false);
+                                  setDeleteTarget(activeItem);
+                                }}
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-500/10"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                {isEn ? 'Delete this post' : 'Xóa bài viết này'}
+                              </button>
+                            )}
                         </div>
                       )}
                     </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          )}
+                  </div>
+                </CardHeader>
+
+                <CardContent className="space-y-5 pt-4">
+                  {/* Collapsible History Bar */}
+                  {showHistory && revisions.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5">
+                      <span className="mr-1 text-[11px] font-semibold text-[var(--text-muted)]">
+                        {isEn ? 'Versions:' : 'Chọn phiên bản:'}
+                      </span>
+                      {revisions.map((rev) => {
+                        const active = displayedRevision?.revisionNo === rev.revisionNo;
+                        return (
+                          <button
+                            key={rev.id}
+                            type="button"
+                            onClick={() => setSelectedRevNo(rev.revisionNo)}
+                            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                              active
+                                ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                                : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)]'
+                            }`}
+                          >
+                            v{rev.revisionNo}
+                            {rev.changeSummary ? ` · ${rev.changeSummary}` : ''}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Main 2-Column Split: Left Simple Editor | Right Live Preview */}
+                  <div className="grid gap-6 xl:grid-cols-12">
+                    {/* Left: Direct Editor */}
+                    <div className="flex h-full flex-col gap-4 xl:col-span-6">
+                      {revisionsQuery.isLoading ? (
+                        <p className="py-8 text-center text-xs text-[var(--text-muted)]">
+                          {tCommon('loading')}
+                        </p>
+                      ) : !displayedRevision ? (
+                        effectiveStatus === 'FAILED' ? (
+                          <div className="rounded-[14px] border border-rose-300 bg-rose-50/70 p-6 text-center text-xs text-rose-700">
+                            <XCircle className="mx-auto mb-2 h-5 w-5 text-rose-600" />
+                            <p className="font-semibold">
+                              {isEn
+                                ? 'AI generation failed for this item.'
+                                : 'AI tạo nội dung thất bại cho mục này.'}
+                            </p>
+                            <p className="mt-1 text-[11px] text-rose-600">
+                              {isEn
+                                ? 'Please check your AI provider settings or delete this item and create a new one.'
+                                : 'Bạn hãy kiểm tra cấu hình AI hoặc xóa mục này và tạo bài mới.'}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 text-center text-xs text-[var(--text-muted)]">
+                            <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-[var(--brand-accent)]" />
+                            {t('waitingRevision')}
+                          </div>
+                        )
+                      ) : activeItem.studioType === 'CONTENT' ? (
+                        <>
+                          {/* Direct Text Editor */}
+                          <div className="flex flex-1 flex-col space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                htmlFor="studio-inline-editor"
+                                className="text-xs font-semibold text-[var(--text-primary)]"
+                              >
+                                {isEn ? 'Post Copy (edit directly)' : 'Nội dung bài viết (sửa trực tiếp)'}
+                              </label>
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                                  {draftBody.length} {isEn ? 'chars' : 'ký tự'}
+                                </span>
+                                {hasUnsavedText && (
+                                  <Button
+                                    type="button"
+                                    variant="primary"
+                                    size="sm"
+                                    disabled={studio.saveManualRevision.isPending}
+                                    onClick={() => void handleSaveInlineEdit()}
+                                  >
+                                    {studio.saveManualRevision.isPending && (
+                                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                    )}
+                                    {isEn ? 'Save Changes' : 'Lưu thay đổi (0 cr)'}
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                            <textarea
+                              id="studio-inline-editor"
+                              rows={8}
+                              value={draftBody}
+                              onChange={(e) =>
+                                setDraftByItemId((prev) => ({
+                                  ...prev,
+                                  [activeItem.id]: e.target.value,
+                                }))
+                              }
+                              className="min-h-[260px] w-full flex-1 resize-y rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-sm leading-relaxed text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]"
+                            />
+                          </div>
+
+                          {/* 1-Row Quick AI Refinements */}
+                          <div className="space-y-1.5">
+                            <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+                              {isEn ? 'Ask AI to polish' : 'Nhờ AI chỉnh nhanh'}
+                              {displayedRevision ? ` (v${displayedRevision.revisionNo})` : ''}:
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {QUICK_EDITS.map((chip) => (
+                                <button
+                                  key={chip.id}
+                                  type="button"
+                                  disabled={studio.regenerateItem.isPending}
+                                  onClick={() =>
+                                    studio.regenerateItem.mutate(
+                                      {
+                                        itemId: activeItem.id,
+                                        instructions: buildQuickEditInstructions(t(chip.promptKey)),
+                                        baseRevisionNo: displayedRevision?.revisionNo,
+                                      },
+                                      {
+                                        onSuccess: () => setSelectedRevNo(null),
+                                      }
+                                    )
+                                  }
+                                  className="cursor-pointer rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-body)] transition-colors hover:border-[var(--brand-accent)] disabled:opacity-50"
+                                >
+                                  {t(chip.labelKey)}
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                onClick={() => setRegenOpen(true)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-accent-ink)] hover:border-[var(--brand-accent)]"
+                              >
+                                <RefreshCw className="h-3 w-3" />
+                                {t('regenerateBtn')}
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        /* Standalone Image Item Tools */
+                        <div className="space-y-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+                          <p className="text-xs font-semibold text-[var(--text-primary)]">
+                            {isEn ? 'Image Design Tools' : 'Công cụ chỉnh sửa ảnh'}
+                          </p>
+                          <div className="flex flex-col gap-2">
+                            <Button
+                              type="button"
+                              variant="accent"
+                              size="sm"
+                              onClick={() => {
+                                setImageActionItemId(activeItem.id);
+                                setTypoOpen(true);
+                              }}
+                            >
+                              <Type className="mr-1.5 h-3.5 w-3.5" />
+                              {tTypo('openBtn')}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="soft"
+                              size="sm"
+                              onClick={() => {
+                                setImageActionItemId(activeItem.id);
+                                setEditImgOpen(true);
+                              }}
+                            >
+                              <Wand2 className="mr-1.5 h-3.5 w-3.5" />
+                              {t('editImageBtn')}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {advancedMode && displayedRevision?.textPayload && (
+                        <div className="max-h-40 overflow-auto rounded-[10px] bg-[var(--bg-canvas)] p-3">
+                          <ReadableJson data={displayedRevision.textPayload} />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right: Live Authentic Platform Preview (Single or Multi-Slide Carousel) */}
+                    <div className="space-y-2 xl:col-span-6">
+                      <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                        <span className="font-semibold">
+                          {isEn ? 'Live Preview' : 'Xem trước khi đăng'}
+                        </span>
+                        {displayedRevision && (
+                          <span className="font-mono text-[11px]">
+                            v{displayedRevision.revisionNo}
+                          </span>
+                        )}
+                      </div>
+
+                      {displayedRevision && (
+                        <PostPreview
+                          channel={activeItem.channel}
+                          brandName={activeBrand?.name}
+                          body={
+                            activeItem.studioType === 'CONTENT'
+                              ? draftBody
+                              : typeof displayedRevision.textPayload?.body === 'string'
+                                ? displayedRevision.textPayload.body
+                                : null
+                          }
+                          mediaItems={previewMediaSlides}
+                          overlayText={
+                            displayedRevision.overlaySpec
+                              ? String(displayedRevision.overlaySpec.text ?? '')
+                              : null
+                          }
+                          aspectRatio={activeItem.aspectRatio}
+                          reviewStatus={effectiveStatus}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Full-Width Multi-Media Gallery (Images & Videos inside the Post) */}
+                  {activeItem.studioType === 'CONTENT' && (
+                    <div className="space-y-3.5 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">
+                            {isEn
+                              ? `Post Images & Videos (${totalMediaCount})`
+                              : `Ảnh & Video của bài viết (${totalMediaCount})`}
+                          </p>
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            {isEn
+                              ? 'Supports multiple images & videos · Click an image to zoom'
+                              : 'Hỗ trợ nhiều ảnh/video · Bấm vào ảnh để phóng to xem rõ'}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="soft"
+                            size="sm"
+                            onClick={() => setAttachOpen(true)}
+                          >
+                            <Paperclip className="mr-1.5 h-3.5 w-3.5" />
+                            {isEn ? 'Add from Library' : 'Thêm từ Thư viện'}
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={uploadDirect.isPending}
+                            onClick={() => fileInputRef.current?.click()}
+                          >
+                            <UploadCloud className="mr-1.5 h-3.5 w-3.5" />
+                            {isEn ? 'Upload Image/Video' : 'Tải ảnh/video'}
+                          </Button>
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            multiple
+                            accept="image/png,image/jpeg,image/webp,video/mp4"
+                            className="hidden"
+                            onChange={(e) => {
+                              if (e.target.files && e.target.files.length > 0) {
+                                void handleDirectUploadAndAttach(e.target.files);
+                              }
+                              e.target.value = '';
+                            }}
+                          />
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={studio.generateImage.isPending}
+                            onClick={() => void handleGenerateCompanionImage()}
+                          >
+                            <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                            {isEn ? 'Generate AI Image' : 'Tạo thêm ảnh AI'}
+                          </Button>
+                        </div>
+                      </div>
+
+                      {totalMediaCount === 0 ? (
+                        <div className="rounded-[12px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-6 text-center text-xs text-[var(--text-muted)]">
+                          {isEn
+                            ? 'No images or videos attached yet. Pick from Library, upload files, or generate an AI visual above.'
+                            : 'Chưa có ảnh hoặc video đính kèm. Bạn có thể chọn từ Thư viện, tải lên nhiều file hoặc nhờ AI vẽ ảnh minh họa ở trên.'}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                          {/* 1. Attached Library/Uploaded Media */}
+                          {attachedMedia.map((media, idx) => {
+                            const url = assetUrls[media.assetId];
+                            const mType = assetMediaTypes[media.assetId] ?? media.mediaType;
+                            const label = `${mType === 'VIDEO' ? 'Video' : isEn ? 'Image' : 'Ảnh'} #${idx + 1}`;
+                            return (
+                              <div
+                                key={media.assetId}
+                                className="overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                              >
+                                <div className="relative aspect-[4/3] w-full bg-[var(--bg-canvas)]">
+                                  {url ? (
+                                    mType === 'VIDEO' ? (
+                                      <video
+                                        src={url}
+                                        controls
+                                        className="h-full w-full object-cover"
+                                      />
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setLightboxMedia({
+                                            url,
+                                            mediaType: 'IMAGE',
+                                            title: media.title || label,
+                                          })
+                                        }
+                                        className="group relative block h-full w-full cursor-zoom-in"
+                                      >
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                          src={url}
+                                          alt={media.title ?? label}
+                                          className="h-full w-full object-cover"
+                                        />
+                                        <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
+                                          <Maximize2 className="h-3 w-3" />
+                                          {isEn ? 'Zoom' : 'Phóng to'}
+                                        </span>
+                                      </button>
+                                    )
+                                  ) : (
+                                    <div className="flex h-full items-center justify-center text-xs text-[var(--text-muted)]">
+                                      <Loader2 className="h-5 w-5 animate-spin" />
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                                  <span className="truncate font-medium text-[var(--text-body)]">
+                                    {media.title || label}
+                                  </span>
+                                  <div className="flex items-center gap-1">
+                                    {idx > 0 && (
+                                      <button
+                                        type="button"
+                                        aria-label="Move left"
+                                        onClick={() => void handleReorderAttachedMedia(idx, -1)}
+                                        className="cursor-pointer rounded p-1 hover:bg-[var(--bg-canvas)]"
+                                      >
+                                        <ArrowLeft className="h-3.5 w-3.5" />
+                                      </button>
+                                    )}
+                                    {idx < attachedMedia.length - 1 && (
+                                      <button
+                                        type="button"
+                                        aria-label="Move right"
+                                        onClick={() => void handleReorderAttachedMedia(idx, 1)}
+                                        className="cursor-pointer rounded p-1 hover:bg-[var(--bg-canvas)]"
+                                      >
+                                        <ArrowRight className="h-3.5 w-3.5" />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      aria-label={isEn ? 'Remove media' : 'Gỡ ảnh/video'}
+                                      onClick={() => void handleRemoveAttachedMedia(media.assetId)}
+                                      className="cursor-pointer rounded p-1 text-rose-600 hover:bg-rose-500/10"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                          {/* 2. Companion AI Image Items (with spacious Typography & AI Edit tools) */}
+                          {childMediaItems.map((child, idx) => {
+                            const childRev = childLatestRevById[child.id];
+                            const url = childRev?.assetId ? assetUrls[childRev.assetId] : null;
+                            const label = isEn ? `AI Image #${idx + 1}` : `Ảnh AI #${idx + 1}`;
+                            return (
+                              <div
+                                key={child.id}
+                                data-testid={`child-media-${child.id}`}
+                                className="overflow-hidden rounded-[12px] border border-[var(--brand-accent)]/40 bg-[var(--bg-surface)]"
+                              >
+                                <div className="relative aspect-[4/3] w-full bg-[var(--bg-canvas)]">
+                                  {url ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setLightboxMedia({
+                                          url,
+                                          mediaType: 'IMAGE',
+                                          title: label,
+                                        })
+                                      }
+                                      className="group relative block h-full w-full cursor-zoom-in"
+                                    >
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={url}
+                                        alt={label}
+                                        className="h-full w-full object-cover"
+                                      />
+                                      <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
+                                        <Maximize2 className="h-3 w-3" />
+                                        {isEn ? 'Zoom' : 'Phóng to'}
+                                      </span>
+                                    </button>
+                                  ) : (
+                                    <div className="flex h-full flex-col items-center justify-center gap-1.5 text-xs text-[var(--text-muted)]">
+                                      <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-accent)]" />
+                                      <span>{isEn ? 'Generating AI...' : 'Đang vẽ ảnh AI...'}</span>
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center justify-between gap-2 px-3 py-2">
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={!childRev}
+                                      title={tTypo('openBtn')}
+                                      onClick={() => {
+                                        setImageActionItemId(child.id);
+                                        setTypoOpen(true);
+                                      }}
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded-[8px] bg-[var(--brand-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent-ink)] disabled:opacity-40"
+                                    >
+                                      <Type className="h-3.5 w-3.5" />
+                                      {isEn ? 'Add Text' : 'Chèn chữ'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={!childRev}
+                                      title={t('editImageBtn')}
+                                      onClick={() => {
+                                        setImageActionItemId(child.id);
+                                        setEditImgOpen(true);
+                                      }}
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded-[8px] border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-canvas)] disabled:opacity-40"
+                                    >
+                                      <Wand2 className="h-3.5 w-3.5" />
+                                      {isEn ? 'Edit' : 'Sửa ảnh'}
+                                    </button>
+                                  </div>
+                                  {child.status !== 'GENERATING' && (
+                                    <button
+                                      type="button"
+                                      aria-label={isEn ? 'Remove AI image' : 'Xóa ảnh AI'}
+                                      onClick={() => setDeleteTarget(child)}
+                                      className="cursor-pointer rounded p-1 text-rose-600 hover:bg-rose-500/10"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Step 3 Bottom Action Bar — Clear Next Step */}
+                  {latestRevision && (
+                    <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 sm:flex-row sm:items-center">
+                      {effectiveStatus === 'APPROVED' || effectiveStatus === 'READY_TO_PUBLISH' ? (
+                        <>
+                          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                            <CheckCircle2 className="h-4 w-4 shrink-0" />
+                            <span>
+                              {isEn
+                                ? 'Approved! Ready for your next step:'
+                                : 'Đã chốt bài viết! Bước tiếp theo:'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {draftBody.trim() && (
+                              <Button
+                                type="button"
+                                variant="soft"
+                                size="sm"
+                                onClick={() => void handleCopyText()}
+                              >
+                                <Copy className="mr-1.5 h-3.5 w-3.5" />
+                                {isEn ? 'Copy Text' : 'Copy bài viết'}
+                              </Button>
+                            )}
+                            {firstMediaUrl && (
+                              <a
+                                href={firstMediaUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                                {isEn ? 'Download Media' : 'Tải ảnh/video'}
+                              </a>
+                            )}
+                            <Link href={`/calendar?itemId=${activeItem.id}`}>
+                              <Button type="button" variant="primary" size="sm">
+                                <CalendarDays className="mr-1.5 h-3.5 w-3.5" />
+                                {isEn
+                                  ? `Schedule on ${humanizeChannel(activeItem.channel, locale)}`
+                                  : `Lên lịch đăng lên ${humanizeChannel(activeItem.channel, locale)}`}
+                              </Button>
+                            </Link>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-xs text-[var(--text-body)]">
+                            {isEn
+                              ? 'Happy with the preview? Approve to unlock scheduling.'
+                              : 'Ưng ý với bản xem trước? Bấm Chốt bài để lên lịch đăng.'}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {draftBody.trim() && (
+                              <Button
+                                type="button"
+                                variant="soft"
+                                size="sm"
+                                onClick={() => void handleCopyText()}
+                              >
+                                <Copy className="mr-1.5 h-3.5 w-3.5" />
+                                {isEn ? 'Copy' : 'Copy chữ'}
+                              </Button>
+                            )}
+                            {activeStates?.canReject && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={studio.rejectItem.isPending}
+                                onClick={() =>
+                                  studio.rejectItem.mutate(
+                                    {
+                                      itemId: activeItem.id,
+                                      revisionNo: latestRevision.revisionNo,
+                                      lockVersion: activeItem.lockVersion,
+                                    },
+                                    { onSuccess: (updated) => upsertItems(campaignId, [updated]) }
+                                  )
+                                }
+                                className="text-rose-600 dark:text-rose-400"
+                              >
+                                <XCircle className="mr-1 h-3.5 w-3.5" />
+                                {t('rejectBtn')}
+                              </Button>
+                            )}
+                            {activeStates?.canApprove && (
+                              <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                disabled={studio.approveItem.isPending}
+                                onClick={() =>
+                                  studio.approveItem.mutate(
+                                    {
+                                      itemId: activeItem.id,
+                                      revisionNo: latestRevision.revisionNo,
+                                      lockVersion: activeItem.lockVersion,
+                                    },
+                                    { onSuccess: (updated) => upsertItems(campaignId, [updated]) }
+                                  )
+                                }
+                              >
+                                <Check className="mr-1 h-3.5 w-3.5" />
+                                {t('approveBtn')}
+                              </Button>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Create New Post Modal (30-second flow) */}
+      <CreatePostModal
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        initialMode={createInitialMode}
+        initialConceptId={initialConceptId}
+        campaignName={campaignName}
+        concepts={concepts}
+        locale={locale}
+        estimateContentCost={() => studio.estimateContentCost.mutateAsync(1)}
+        estimateImageCost={() => studio.estimateImageCost.mutateAsync(1)}
+        generateContent={(payload) => studio.generateContent.mutateAsync(payload)}
+        generateImage={(payload) => studio.generateImage.mutateAsync(payload)}
+        isPending={studio.generateContent.isPending || studio.generateImage.isPending}
+        onCreated={(createdItems, primary) => {
+          upsertItems(campaignId, createdItems);
+          handleSelectItem(primary);
+        }}
+      />
 
       {/* Regenerate Dialog */}
       <Dialog open={regenOpen} onOpenChange={setRegenOpen}>
@@ -727,15 +1561,20 @@ function CampaignStudioInner({
               size="sm"
               onClick={() => {
                 if (!activeItem) return;
-                void studio.regenerateItem
-                  .mutateAsync({
+                studio.regenerateItem.mutate(
+                  {
                     itemId: activeItem.id,
                     instructions: regenInstructions.trim() || undefined,
-                  })
-                  .then(() => {
-                    setRegenOpen(false);
-                    setRegenInstructions('');
-                  });
+                    baseRevisionNo: displayedRevision?.revisionNo,
+                  },
+                  {
+                    onSuccess: () => {
+                      setRegenOpen(false);
+                      setRegenInstructions('');
+                      setSelectedRevNo(null);
+                    },
+                  }
+                );
               }}
             >
               {t('regenerateBtn')}
@@ -768,16 +1607,22 @@ function CampaignStudioInner({
               size="sm"
               disabled={!editImgPrompt.trim()}
               onClick={() => {
-                if (!activeItem) return;
-                void studio.editImage
-                  .mutateAsync({
-                    itemId: activeItem.id,
+                const targetId = imageActionItemId ?? activeItem?.id;
+                if (!targetId) return;
+                studio.editImage.mutate(
+                  {
+                    itemId: targetId,
                     instructionPrompt: editImgPrompt.trim(),
-                  })
-                  .then(() => {
-                    setEditImgOpen(false);
-                    setEditImgPrompt('');
-                  });
+                  },
+                  {
+                    onSuccess: () => {
+                      setEditImgOpen(false);
+                      setEditImgPrompt('');
+                      setImageActionItemId(null);
+                      setSelectedRevNo(null);
+                    },
+                  }
+                );
               }}
             >
               {t('editImageBtn')}
@@ -804,44 +1649,47 @@ function CampaignStudioInner({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold">{tTypo('fontLabel')}</label>
-              <select
-                value={typoFont}
-                onChange={(e) => setTypoFont(e.target.value)}
-                className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-              >
-                <option value="BeVietnamPro">BeVietnamPro</option>
-                <option value="NotoSans">NotoSans</option>
-              </select>
+          {(advancedMode || typoShowAdvanced) && (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold">{tTypo('fontLabel')}</label>
+                <select
+                  value={typoFont}
+                  onChange={(e) => setTypoFont(e.target.value)}
+                  className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
+                >
+                  <option value="BeVietnamPro">Be Vietnam Pro (Hiện đại)</option>
+                  <option value="NotoSans">Noto Sans (Cổ điển)</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold">{tTypo('sizeLabel')}</label>
+                <Input
+                  type="number"
+                  min={18}
+                  max={120}
+                  value={typoSize}
+                  onChange={(e) => setTypoSize(Number(e.target.value) || 48)}
+                />
+              </div>
             </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold">{tTypo('sizeLabel')}</label>
-              <Input
-                type="number"
-                min={18}
-                max={120}
-                value={typoSize}
-                onChange={(e) => setTypoSize(Number(e.target.value) || 48)}
-                className="font-mono"
-              />
-            </div>
-          </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold">{tTypo('alignLabel')}</label>
-              <select
-                value={typoAlignment}
-                onChange={(e) => setTypoAlignment(e.target.value as TypographyAlignment)}
-                className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-              >
-                <option value="LEFT">LEFT</option>
-                <option value="CENTER">CENTER</option>
-                <option value="RIGHT">RIGHT</option>
-              </select>
-            </div>
+            {(advancedMode || typoShowAdvanced) && (
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold">{tTypo('alignLabel')}</label>
+                <select
+                  value={typoAlignment}
+                  onChange={(e) => setTypoAlignment(e.target.value as TypographyAlignment)}
+                  className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
+                >
+                  <option value="LEFT">{isEn ? 'Left' : 'Căn trái'}</option>
+                  <option value="CENTER">{isEn ? 'Center' : 'Căn giữa'}</option>
+                  <option value="RIGHT">{isEn ? 'Right' : 'Căn phải'}</option>
+                </select>
+              </div>
+            )}
             <div className="space-y-1">
               <label className="block text-xs font-semibold">{tTypo('posLabel')}</label>
               <select
@@ -851,26 +1699,42 @@ function CampaignStudioInner({
                 }
                 className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
               >
-                <option value="TOP">TOP</option>
-                <option value="CENTER">CENTER</option>
-                <option value="BOTTOM">BOTTOM</option>
+                <option value="TOP">{isEn ? 'Top' : 'Phía trên'}</option>
+                <option value="CENTER">{isEn ? 'Middle' : 'Chính giữa'}</option>
+                <option value="BOTTOM">{isEn ? 'Bottom' : 'Phía dưới'}</option>
               </select>
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold">{tTypo('overflowLabel')}</label>
-            <select
-              value={typoOverflow}
-              onChange={(e) => setTypoOverflow(e.target.value as TypographyOverflowPolicy)}
-              className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-            >
-              <option value="AUTO_SHRINK_TO_MIN_FONT">AUTO_SHRINK_TO_MIN_FONT</option>
-              <option value="REJECT_OVERFLOW">REJECT_OVERFLOW</option>
-            </select>
-          </div>
+          {(advancedMode || typoShowAdvanced) && (
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold">{tTypo('overflowLabel')}</label>
+              <select
+                value={typoOverflow}
+                onChange={(e) => setTypoOverflow(e.target.value as TypographyOverflowPolicy)}
+                className="flex h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
+              >
+                <option value="AUTO_SHRINK_TO_MIN_FONT">
+                  {isEn ? 'Auto-shrink text to fit' : 'Tự thu nhỏ chữ cho vừa khung'}
+                </option>
+                <option value="REJECT_OVERFLOW">
+                  {isEn ? 'Keep fixed size (warn if too long)' : 'Giữ nguyên cỡ chữ (báo nếu tràn)'}
+                </option>
+              </select>
+            </div>
+          )}
 
-          <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+          {!advancedMode && (
+            <button
+              type="button"
+              onClick={() => setTypoShowAdvanced((v) => !v)}
+              className="cursor-pointer text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline"
+            >
+              {typoShowAdvanced ? t('typoFewerOptions') : t('typoMoreOptions')}
+            </button>
+          )}
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
             <input
               type="checkbox"
               checked={typoAutoScrim}
@@ -897,6 +1761,138 @@ function CampaignStudioInner({
             </Button>
           </DialogFooter>
         </form>
+      </Dialog>
+
+      {/* Attach Media from Library Dialog */}
+      <Dialog open={attachOpen} onOpenChange={setAttachOpen}>
+        <DialogHeader>
+          <DialogTitle>
+            {isEn ? 'Attach Image or Video to Post' : 'Đính kèm Ảnh hoặc Video vào bài'}
+          </DialogTitle>
+          <DialogDescription>
+            {isEn
+              ? 'Select images or videos from your Brand Library — you can attach multiple items.'
+              : 'Chọn ảnh hoặc video từ Thư viện — có thể gắn nhiều ảnh/video cho cùng 1 bài viết.'}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-4 max-h-72 space-y-2 overflow-y-auto">
+          {libraryAssetsQuery.isLoading ? (
+            <p className="py-6 text-center text-xs text-[var(--text-muted)]">{tCommon('loading')}</p>
+          ) : (libraryAssetsQuery.data?.content ?? []).filter(
+              (a) => a.assetType === 'IMAGE' || a.assetType === 'VIDEO'
+            ).length === 0 ? (
+            <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+              <p>
+                {isEn
+                  ? 'No images or videos in your library yet.'
+                  : 'Thư viện chưa có ảnh hoặc video nào.'}
+              </p>
+              <Link href="/library" className="mt-2 inline-block font-semibold underline">
+                {isEn ? 'Go to Media Library' : 'Mở Thư viện Media'}
+              </Link>
+            </div>
+          ) : (
+            (libraryAssetsQuery.data?.content ?? [])
+              .filter((a) => a.assetType === 'IMAGE' || a.assetType === 'VIDEO')
+              .map((asset) => {
+                const alreadyAttached = attachedMedia.some((m) => m.assetId === asset.id);
+                return (
+                  <div
+                    key={asset.id}
+                    className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                        {asset.title}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">{asset.assetType}</p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant={alreadyAttached ? 'outline' : 'soft'}
+                      size="sm"
+                      disabled={studio.saveManualRevision.isPending || alreadyAttached}
+                      onClick={() => void handleAttachAsset(asset.id, asset.assetType, asset.title)}
+                    >
+                      {alreadyAttached
+                        ? isEn
+                          ? 'Attached'
+                          : 'Đã gắn'
+                        : isEn
+                          ? 'Attach'
+                          : 'Gắn vào bài'}
+                    </Button>
+                  </div>
+                );
+              })
+          )}
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="soft" size="sm" onClick={() => setAttachOpen(false)}>
+            {tCommon('cancel')}
+          </Button>
+        </DialogFooter>
+      </Dialog>
+
+      {/* Delete Variant Confirmation Dialog */}
+      <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogHeader>
+          <DialogTitle>
+            {isEn ? 'Delete this item?' : 'Xóa mục này?'}
+          </DialogTitle>
+          <DialogDescription>
+            {isEn
+              ? 'This item will be archived and removed from the studio list. Your credit history remains preserved.'
+              : 'Mục này sẽ được lưu trữ và ẩn khỏi danh sách Studio. Lịch sử credit vẫn được giữ nguyên.'}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="soft" size="sm" onClick={() => setDeleteTarget(null)}>
+            {tCommon('cancel')}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={studio.deleteItem.isPending}
+            onClick={() => void handleConfirmDelete()}
+            className="bg-rose-600 text-white hover:bg-rose-700"
+          >
+            {studio.deleteItem.isPending && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+            {isEn ? 'Confirm Delete' : 'Xác nhận xóa'}
+          </Button>
+        </DialogFooter>
+      </Dialog>
+
+      {/* Media Lightbox Preview Dialog */}
+      <Dialog open={Boolean(lightboxMedia)} onOpenChange={(open) => !open && setLightboxMedia(null)}>
+        <DialogHeader>
+          <DialogTitle>{lightboxMedia?.title}</DialogTitle>
+        </DialogHeader>
+        {lightboxMedia && (
+          <div className="flex items-center justify-center rounded-[12px] bg-[var(--bg-canvas)] p-2">
+            {lightboxMedia.mediaType === 'VIDEO' ? (
+              <video
+                src={lightboxMedia.url}
+                controls
+                autoPlay
+                className="max-h-[70vh] w-full rounded-[10px] object-contain"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={lightboxMedia.url}
+                alt={lightboxMedia.title}
+                className="max-h-[70vh] w-full rounded-[10px] object-contain"
+              />
+            )}
+          </div>
+        )}
+        <DialogFooter>
+          <Button type="button" variant="soft" size="sm" onClick={() => setLightboxMedia(null)}>
+            {isEn ? 'Close' : 'Đóng'}
+          </Button>
+        </DialogFooter>
       </Dialog>
     </div>
   );

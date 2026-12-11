@@ -1,5 +1,5 @@
-import { IntegrationsWorkspace } from '@/features/integrations/components/integrations-workspace';
+import { redirect } from 'next/navigation';
 
-export default function IntegrationsSettingsPage() {
-  return <IntegrationsWorkspace />;
+export default function LegacyIntegrationsSettingsPage() {
+  redirect('/channels');
 }

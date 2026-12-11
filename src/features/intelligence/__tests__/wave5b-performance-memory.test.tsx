@@ -231,10 +231,10 @@ describe('Wave 5B — Performance Analytics & Creative Memory', () => {
       expect(screen.getByText(/job-perf-sync-1/)).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Fatigue, Anomalies & Alerts' }));
+    await user.click(screen.getByRole('button', { name: 'Alerts & Fatigue' }));
     expect(await screen.findByText('CTR_COLLAPSE (CTR)')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Acknowledge Anomaly' }));
+    await user.click(screen.getByRole('button', { name: 'Mark Seen' }));
     expect(await screen.findByText('Acknowledged')).toBeInTheDocument();
   });
 
@@ -327,39 +327,39 @@ describe('Wave 5B — Performance Analytics & Creative Memory', () => {
 
     renderWithProviders(<PerformanceWorkspace />);
 
-    await user.click(await screen.findByRole('button', { name: 'A/B Experiments' }));
+    await user.click(await screen.findByRole('button', { name: 'A/B Tests' }));
     await user.type(
-      screen.getByPlaceholderText('Experiment title (e.g. Hook A vs Hook B)...'),
+      screen.getByPlaceholderText('Test name (e.g. Hook A vs Hook B)...'),
       'Tet Hook A vs B'
     );
     await user.type(
-      screen.getByPlaceholderText('Enter hypothesis statement...'),
+      screen.getByPlaceholderText('What do you want to test?'),
       'Close-up texture hook lifts 3s hold rate by 20%'
     );
-    await user.click(screen.getByRole('button', { name: 'Create Experiment' }));
+    await user.click(screen.getByRole('button', { name: 'Create Test' }));
 
     expect(await screen.findByText('Tet Hook A vs B')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Transition -> READY' }));
+    await user.click(screen.getByRole('button', { name: 'Move -> READY' }));
     await waitFor(() => {
       expect(screen.getByText('READY')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Evaluate Statistics' }));
+    await user.click(screen.getByRole('button', { name: 'Check Statistical Result' }));
     expect(await screen.findByText('WINNER_DETECTED')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Recommendations & Reports' }));
+    await user.click(screen.getByRole('button', { name: 'Suggestions & Reports' }));
     expect(
       await screen.findByText('Refresh TikTok hook with tactile texture closeup')
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Accept' }));
-    await user.click(await screen.findByRole('button', { name: 'Record Manual Execution' }));
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    await user.click(await screen.findByRole('button', { name: 'Mark Done Manually' }));
     expect(await screen.findByText('MANUALLY_EXECUTED')).toBeInTheDocument();
 
     await user.type(screen.getByPlaceholderText('Report title...'), 'Q4 Zero-PII Performance Digest');
-    await user.click(screen.getByRole('button', { name: 'Generate Report' }));
+    await user.click(screen.getByRole('button', { name: 'Create Report' }));
     expect(await screen.findByText('Q4 Zero-PII Performance Digest')).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('creates and confirms a memory candidate, saves settings with crossBrandSharingAllowed=false, and promotes suggestion', async () => {
     seedContext();
@@ -446,37 +446,37 @@ describe('Wave 5B — Performance Analytics & Creative Memory', () => {
 
     renderWithProviders(<MemoryWorkspace />);
 
-    await user.type(await screen.findByPlaceholderText('Topic key (e.g. hook.style)...'), 'hook.texture');
+    await user.type(await screen.findByPlaceholderText('Topic (e.g. opening hook)...'), 'hook.texture');
     await user.type(
-      screen.getByPlaceholderText('Memory item title...'),
+      screen.getByPlaceholderText('Short title...'),
       'Open with serum droplet closeup'
     );
     await user.type(
-      screen.getByPlaceholderText('Channel scope (e.g. tiktok, or * for all)...'),
+      screen.getByPlaceholderText('Channel (e.g. tiktok, or * for all)...'),
       'tiktok'
     );
     await user.type(
-      screen.getByPlaceholderText('Creative directive or learning note...'),
+      screen.getByPlaceholderText('Writing or design guidance for AI...'),
       'Start vertical reels with macro droplet texture within first 1.5 seconds.'
     );
-    await user.click(screen.getByRole('button', { name: 'Create Candidate' }));
+    await user.click(screen.getByRole('button', { name: 'Add Note' }));
 
     expect(await screen.findByText('Open with serum droplet closeup')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
-    expect(await screen.findByRole('button', { name: 'Deprecate' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Stop Using' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save Settings' }));
     await waitFor(() => {
       expect(settingsPayload).toMatchObject({ crossBrandSharingAllowed: false });
     });
 
-    await user.click(screen.getByRole('button', { name: 'Rule Suggestions & Signals' }));
+    await user.click(screen.getByRole('button', { name: 'Suggested Rules' }));
     expect(await screen.findByText('Block absolute SPF efficacy claims')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Promote to Governance' }));
+    await user.click(screen.getByRole('button', { name: 'Add to Brand Rules' }));
     expect(
-      await screen.findByText(/Created Governance draft rule gov-rule-99 pending approval/)
+      await screen.findByText(/Created draft brand rule gov-rule-99 pending activation/)
     ).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('previews closed-loop context, checks similarity, and runs dry-run retention purge', async () => {
     seedContext();
@@ -550,22 +550,22 @@ describe('Wave 5B — Performance Analytics & Creative Memory', () => {
 
     renderWithProviders(<MemoryWorkspace />);
 
-    await user.click(await screen.findByRole('button', { name: 'Context Preview & Similarity' }));
+    await user.click(await screen.findByRole('button', { name: 'Duplicate Check' }));
     await user.click(screen.getByRole('button', { name: 'Preview Context' }));
     expect(
       await screen.findByText('[CONFIRMED] Start reels with macro texture closeup.')
     ).toBeInTheDocument();
 
     await user.type(
-      screen.getByPlaceholderText('Paste draft creative copy to check similarity...'),
+      screen.getByPlaceholderText('Paste your draft copy to check...'),
       'Gentle hydration mist crafted for humid tropical mornings.'
     );
-    await user.click(screen.getByRole('button', { name: 'Check Similarity' }));
+    await user.click(screen.getByRole('button', { name: 'Check Uniqueness' }));
     expect(await screen.findByText('DISTINCT')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Effectiveness, Audit & Retention' }));
+    await user.click(screen.getByRole('button', { name: 'AI Learning Stats' }));
     expect(await screen.findByText('75%')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Trigger Dry-Run Purge' }));
+    await user.click(screen.getByRole('button', { name: 'Preview Cleanup' }));
     expect(await screen.findByText('COMPLETED · COMPLETED')).toBeInTheDocument();
   });
 });

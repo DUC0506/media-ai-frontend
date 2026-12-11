@@ -54,12 +54,16 @@ export function TeamWorkspace() {
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    const res = await inviteMutation.mutateAsync({
-      email: email.trim(),
-      role,
-    });
-    setCreatedInvite(res);
-    setEmail('');
+    try {
+      const res = await inviteMutation.mutateAsync({
+        email: email.trim(),
+        role,
+      });
+      setCreatedInvite(res);
+      setEmail('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   return (
@@ -179,7 +183,7 @@ export function TeamWorkspace() {
                         value={member.role}
                         disabled={updateRoleMutation.isPending}
                         onChange={(e) =>
-                          void updateRoleMutation.mutateAsync({
+                          updateRoleMutation.mutate({
                             memberId: member.id,
                             role: e.target.value as TenantRole,
                           })
@@ -197,7 +201,7 @@ export function TeamWorkspace() {
                         size="sm"
                         variant="ghost"
                         disabled={removeMutation.isPending}
-                        onClick={() => void removeMutation.mutateAsync(member.id)}
+                        onClick={() => removeMutation.mutate(member.id)}
                       >
                         <Trash2 className="mr-1 h-3.5 w-3.5" />
                         {t('removeBtn')}
@@ -238,7 +242,7 @@ export function TeamWorkspace() {
                       size="sm"
                       variant="outline"
                       disabled={revokeMutation.isPending}
-                      onClick={() => void revokeMutation.mutateAsync(inv.id)}
+                      onClick={() => revokeMutation.mutate(inv.id)}
                     >
                       {t('revokeBtn')}
                     </Button>

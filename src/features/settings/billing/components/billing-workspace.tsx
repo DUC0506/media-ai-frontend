@@ -102,7 +102,7 @@ export function BillingWorkspace() {
                       type="button"
                       size="sm"
                       disabled={changePlanMutation.isPending}
-                      onClick={() => void changePlanMutation.mutateAsync(plan.code)}
+                      onClick={() => changePlanMutation.mutate(plan.code)}
                     >
                       <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                       {t('switchPlanBtn')}

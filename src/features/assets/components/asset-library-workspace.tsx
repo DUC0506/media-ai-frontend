@@ -82,8 +82,12 @@ function AssetLibraryContent({ scope }: { scope: BrandScope }) {
   const assets = assetsPage?.content ?? [];
 
   const handleQuickDownload = async (assetId: string) => {
-    const res = await downloadMutation.mutateAsync({ assetId });
-    setQuickDownloadUrl(res.downloadUrl);
+    try {
+      const res = await downloadMutation.mutateAsync({ assetId });
+      setQuickDownloadUrl(res.downloadUrl);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   return (
@@ -139,15 +143,27 @@ function AssetLibraryContent({ scope }: { scope: BrandScope }) {
             setPage(0);
           }}
           onCreateFolder={async (name, parentFolderId) => {
-            await createFolder.mutateAsync({ name, parentFolderId });
+            try {
+              await createFolder.mutateAsync({ name, parentFolderId });
+            } catch {
+              // Handled globally via QueryProvider MutationCache
+            }
           }}
           onRenameFolder={async (folderId, name) => {
-            await renameFolder.mutateAsync({ folderId, name });
+            try {
+              await renameFolder.mutateAsync({ folderId, name });
+            } catch {
+              // Handled globally via QueryProvider MutationCache
+            }
           }}
           onDeleteFolder={async (folderId) => {
-            await deleteFolder.mutateAsync(folderId);
-            if (selectedFolderId === folderId) {
-              setSelectedFolderId(null);
+            try {
+              await deleteFolder.mutateAsync(folderId);
+              if (selectedFolderId === folderId) {
+                setSelectedFolderId(null);
+              }
+            } catch {
+              // Handled globally via QueryProvider MutationCache
             }
           }}
           isMutating={createFolder.isPending || renameFolder.isPending || deleteFolder.isPending}

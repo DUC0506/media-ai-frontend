@@ -20,6 +20,8 @@ import { Input } from '@/components/ui/input';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import { ApiError } from '@/lib/api/api-error';
+import { notify } from '@/stores/notification.store';
 import {
   useBenchmarkConsent,
   useCompetitorAction,
@@ -78,29 +80,37 @@ function MarketContent({ scope }: { scope: BrandScope }) {
   const handleCreateWatchlist = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!watchlistName.trim()) return;
-    await createWatchlist.mutateAsync({
-      name: watchlistName.trim(),
-      industry: watchlistIndustry.trim() || 'GENERAL',
-      region: 'VN',
-      keywords: keywordsInput
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-    });
-    setWatchlistName('');
+    try {
+      await createWatchlist.mutateAsync({
+        name: watchlistName.trim(),
+        industry: watchlistIndustry.trim() || 'GENERAL',
+        region: 'VN',
+        keywords: keywordsInput
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      });
+      setWatchlistName('');
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to create watchlist');
+    }
   };
 
   const handleCreateCompetitor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!compName.trim()) return;
-    await createCompetitor.mutateAsync({
-      name: compName.trim(),
-      industry: watchlistIndustry.trim() || 'GENERAL',
-      region: 'VN',
-      websiteUrl: compWebsite.trim() || undefined,
-    });
-    setCompName('');
-    setCompWebsite('');
+    try {
+      await createCompetitor.mutateAsync({
+        name: compName.trim(),
+        industry: watchlistIndustry.trim() || 'GENERAL',
+        region: 'VN',
+        websiteUrl: compWebsite.trim() || undefined,
+      });
+      setCompName('');
+      setCompWebsite('');
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to add competitor');
+    }
   };
 
   const watchlists = watchlistsQuery.data?.content ?? [];
@@ -128,8 +138,8 @@ function MarketContent({ scope }: { scope: BrandScope }) {
           type="button"
           variant="soft"
           size="sm"
-          disabled={syncTrends.isPending}
-          onClick={() => void syncTrends.mutateAsync()}
+          disabled={syncTrends.isPending || watchlists.length === 0}
+          onClick={() => syncTrends.mutate()}
         >
           <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
           {t('syncTrendsBtn')}
@@ -284,7 +294,7 @@ function MarketContent({ scope }: { scope: BrandScope }) {
                       variant="primary"
                       size="sm"
                       onClick={() =>
-                        void compAction.mutateAsync({ compId: comp.id, action: 'monitor' })
+                        compAction.mutate({ compId: comp.id, action: 'monitor' })
                       }
                     >
                       <Eye className="mr-1 h-3.5 w-3.5" />
@@ -295,7 +305,7 @@ function MarketContent({ scope }: { scope: BrandScope }) {
                       variant="outline"
                       size="sm"
                       onClick={() =>
-                        void compAction.mutateAsync({
+                        compAction.mutate({
                           compId: comp.id,
                           action: comp.monitoringStatus === 'ACTIVE' ? 'pause' : 'resume',
                         })
@@ -329,7 +339,7 @@ function MarketContent({ scope }: { scope: BrandScope }) {
                   variant={consent?.consented ? 'soft' : 'primary'}
                   size="sm"
                   disabled={updateConsent.isPending}
-                  onClick={() => void updateConsent.mutateAsync(!consent?.consented)}
+                  onClick={() => updateConsent.mutate(!consent?.consented)}
                 >
                   {consent?.consented
                     ? t('benchmarks.revokeConsentBtn')
@@ -340,7 +350,7 @@ function MarketContent({ scope }: { scope: BrandScope }) {
                   variant="outline"
                   size="sm"
                   disabled={computeBenchmark.isPending}
-                  onClick={() => void computeBenchmark.mutateAsync({ industry: watchlistIndustry })}
+                  onClick={() => computeBenchmark.mutate({ industry: watchlistIndustry })}
                 >
                   <BarChart2 className="mr-1 h-3.5 w-3.5" />
                   {t('benchmarks.computeBtn')}
@@ -377,7 +387,7 @@ function MarketContent({ scope }: { scope: BrandScope }) {
               variant="soft"
               size="sm"
               disabled={detectOpps.isPending}
-              onClick={() => void detectOpps.mutateAsync()}
+              onClick={() => detectOpps.mutate()}
             >
               <Sparkles className="mr-1.5 h-3.5 w-3.5" />
               {t('opps.detectBtn')}
@@ -388,8 +398,12 @@ function MarketContent({ scope }: { scope: BrandScope }) {
               size="sm"
               disabled={generateReport.isPending}
               onClick={async () => {
-                await generateReport.mutateAsync({ reportType: 'WEEKLY_MARKET_PULSE' });
-                setReportQueued(true);
+                try {
+                  await generateReport.mutateAsync({ reportType: 'WEEKLY_MARKET_PULSE' });
+                  setReportQueued(true);
+                } catch (err) {
+                  notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to generate report');
+                }
               }}
             >
               <FileText className="mr-1.5 h-3.5 w-3.5" />
@@ -435,11 +449,15 @@ function MarketContent({ scope }: { scope: BrandScope }) {
                     size="sm"
                     disabled={convertOpp.isPending}
                     onClick={async () => {
-                      const res = await convertOpp.mutateAsync({
-                        oppId: opp.id,
-                        newCampaignName: opp.title,
-                      });
-                      setConvertedResult(res);
+                      try {
+                        const res = await convertOpp.mutateAsync({
+                          oppId: opp.id,
+                          newCampaignName: opp.title,
+                        });
+                        setConvertedResult(res);
+                      } catch (err) {
+                        notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to convert opportunity');
+                      }
                     }}
                   >
                     <Activity className="mr-1 h-3.5 w-3.5" />

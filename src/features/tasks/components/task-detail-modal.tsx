@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Link2, MessageSquare, Paperclip, RotateCcw, UserCheck } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +14,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { useAssets } from '@/features/assets/hooks/use-assets';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
+import {
+  humanizeAssigneeType,
+  humanizeTaskStatus,
+  humanizeTaskType,
+} from '@/lib/i18n/human-labels';
+import { useUiStore } from '@/stores/ui.store';
 import {
   useAddTaskAttachment,
   useAddTaskComment,
@@ -32,15 +38,20 @@ import type {
 export function TaskDetailModal({
   scope,
   task,
+  allTasks = [],
   open,
   onOpenChange,
 }: {
   scope: BrandScope;
   task: MediaTaskView;
+  allTasks?: MediaTaskView[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations('tasks.detail');
+  const locale = useLocale();
+  const advancedMode = useUiStore((s) => s.advancedMode);
+
   const [status, setStatus] = React.useState<MediaTaskStatus>(task.status as MediaTaskStatus);
   const [assigneeType, setAssigneeType] = React.useState<TaskAssigneeType>(
     task.assigneeType as TaskAssigneeType
@@ -55,6 +66,7 @@ export function TaskDetailModal({
   const assetsQuery = useAssets(scope, { page: 0, size: 50 });
   const assets = assetsQuery.data?.content ?? [];
   const effectiveAssetId = assetId || assets[0]?.id || '';
+  const otherTasks = allTasks.filter((other) => other.id !== task.id);
 
   const transitionMutation = useTransitionTaskStatus(scope);
   const reassignMutation = useReassignTask(scope);
@@ -66,12 +78,16 @@ export function TaskDetailModal({
   const handleComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentBody.trim()) return;
-    const created = await commentMutation.mutateAsync({
-      taskId: task.id,
-      body: commentBody.trim(),
-    });
-    setComments((prev) => [created, ...prev]);
-    setCommentBody('');
+    try {
+      const created = await commentMutation.mutateAsync({
+        taskId: task.id,
+        body: commentBody.trim(),
+      });
+      setComments((prev) => [created, ...prev]);
+      setCommentBody('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   return (
@@ -79,11 +95,14 @@ export function TaskDetailModal({
       <DialogHeader>
         <div className="flex flex-wrap items-center gap-2 pr-6">
           <DialogTitle className="truncate">{task.title}</DialogTitle>
-          <Badge variant="outline" className="font-mono text-[10px]">
-            {task.taskType}
+          <Badge variant="outline" className="text-[11px]">
+            {humanizeTaskType(task.taskType, locale)}
           </Badge>
         </div>
-        <DialogDescription className="font-mono text-xs">{task.id}</DialogDescription>
+        <DialogDescription className="text-xs">
+          {humanizeTaskStatus(task.status, locale)} · {humanizeAssigneeType(task.assigneeType, locale)}
+          {advancedMode ? ` · ${task.id}` : ''}
+        </DialogDescription>
       </DialogHeader>
 
       <div className="mt-4 max-h-[70vh] space-y-4 overflow-y-auto pr-1 text-xs">
@@ -97,13 +116,15 @@ export function TaskDetailModal({
             aria-label={t('statusLabel')}
             className="h-9 flex-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs"
           >
-            <option value="TODO">TODO</option>
-            <option value="IN_PROGRESS">IN_PROGRESS</option>
-            <option value="WAITING_APPROVAL">WAITING_APPROVAL</option>
-            <option value="BLOCKED">BLOCKED</option>
-            <option value="DONE">DONE</option>
-            <option value="FAILED">FAILED</option>
-            <option value="CANCELLED">CANCELLED</option>
+            <option value="TODO">{humanizeTaskStatus('TODO', locale)}</option>
+            <option value="IN_PROGRESS">{humanizeTaskStatus('IN_PROGRESS', locale)}</option>
+            <option value="WAITING_APPROVAL">
+              {humanizeTaskStatus('WAITING_APPROVAL', locale)}
+            </option>
+            <option value="BLOCKED">{humanizeTaskStatus('BLOCKED', locale)}</option>
+            <option value="DONE">{humanizeTaskStatus('DONE', locale)}</option>
+            <option value="FAILED">{humanizeTaskStatus('FAILED', locale)}</option>
+            <option value="CANCELLED">{humanizeTaskStatus('CANCELLED', locale)}</option>
           </select>
           <Button
             type="button"
@@ -111,7 +132,7 @@ export function TaskDetailModal({
             size="sm"
             disabled={transitionMutation.isPending}
             onClick={() =>
-              void transitionMutation.mutateAsync({
+              transitionMutation.mutate({
                 taskId: task.id,
                 targetStatus: status,
                 expectedLockVersion: task.lockVersion,
@@ -126,7 +147,7 @@ export function TaskDetailModal({
               variant="soft"
               size="sm"
               disabled={retryMutation.isPending}
-              onClick={() => void retryMutation.mutateAsync(task.id)}
+              onClick={() => retryMutation.mutate(task.id)}
             >
               <RotateCcw className="mr-1 h-3.5 w-3.5" />
               {t('retryBtn')}
@@ -142,25 +163,29 @@ export function TaskDetailModal({
             aria-label={t('assigneeTypeLabel')}
             className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs"
           >
-            <option value="USER">USER</option>
-            <option value="AI_AGENT">AI_AGENT</option>
+            <option value="USER">{humanizeAssigneeType('USER', locale)}</option>
+            <option value="AI_AGENT">{humanizeAssigneeType('AI_AGENT', locale)}</option>
           </select>
-          <Input
-            value={assigneeId}
-            onChange={(e) => setAssigneeId(e.target.value)}
-            placeholder={t('assigneeIdPlaceholder')}
-            className="h-9 flex-1 font-mono text-xs"
-          />
+          {assigneeType === 'USER' ? (
+            <Input
+              value={assigneeId}
+              onChange={(e) => setAssigneeId(e.target.value)}
+              placeholder={t('assigneeIdPlaceholder')}
+              className="h-9 flex-1 text-xs"
+            />
+          ) : (
+            <span className="flex-1 text-[11px] text-[var(--text-muted)]">{t('autoAiHint')}</span>
+          )}
           <Button
             type="button"
             variant="soft"
             size="sm"
             disabled={reassignMutation.isPending}
             onClick={() =>
-              void reassignMutation.mutateAsync({
+              reassignMutation.mutate({
                 taskId: task.id,
                 assigneeType,
-                assigneeId: assigneeId.trim() || undefined,
+                assigneeId: assigneeType === 'USER' ? assigneeId.trim() || undefined : undefined,
                 expectedLockVersion: task.lockVersion,
               })
             }
@@ -170,79 +195,105 @@ export function TaskDetailModal({
           </Button>
         </div>
 
-        {/* DAG Dependency */}
-        <div className="flex items-center gap-2">
-          <Input
-            value={dependsOnId}
-            onChange={(e) => setDependsOnId(e.target.value)}
-            placeholder={t('dependencyPlaceholder')}
-            className="h-9 flex-1 font-mono text-xs"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!dependsOnId.trim() || depMutation.isPending}
-            onClick={async () => {
-              await depMutation.mutateAsync({
-                taskId: task.id,
-                dependsOnTaskId: dependsOnId.trim(),
-              });
-              setDependsOnId('');
-            }}
-          >
-            <Link2 className="mr-1 h-3.5 w-3.5" />
-            {t('addDepBtn')}
-          </Button>
-        </div>
+        {/* Prerequisite Task (replaces raw Depends on Task ID) */}
+        {(otherTasks.length > 0 || advancedMode) && (
+          <div className="flex items-center gap-2">
+            {otherTasks.length > 0 ? (
+              <select
+                value={dependsOnId}
+                onChange={(e) => setDependsOnId(e.target.value)}
+                aria-label={t('dependencyPlaceholder')}
+                className="h-9 flex-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+              >
+                <option value="">{t('noDependency')}</option>
+                {otherTasks.map((other) => (
+                  <option key={other.id} value={other.id}>
+                    {other.title} ({humanizeTaskStatus(other.status, locale)})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <Input
+                value={dependsOnId}
+                onChange={(e) => setDependsOnId(e.target.value)}
+                placeholder={t('dependencyPlaceholder')}
+                className="h-9 flex-1 font-mono text-xs"
+              />
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!dependsOnId.trim() || depMutation.isPending}
+              onClick={() =>
+                depMutation.mutate(
+                  {
+                    taskId: task.id,
+                    dependsOnTaskId: dependsOnId.trim(),
+                  },
+                  {
+                    onSuccess: () => setDependsOnId(''),
+                  }
+                )
+              }
+            >
+              <Link2 className="mr-1 h-3.5 w-3.5" />
+              {t('addDepBtn')}
+            </Button>
+          </div>
+        )}
 
         {/* Attachment */}
-        <div className="flex flex-wrap items-center gap-2">
-          {assets.length > 0 ? (
-            <select
-              value={effectiveAssetId}
-              onChange={(e) => setAssetId(e.target.value)}
-              aria-label={t('assetLabel')}
-              className="h-9 flex-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+        {(assets.length > 0 || advancedMode) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {assets.length > 0 ? (
+              <select
+                value={effectiveAssetId}
+                onChange={(e) => setAssetId(e.target.value)}
+                aria-label={t('assetLabel')}
+                className="h-9 flex-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+              >
+                {assets.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.title}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <Input
+                value={assetId}
+                onChange={(e) => setAssetId(e.target.value)}
+                placeholder={t('assetIdPlaceholder')}
+                className="h-9 flex-1 font-mono text-xs"
+              />
+            )}
+            {advancedMode && (
+              <Input
+                type="number"
+                min={1}
+                value={assetVersionNo}
+                onChange={(e) => setAssetVersionNo(Math.max(1, Number(e.target.value) || 1))}
+                className="h-9 w-20 text-xs"
+              />
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!effectiveAssetId || attachMutation.isPending}
+              onClick={() =>
+                attachMutation.mutate({
+                  taskId: task.id,
+                  assetId: effectiveAssetId,
+                  assetVersionNo,
+                })
+              }
             >
-              {assets.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.title}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <Input
-              value={assetId}
-              onChange={(e) => setAssetId(e.target.value)}
-              placeholder={t('assetIdPlaceholder')}
-              className="h-9 flex-1 font-mono text-xs"
-            />
-          )}
-          <Input
-            type="number"
-            min={1}
-            value={assetVersionNo}
-            onChange={(e) => setAssetVersionNo(Math.max(1, Number(e.target.value) || 1))}
-            className="h-9 w-20 text-xs"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!effectiveAssetId || attachMutation.isPending}
-            onClick={() =>
-              void attachMutation.mutateAsync({
-                taskId: task.id,
-                assetId: effectiveAssetId,
-                assetVersionNo,
-              })
-            }
-          >
-            <Paperclip className="mr-1 h-3.5 w-3.5" />
-            {t('attachBtn')}
-          </Button>
-        </div>
+              <Paperclip className="mr-1 h-3.5 w-3.5" />
+              {t('attachBtn')}
+            </Button>
+          </div>
+        )}
 
         {/* Comments */}
         <form onSubmit={(e) => void handleComment(e)} className="space-y-2">

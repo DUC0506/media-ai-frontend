@@ -6,8 +6,11 @@ import type {
   AdjustCreditsRequest,
   AdminGovernanceRuleView,
   AdminOrganizationView,
+  AdminPlanCatalogView,
+  AdminPlanQuotaLimit,
   AdminUserView,
   AiProviderProfile,
+  ChangeOrgPlanRequest,
   EntityStatus,
   JobDeadLetter,
   MarketPolicyApprovalStatus,
@@ -17,6 +20,7 @@ import type {
   ResolveBrandBrainRequest,
   ResolveVocUncertainRequest,
   UpdateAiProviderRequest,
+  UpdatePlanQuotaRequest,
   UpsertEntitlementOverrideRequest,
   UpsertMarketPolicyRequest,
   UpsertQuotaOverrideRequest,
@@ -24,6 +28,26 @@ import type {
 } from '../types/admin.types';
 
 export const adminService = {
+  async listPlans(): Promise<AdminPlanCatalogView[]> {
+    const res = await apiClient.get<AdminPlanCatalogView[]>(API_ENDPOINTS.ADMIN.PLANS);
+    return res.data;
+  },
+
+  async updatePlanQuota(
+    planId: string,
+    payload: UpdatePlanQuotaRequest
+  ): Promise<AdminPlanQuotaLimit> {
+    const res = await apiClient.put<AdminPlanQuotaLimit>(
+      API_ENDPOINTS.ADMIN.PLAN_QUOTAS(planId),
+      payload
+    );
+    return res.data;
+  },
+
+  async changeOrganizationPlan(orgId: string, payload: ChangeOrgPlanRequest): Promise<void> {
+    await apiClient.put(API_ENDPOINTS.ADMIN.ORG_PLAN(orgId), payload);
+  },
+
   async listOrganizations(page = 0, size = 20): Promise<PageResponse<AdminOrganizationView>> {
     const res = await apiClient.get<PageResponse<AdminOrganizationView>>(
       API_ENDPOINTS.ADMIN.ORGANIZATIONS,

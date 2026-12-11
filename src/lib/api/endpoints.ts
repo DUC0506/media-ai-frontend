@@ -242,6 +242,10 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/brand-brain/versions/${versionId}/approve`,
     RESCAN: (orgId: string, workspaceId: string, brandId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/brand-brain/rescan`,
+    MANUAL_SETUP: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/brand-brain/manual-setup`,
+    DIRECT_EDIT: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/brand-brain/direct-edit`,
   },
   FIRST_CREATIVE: {
     LIST: (orgId: string, workspaceId: string, brandId: string) =>
@@ -295,6 +299,10 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/concepts/${conceptId}/select`,
   },
   STUDIO: {
+    ITEMS_LIST: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items`,
+    ITEM_BY_ID: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}`,
     CONTENT_ESTIMATE: (
       orgId: string,
       workspaceId: string,
@@ -474,6 +482,10 @@ export const API_ENDPOINTS = {
     OAUTH_START: (orgId: string, connectionId: string) =>
       `/organizations/${orgId}/integrations/connections/${connectionId}/oauth/start`,
     OAUTH_CALLBACK: (orgId: string) => `/organizations/${orgId}/integrations/oauth/callback`,
+    TARGETS: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/targets`,
+    SELECT_TARGET: (orgId: string, connectionId: string) =>
+      `/organizations/${orgId}/integrations/connections/${connectionId}/target`,
     MAPPINGS: (orgId: string, connectionId: string) =>
       `/organizations/${orgId}/integrations/connections/${connectionId}/mappings`,
     SYNC_JOBS: (orgId: string, connectionId: string) =>
@@ -744,7 +756,10 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/memory/retention/purge-runs`,
   },
   ADMIN: {
+    PLANS: '/admin/plans',
+    PLAN_QUOTAS: (planId: string) => `/admin/plans/${planId}/quotas`,
     ORGANIZATIONS: '/admin/organizations',
+    ORG_PLAN: (orgId: string) => `/admin/organizations/${orgId}/plan`,
     ORG_STATUS: (orgId: string) => `/admin/organizations/${orgId}/status`,
     ORG_QUOTAS: (orgId: string) => `/admin/organizations/${orgId}/quotas`,
     ORG_ENTITLEMENTS: (orgId: string) => `/admin/organizations/${orgId}/entitlements`,

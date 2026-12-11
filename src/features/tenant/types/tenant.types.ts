@@ -40,6 +40,12 @@ export interface BrandView {
   updatedAt: string;
 }
 
+export interface CreateOrganizationPayload {
+  name: string;
+  slug?: string;
+  segment?: CustomerSegment;
+}
+
 export interface CreateWorkspacePayload {
   name: string;
   slug?: string;

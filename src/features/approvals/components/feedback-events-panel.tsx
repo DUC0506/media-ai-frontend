@@ -33,12 +33,16 @@ export function FeedbackEventsPanel({ scope }: { scope: BrandScope }) {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    await recordMutation.mutateAsync({
-      eventType,
-      reasonTags: reasonTags.length > 0 ? reasonTags : undefined,
-      reasonText: reasonText.trim() || undefined,
-    });
-    setReasonText('');
+    try {
+      await recordMutation.mutateAsync({
+        eventType,
+        reasonTags: reasonTags.length > 0 ? reasonTags : undefined,
+        reasonText: reasonText.trim() || undefined,
+      });
+      setReasonText('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const events = eventsQuery.data?.content ?? [];

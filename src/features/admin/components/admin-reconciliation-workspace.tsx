@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { ApiError } from '@/lib/api/api-error';
+import { notify } from '@/stores/notification.store';
 import {
   useAdminBrandBrainReconciliations,
   useAdminGovernanceRules,
@@ -73,54 +75,66 @@ export function AdminReconciliationWorkspace() {
   const handleStudioReconcile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reservationId.trim() || !studioOrgId.trim()) return;
-    await studioReconcileMutation.mutateAsync({
-      reservationId: reservationId.trim(),
-      payload: {
-        organizationId: studioOrgId.trim(),
-        decision: studioDecision,
-        actualCredits: Number(studioCredits) || 0,
-        notes: 'Admin portal manual reconciliation',
-      },
-    });
-    setStatusMsg(t('studioVoc.studioDoneMsg', { id: reservationId.trim() }));
-    setReservationId('');
+    try {
+      await studioReconcileMutation.mutateAsync({
+        reservationId: reservationId.trim(),
+        payload: {
+          organizationId: studioOrgId.trim(),
+          decision: studioDecision,
+          actualCredits: Number(studioCredits) || 0,
+          notes: 'Admin portal manual reconciliation',
+        },
+      });
+      setStatusMsg(t('studioVoc.studioDoneMsg', { id: reservationId.trim() }));
+      setReservationId('');
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Reconciliation failed');
+    }
   };
 
   const handleVocResolve = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!vocRunId.trim() || !vocAttemptId.trim() || !vocEvidence.trim() || !vocReason.trim()) return;
-    await vocResolveMutation.mutateAsync({
-      runId: vocRunId.trim(),
-      attemptId: vocAttemptId.trim(),
-      payload: {
-        resolutionOutcome: vocOutcome,
-        confirmedChargeDelta: Number(vocCharge) || 0,
-        releasedDelta: Number(vocRelease) || 0,
-        evidenceRef: vocEvidence.trim(),
-        reason: vocReason.trim(),
-      },
-    });
-    setStatusMsg(t('studioVoc.vocDoneMsg', { id: vocAttemptId.trim() }));
-    setVocAttemptId('');
-    setVocEvidence('');
-    setVocReason('');
+    try {
+      await vocResolveMutation.mutateAsync({
+        runId: vocRunId.trim(),
+        attemptId: vocAttemptId.trim(),
+        payload: {
+          resolutionOutcome: vocOutcome,
+          confirmedChargeDelta: Number(vocCharge) || 0,
+          releasedDelta: Number(vocRelease) || 0,
+          evidenceRef: vocEvidence.trim(),
+          reason: vocReason.trim(),
+        },
+      });
+      setStatusMsg(t('studioVoc.vocDoneMsg', { id: vocAttemptId.trim() }));
+      setVocAttemptId('');
+      setVocEvidence('');
+      setVocReason('');
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'VoC resolution failed');
+    }
   };
 
   const handleUpsertPolicy = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!providerCode.trim()) return;
-    await upsertPolicyMutation.mutateAsync({
-      providerCode: providerCode.trim(),
-      sourceName: sourceName.trim() || undefined,
-      collectionMethod,
-      sourceCategory,
-      approvalStatus: 'DRAFT',
-      automatedCollectionAllowed: false,
-      mediaStorageAllowed: false,
-      retentionDays: Number(retentionDays) || 90,
-    });
-    setProviderCode('');
-    setSourceName('');
+    try {
+      await upsertPolicyMutation.mutateAsync({
+        providerCode: providerCode.trim(),
+        sourceName: sourceName.trim() || undefined,
+        collectionMethod,
+        sourceCategory,
+        approvalStatus: 'DRAFT',
+        automatedCollectionAllowed: false,
+        mediaStorageAllowed: false,
+        retentionDays: Number(retentionDays) || 90,
+      });
+      setProviderCode('');
+      setSourceName('');
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Failed to save policy');
+    }
   };
 
   return (
@@ -196,7 +210,7 @@ export function AdminReconciliationWorkspace() {
                       size="sm"
                       disabled={resolveBbMutation.isPending}
                       onClick={() =>
-                        void resolveBbMutation.mutateAsync({
+                        resolveBbMutation.mutate({
                           proposalId: prop.id,
                           payload: { decision: 'COMMIT_CREDITS', actualCredits: 5 },
                         })
@@ -210,7 +224,7 @@ export function AdminReconciliationWorkspace() {
                       variant="outline"
                       disabled={resolveBbMutation.isPending}
                       onClick={() =>
-                        void resolveBbMutation.mutateAsync({
+                        resolveBbMutation.mutate({
                           proposalId: prop.id,
                           payload: { decision: 'RELEASE_CREDITS', actualCredits: 0 },
                         })
@@ -438,7 +452,7 @@ export function AdminReconciliationWorkspace() {
                         size="sm"
                         disabled={updatePolicyStatusMutation.isPending}
                         onClick={() =>
-                          void updatePolicyStatusMutation.mutateAsync({
+                          updatePolicyStatusMutation.mutate({
                             policyId: pol.id,
                             approvalStatus: 'APPROVED',
                           })
@@ -453,7 +467,7 @@ export function AdminReconciliationWorkspace() {
                         variant="outline"
                         disabled={updatePolicyStatusMutation.isPending}
                         onClick={() =>
-                          void updatePolicyStatusMutation.mutateAsync({
+                          updatePolicyStatusMutation.mutate({
                             policyId: pol.id,
                             approvalStatus: 'SUSPENDED',
                           })
@@ -507,7 +521,7 @@ export function AdminReconciliationWorkspace() {
                         size="sm"
                         disabled={approveGovMutation.isPending}
                         onClick={() =>
-                          void approveGovMutation.mutateAsync({
+                          approveGovMutation.mutate({
                             versionId: latestVer.id,
                             expectedLockVersion: latestVer.lockVersion,
                             changeReason: 'Approved by Platform Admin',

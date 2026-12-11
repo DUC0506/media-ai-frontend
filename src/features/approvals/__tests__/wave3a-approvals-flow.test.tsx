@@ -212,6 +212,19 @@ function seedContext() {
           ],
           revisionRequests: [],
         })
+    ),
+    http.get(
+      `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/creative-items`,
+      () =>
+        okEnvelope({
+          content: [],
+          page: 0,
+          size: 50,
+          totalElements: 0,
+          totalPages: 0,
+          first: true,
+          last: true,
+        })
     )
   );
 }
@@ -293,9 +306,9 @@ describe('Wave 3A — Approval Inbox, QC, Diff, Rights & Feedback', () => {
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(capturedLockVersion).toBe(3));
 
-    await user.click(screen.getByRole('button', { name: 'Mark READY_TO_PUBLISH' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Ready to Publish' }));
     await waitFor(() =>
-      expect(screen.getByText('Creative item status updated: READY_TO_PUBLISH')).toBeInTheDocument()
+      expect(screen.getByText('Status updated: Ready to Publish')).toBeInTheDocument()
     );
   });
 
@@ -422,8 +435,8 @@ describe('Wave 3A — Approval Inbox, QC, Diff, Rights & Feedback', () => {
     renderWithProviders(<ApprovalsWorkspace />);
     await waitFor(() => expect(screen.getByText('SME Fast Review')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Creative QC' }));
-    await user.click(screen.getByRole('button', { name: 'Run Creative QC' }));
+    await user.click(screen.getByRole('button', { name: 'Quality Check' }));
+    await user.click(screen.getByRole('button', { name: 'Run Quality Check' }));
 
     await waitFor(() =>
       expect(screen.getByText('Vietnamese diacritics NFC check passed')).toBeInTheDocument()
@@ -484,17 +497,17 @@ describe('Wave 3A — Approval Inbox, QC, Diff, Rights & Feedback', () => {
     renderWithProviders(<ApprovalsWorkspace />);
     await waitFor(() => expect(screen.getByText('SME Fast Review')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Revision Diff' }));
-    await user.click(screen.getByRole('button', { name: 'Compare Revisions' }));
+    await user.click(screen.getByRole('button', { name: 'Compare Versions' }));
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
     await waitFor(() => expect(screen.getByText('New Tet Headline')).toBeInTheDocument());
 
     await user.type(
-      screen.getByPlaceholderText('Describe what needs to be revised...'),
+      screen.getByPlaceholderText('Describe what needs to be adjusted...'),
       'Soften CTA tone'
     );
-    await user.click(screen.getByRole('button', { name: 'Submit Change Request' }));
+    await user.click(screen.getByRole('button', { name: 'Send Edit Request' }));
     await waitFor(() =>
-      expect(screen.getByText('Revision change request recorded.')).toBeInTheDocument()
+      expect(screen.getByText('Edit request saved.')).toBeInTheDocument()
     );
   });
 
@@ -628,21 +641,21 @@ describe('Wave 3A — Approval Inbox, QC, Diff, Rights & Feedback', () => {
     renderWithProviders(<ApprovalsWorkspace />);
     await waitFor(() => expect(screen.getByText('SME Fast Review')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Asset Rights' }));
+    await user.click(screen.getByRole('button', { name: 'Media Rights' }));
     await waitFor(() => expect(screen.getByText('Hero Serum Photo (v1)')).toBeInTheDocument());
     await user.type(
-      screen.getByPlaceholderText('Evidence notes / license reference...'),
+      screen.getByPlaceholderText('License notes / contract reference...'),
       'Model release #VN-2026'
     );
-    await user.click(screen.getByRole('button', { name: 'Record Clearance' }));
+    await user.click(screen.getByRole('button', { name: 'Save Rights Record' }));
     await waitFor(() => expect(screen.getByText('Model release #VN-2026')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: 'Feedback Loop' }));
+    await user.click(screen.getByRole('button', { name: 'AI Feedback' }));
     await user.type(
-      screen.getByPlaceholderText('Detailed reason for approval, rejection, or edit...'),
+      screen.getByPlaceholderText('Explain what worked or what AI should avoid...'),
       'Keep tone warm and natural'
     );
-    await user.click(screen.getByRole('button', { name: 'Record Feedback' }));
+    await user.click(screen.getByRole('button', { name: 'Save Feedback' }));
     await waitFor(() => expect(screen.getByText('Keep tone warm and natural')).toBeInTheDocument());
   });
 });

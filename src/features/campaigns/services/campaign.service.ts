@@ -193,7 +193,7 @@ export const campaignService = {
   async regenerateItem(
     scope: BrandScope,
     itemId: string,
-    payload?: { instructions?: string; tone?: string }
+    payload?: { instructions?: string; tone?: string; baseRevisionNo?: number }
   ): Promise<StudioLaunchResult> {
     const res = await apiClient.post<StudioLaunchResult>(
       API_ENDPOINTS.STUDIO.ITEM_REGENERATE(scope.orgId, scope.workspaceId, scope.brandId, itemId),
@@ -217,6 +217,18 @@ export const campaignService = {
       API_ENDPOINTS.STUDIO.ITEM_VARIATIONS(scope.orgId, scope.workspaceId, scope.brandId, itemId),
       payload,
       withIdempotencyKey()
+    );
+    return res.data;
+  },
+
+  async listBrandCreativeItems(
+    scope: BrandScope,
+    page = 0,
+    size = 50
+  ): Promise<PageResponse<CreativeItem>> {
+    const res = await apiClient.get<PageResponse<CreativeItem>>(
+      API_ENDPOINTS.STUDIO.ITEMS_LIST(scope.orgId, scope.workspaceId, scope.brandId),
+      { params: { page, size } }
     );
     return res.data;
   },
@@ -252,6 +264,45 @@ export const campaignService = {
     return res.data;
   },
 
+  async deleteItem(scope: BrandScope, itemId: string): Promise<CreativeItem> {
+    const res = await apiClient.delete<CreativeItem>(
+      API_ENDPOINTS.STUDIO.ITEM_BY_ID(scope.orgId, scope.workspaceId, scope.brandId, itemId)
+    );
+    return res.data;
+  },
+
+  async renameItem(
+    scope: BrandScope,
+    itemId: string,
+    title: string | null
+  ): Promise<CreativeItem> {
+    const res = await apiClient.patch<CreativeItem>(
+      API_ENDPOINTS.STUDIO.ITEM_BY_ID(scope.orgId, scope.workspaceId, scope.brandId, itemId),
+      { title }
+    );
+    return res.data;
+  },
+
+  async createNextRevision(
+    scope: BrandScope,
+    itemId: string,
+    payload: {
+      parentRevisionNo?: number;
+      changeSummary?: string;
+      textPayload?: Record<string, unknown>;
+      assetId?: string;
+      assetVersionNo?: number;
+      assetSha256Checksum?: string;
+      overlaySpec?: Record<string, unknown>;
+    }
+  ): Promise<CreativeRevision> {
+    const res = await apiClient.post<CreativeRevision>(
+      API_ENDPOINTS.REVISIONS.CREATE_NEXT(scope.orgId, scope.workspaceId, scope.brandId, itemId),
+      payload
+    );
+    return res.data;
+  },
+
   // ---- Image Studio ----
   async estimateImageCost(
     scope: BrandScope,
@@ -282,6 +333,7 @@ export const campaignService = {
       conceptId?: string;
       templateId?: string;
       sourceAssetId?: string;
+      parentItemId?: string;
     }
   ): Promise<StudioLaunchResult> {
     const res = await apiClient.post<StudioLaunchResult>(

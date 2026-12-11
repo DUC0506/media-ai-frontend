@@ -38,22 +38,26 @@ export function AudioLibraryPanel({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    await onRegisterTrack({
-      title: title.trim(),
-      durationSeconds: Math.max(1, durationSeconds),
-      licenseType: licenseType.trim() || undefined,
-      licenseProvider: licenseProvider.trim() || undefined,
-      licenseReference: licenseReference.trim() || undefined,
-      storageKey: storageKey.trim() || undefined,
-      commercialUseAllowed,
-      territories: ['VN'],
-      moodTags: moodTagsInput
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-    });
-    setTitle('');
-    setShowForm(false);
+    try {
+      await onRegisterTrack({
+        title: title.trim(),
+        durationSeconds: Math.max(1, durationSeconds),
+        licenseType: licenseType.trim() || undefined,
+        licenseProvider: licenseProvider.trim() || undefined,
+        licenseReference: licenseReference.trim() || undefined,
+        storageKey: storageKey.trim() || undefined,
+        commercialUseAllowed,
+        territories: ['VN'],
+        moodTags: moodTagsInput
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      });
+      setTitle('');
+      setShowForm(false);
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   return (

@@ -49,18 +49,22 @@ function VocContent({ scope }: { scope: BrandScope }) {
   const handleIngest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
-    await ingestMutation.mutateAsync({
-      sourceType,
-      items: [
-        {
-          text: text.trim(),
-          rating,
-          productName: productName.trim() || undefined,
-          languageCode: 'vi',
-        },
-      ],
-    });
-    setText('');
+    try {
+      await ingestMutation.mutateAsync({
+        sourceType,
+        items: [
+          {
+            text: text.trim(),
+            rating,
+            productName: productName.trim() || undefined,
+            languageCode: 'vi',
+          },
+        ],
+      });
+      setText('');
+    } catch {
+      // Handled globally via QueryProvider MutationCache
+    }
   };
 
   const batches = batchesQuery.data?.content ?? [];
@@ -86,7 +90,7 @@ function VocContent({ scope }: { scope: BrandScope }) {
           variant="soft"
           size="sm"
           disabled={analysisMutation.isPending}
-          onClick={() => void analysisMutation.mutateAsync()}
+          onClick={() => analysisMutation.mutate()}
         >
           <Sparkles className="mr-1.5 h-3.5 w-3.5" />
           {t('startAnalysisBtn')}
@@ -259,7 +263,7 @@ function VocContent({ scope }: { scope: BrandScope }) {
                     variant="primary"
                     size="sm"
                     disabled={generateOppsMutation.isPending}
-                    onClick={() => void generateOppsMutation.mutateAsync(ins.id)}
+                    onClick={() => generateOppsMutation.mutate(ins.id)}
                     className="shrink-0"
                   >
                     <Lightbulb className="mr-1.5 h-3.5 w-3.5" />
@@ -322,7 +326,7 @@ function VocContent({ scope }: { scope: BrandScope }) {
                         variant="outline"
                         size="sm"
                         disabled={dismissMutation.isPending}
-                        onClick={() => void dismissMutation.mutateAsync(opp.id)}
+                        onClick={() => dismissMutation.mutate(opp.id)}
                       >
                         {t('dismissBtn')}
                       </Button>
@@ -332,12 +336,16 @@ function VocContent({ scope }: { scope: BrandScope }) {
                         size="sm"
                         disabled={convertMutation.isPending}
                         onClick={async () => {
-                          const res = await convertMutation.mutateAsync({
-                            oppId: opp.id,
-                            newCampaignName: opp.title,
-                            acknowledgeStaleEvidence: true,
-                          });
-                          setConvertedResult(res);
+                          try {
+                            const res = await convertMutation.mutateAsync({
+                              oppId: opp.id,
+                              newCampaignName: opp.title,
+                              acknowledgeStaleEvidence: true,
+                            });
+                            setConvertedResult(res);
+                          } catch {
+                            // Handled globally via QueryProvider MutationCache
+                          }
                         }}
                       >
                         {t('convertToBriefBtn')}

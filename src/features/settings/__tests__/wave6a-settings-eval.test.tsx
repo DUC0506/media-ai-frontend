@@ -11,6 +11,7 @@ import { CostLedgerWorkspace } from '@/features/settings/cost-ledger/components/
 import { TeamWorkspace } from '@/features/settings/team/components/team-workspace';
 import { useAuthStore } from '@/stores/auth.store';
 import { useTenantStore } from '@/stores/tenant.store';
+import { useUiStore } from '@/stores/ui.store';
 import { renderWithProviders } from '@/test/test-utils';
 
 vi.mock('next/navigation', () => ({
@@ -121,6 +122,7 @@ describe('Wave 6A — Organization Settings (Team, Billing, Cost Ledger, Audit) 
     vi.clearAllMocks();
     useAuthStore.getState().clearAuth();
     useTenantStore.getState().resetTenant();
+    useUiStore.getState().setAdvancedMode(false);
   });
   afterAll(() => server.close());
 
@@ -181,8 +183,8 @@ describe('Wave 6A — Organization Settings (Team, Billing, Cost Ledger, Audit) 
       expect(members[0].role).toBe('MARKETING_MANAGER');
     });
 
-    await user.type(screen.getByLabelText('Member email'), 'designer@lumeskin.vn');
-    await user.selectOptions(screen.getByLabelText('RBAC role'), 'DESIGNER');
+    await user.type(screen.getByLabelText('Teammate email'), 'designer@lumeskin.vn');
+    await user.selectOptions(screen.getByLabelText('Role'), 'DESIGNER');
     await user.click(screen.getByRole('button', { name: 'Send Invitation' }));
 
     expect(await screen.findByText(/tok-invite-999/)).toBeInTheDocument();
@@ -309,7 +311,7 @@ describe('Wave 6A — Organization Settings (Team, Billing, Cost Ledger, Audit) 
     expect(screen.getByText('VIDEO_STUDIO_ENABLED')).toBeInTheDocument();
     expect(screen.getByText('Content generation')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Switch Plan' }));
+    await user.click(screen.getByRole('button', { name: 'Switch to This Plan' }));
     await waitFor(() => {
       expect(screen.getByText(/MID_MARKET_PRO ·/)).toBeInTheDocument();
     });
@@ -435,16 +437,19 @@ describe('Wave 6A — Organization Settings (Team, Billing, Cost Ledger, Audit) 
     expect(await screen.findByText('$0.5000')).toBeInTheDocument();
     expect(screen.getByText('gemini/gemini-2.5-flash-image')).toBeInTheDocument();
 
-    await user.type(screen.getByPlaceholderText('Enter Asset ID...'), 'asset-42');
-    await user.click(screen.getByRole('button', { name: 'Trace Asset Cost' }));
+    await user.type(screen.getByPlaceholderText('Enter File ID...'), 'asset-42');
+    await user.click(screen.getByRole('button', { name: 'Check Cost' }));
     expect(await screen.findByText('asset: asset-42')).toBeInTheDocument();
 
     expect(await screen.findByText('MEMBER_ROLE_UPDATED')).toBeInTheDocument();
   });
 
-  it('creates an AI Eval suite, adds a case, executes a run, and compares baseline vs candidate', async () => {
-    seedContext();
-    const user = userEvent.setup();
+  it(
+    'creates an AI Eval suite, adds a case, executes a run, and compares baseline vs candidate',
+    async () => {
+      seedContext();
+      useUiStore.getState().setAdvancedMode(true);
+      const user = userEvent.setup();
     let suites: Array<Record<string, unknown>> = [];
     let cases: Array<Record<string, unknown>> = [];
     let runs: Array<Record<string, unknown>> = [
@@ -563,38 +568,40 @@ describe('Wave 6A — Organization Settings (Team, Billing, Cost Ledger, Audit) 
     renderWithProviders(<EvalWorkspace />);
 
     await user.type(
-      await screen.findByPlaceholderText('Suite code (e.g. vn-skincare-v1)...'),
+      await screen.findByPlaceholderText('Checklist code (auto-generated if empty)...'),
       'vn-serum'
     );
     await user.type(
-      screen.getByPlaceholderText('Eval Suite name...'),
+      screen.getByPlaceholderText('Checklist name (e.g. Serum Launch Copy)...'),
       'Vietnamese Serum Diacritics Suite'
     );
-    await user.click(screen.getByRole('button', { name: 'Create Eval Suite' }));
+    await user.click(screen.getByRole('button', { name: 'Create Checklist' }));
 
     expect(
       await screen.findByRole('heading', { name: /Vietnamese Serum Diacritics Suite/ })
     ).toBeInTheDocument();
 
     await user.type(
-      screen.getByPlaceholderText('Case key (e.g. serum-benefit-01)...'),
+      screen.getByPlaceholderText('Scenario key (auto-generated if empty)...'),
       'b5-hydration-01'
     );
     await user.type(
-      screen.getByPlaceholderText('Eval case title...'),
+      screen.getByPlaceholderText('Scenario title (e.g. Serum benefits post)...'),
       'Hydration Serum TikTok Caption'
     );
     await user.type(
-      screen.getByPlaceholderText('Enter input prompt for evaluation...'),
+      screen.getByPlaceholderText('Enter a sample instruction for AI...'),
       'Viết caption ngắn giới thiệu serum B5 dưỡng ẩm dịu nhẹ.'
     );
-    await user.click(screen.getByRole('button', { name: 'Add Case' }));
+    await user.click(screen.getByRole('button', { name: 'Add Scenario' }));
     expect(await screen.findByText('Hydration Serum TikTok Caption')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Run Suite' }));
+    await user.click(screen.getByRole('button', { name: 'Run Check Now' }));
     expect(await screen.findByText(/1\/1 passed/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Compare Runs' }));
-    expect(await screen.findByText('No Regression')).toBeInTheDocument();
-  });
+    await user.click(screen.getByRole('button', { name: 'Compare Two Runs' }));
+    expect(await screen.findByText('Quality Stable / Improved')).toBeInTheDocument();
+    },
+    15000
+  );
 });

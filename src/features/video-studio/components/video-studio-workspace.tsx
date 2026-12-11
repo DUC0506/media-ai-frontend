@@ -16,6 +16,7 @@ import { useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
 import { useEntitlements } from '@/features/subscription/hooks/use-entitlements';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
 import { ApiError } from '@/lib/api/api-error';
+import { notify } from '@/stores/notification.store';
 import {
   useAudioTracks,
   useCreateStoryboard,
@@ -132,14 +133,18 @@ function VideoStudioContent({ scope }: { scope: BrandScope }) {
   const handleEstimate = async () => {
     if (!effectiveCampaignId) return;
     setActionMessage(null);
-    const estimate = await estimateMutation.mutateAsync({
-      campaignId: effectiveCampaignId,
-      payload: {
-        targetDurationSeconds: Math.max(1, Math.min(15, targetDurationSeconds)),
-        includeVoiceover,
-      },
-    });
-    setCostEstimate(estimate);
+    try {
+      const estimate = await estimateMutation.mutateAsync({
+        campaignId: effectiveCampaignId,
+        payload: {
+          targetDurationSeconds: Math.max(1, Math.min(15, targetDurationSeconds)),
+          includeVoiceover,
+        },
+      });
+      setCostEstimate(estimate);
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to estimate video cost');
+    }
   };
 
   const handleCreateStoryboard = async (e: React.FormEvent) => {
@@ -148,58 +153,74 @@ function VideoStudioContent({ scope }: { scope: BrandScope }) {
     setActionMessage(null);
     setLaunchResult(null);
     const cappedDuration = Math.max(1, Math.min(15, targetDurationSeconds));
-    const created = await createStoryboardMutation.mutateAsync({
-      campaignId: effectiveCampaignId,
-      payload: {
-        mode,
-        aspectRatio,
-        targetDurationSeconds: cappedDuration,
-        channel: 'TIKTOK',
-        voiceoverScript: voiceoverScript.trim() || undefined,
-        licensedAudioTrackId: selectedAudioTrackId || undefined,
-      },
-    });
-    setStoryboard(created);
-    setScenes(buildInitialScenes(cappedDuration));
-    setActionMessage(t('storyboardCreated'));
+    try {
+      const created = await createStoryboardMutation.mutateAsync({
+        campaignId: effectiveCampaignId,
+        payload: {
+          mode,
+          aspectRatio,
+          targetDurationSeconds: cappedDuration,
+          channel: 'TIKTOK',
+          voiceoverScript: voiceoverScript.trim() || undefined,
+          licensedAudioTrackId: selectedAudioTrackId || undefined,
+        },
+      });
+      setStoryboard(created);
+      setScenes(buildInitialScenes(cappedDuration));
+      setActionMessage(t('storyboardCreated'));
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to create storyboard');
+    }
   };
 
   const handleSaveScenes = async () => {
     if (!storyboard) return;
     setActionMessage(null);
-    const updated = await updateScenesMutation.mutateAsync({
-      storyboardId: storyboard.id,
-      payload: {
-        voiceoverScript: voiceoverScript.trim() || undefined,
-        licensedAudioTrackId: selectedAudioTrackId || undefined,
-        scenes,
-      },
-    });
-    setStoryboard(updated.storyboard);
-    setActionMessage(t('scenesSaved'));
+    try {
+      const updated = await updateScenesMutation.mutateAsync({
+        storyboardId: storyboard.id,
+        payload: {
+          voiceoverScript: voiceoverScript.trim() || undefined,
+          licensedAudioTrackId: selectedAudioTrackId || undefined,
+          scenes,
+        },
+      });
+      setStoryboard(updated.storyboard);
+      setActionMessage(t('scenesSaved'));
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to save scenes');
+    }
   };
 
   const handleLaunchVoiceover = async () => {
     if (!storyboard || !confirmPaidExecution) return;
-    const res = await voiceoverMutation.mutateAsync({
-      storyboardId: storyboard.id,
-      confirmPaidExecution: true,
-    });
-    setLaunchResult(res);
-    setStoryboard(res.storyboard);
+    try {
+      const res = await voiceoverMutation.mutateAsync({
+        storyboardId: storyboard.id,
+        confirmPaidExecution: true,
+      });
+      setLaunchResult(res);
+      setStoryboard(res.storyboard);
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to generate voiceover');
+    }
   };
 
   const handleLaunchRender = async () => {
     if (!storyboard || !confirmPaidExecution) return;
-    const res = await renderMutation.mutateAsync({
-      storyboardId: storyboard.id,
-      payload: {
-        confirmPaidExecution: true,
-        burnInSubtitles,
-      },
-    });
-    setLaunchResult(res);
-    setStoryboard(res.storyboard);
+    try {
+      const res = await renderMutation.mutateAsync({
+        storyboardId: storyboard.id,
+        payload: {
+          confirmPaidExecution: true,
+          burnInSubtitles,
+        },
+      });
+      setLaunchResult(res);
+      setStoryboard(res.storyboard);
+    } catch (err) {
+      notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to launch render');
+    }
   };
 
   return (
