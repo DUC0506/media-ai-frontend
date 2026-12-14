@@ -77,6 +77,7 @@ export interface CreativeStrategy {
   status?: string;
   versionNo: number;
   createdAt: string;
+  creativeContextSnapshotId?: string | null;
 }
 
 export interface CreativeConcept {
@@ -96,6 +97,7 @@ export interface CreativeConcept {
   hypotheses: string[];
   selected: boolean;
   versionNo: number;
+  creativeContextSnapshotId?: string | null;
 }
 
 export interface CampaignCreditReservation {

@@ -825,6 +825,34 @@ function CampaignStudioInner({
                       >
                         {humanizeCreativeStatus(effectiveStatus, locale)}
                       </Badge>
+                      {(() => {
+                        const linkedConcept =
+                          concepts.find((c) => c.id === activeItem.conceptId) ??
+                          concepts.find((c) => c.id === initialConceptId) ??
+                          null;
+                        if (
+                          !linkedConcept ||
+                          (!linkedConcept.creativeContextSnapshotId &&
+                            !(linkedConcept.evidenceRefs && linkedConcept.evidenceRefs.length > 0))
+                        ) {
+                          return null;
+                        }
+                        return (
+                          <Badge
+                            variant="outline"
+                            className="font-mono text-[10px]"
+                            title={linkedConcept.hypotheses?.join(' | ') ?? ''}
+                          >
+                            {isEn ? 'Research Grounded' : 'Có căn cứ nghiên cứu'}
+                            {linkedConcept.creativeContextSnapshotId
+                              ? ` (${linkedConcept.creativeContextSnapshotId.slice(0, 8)})`
+                              : ''}
+                            {linkedConcept.evidenceRefs && linkedConcept.evidenceRefs.length > 0
+                              ? ` · ${linkedConcept.evidenceRefs.length} ref`
+                              : ''}
+                          </Badge>
+                        );
+                      })()}
                     </div>
 
                     <div className="relative flex items-center gap-1.5">

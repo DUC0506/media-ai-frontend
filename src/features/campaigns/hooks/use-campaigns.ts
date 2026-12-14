@@ -132,7 +132,7 @@ export function useCampaignMutations(scope: BrandScope | null, campaignId: strin
   });
 
   const generateStrategy = useMutation({
-    mutationFn: (payload?: { briefId?: string; conceptCount?: number }) =>
+    mutationFn: (payload?: { briefId?: string; conceptCount?: number; creativeContextId?: string }) =>
       campaignService.generateStrategy(scope!, campaignId, payload),
     onSuccess: invalidateCampaign,
   });

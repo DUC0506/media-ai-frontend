@@ -113,7 +113,7 @@ export const campaignService = {
   async generateStrategy(
     scope: BrandScope,
     campaignId: string,
-    payload?: { briefId?: string; conceptCount?: number }
+    payload?: { briefId?: string; conceptCount?: number; creativeContextId?: string }
   ): Promise<StrategyGenerationLaunchResult> {
     const res = await apiClient.post<StrategyGenerationLaunchResult>(
       API_ENDPOINTS.CAMPAIGNS.STRATEGY_GENERATE(

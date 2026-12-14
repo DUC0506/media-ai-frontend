@@ -46,6 +46,8 @@ import {
 } from '../hooks/use-campaigns';
 import { campaignService } from '../services/campaign.service';
 import type { CreativeFormatType, CreativeItem } from '../types/campaign.types';
+import { ResearchTabView } from '../research/components/research-tab-view';
+import { useResearchSnapshots } from '../research/hooks/use-campaign-research';
 import { CostPill } from './cost-pill';
 
 const CHANNELS = ['FACEBOOK', 'TIKTOK', 'SHOPEE', 'ZALO_OA', 'INSTAGRAM'] as const;
@@ -100,11 +102,23 @@ function CampaignWorkspaceInner({
 
   const workspaceQuery = useCampaignWorkspace(scope, campaignId);
   const costQuery = useCampaignCostSummary(scope, campaignId);
+  const snapshotsQuery = useResearchSnapshots(scope, campaignId);
   const mutations = useCampaignMutations(scope, campaignId);
   const studio = useStudioMutations(scope, campaignId);
   const upsertItems = useStudioItemsStore((s) => s.upsertItems);
 
-  const [activeTab, setActiveTab] = React.useState<'briefs' | 'strategy' | 'cost'>('briefs');
+  const [activeTab, setActiveTab] = React.useState<'briefs' | 'research' | 'strategy' | 'cost'>('briefs');
+  const [activeCreativeContext, setActiveCreativeContext] = React.useState<{
+    id: string;
+    version: number;
+  } | null>(null);
+
+  const latestPersistedSnapshot = snapshotsQuery.data?.[0] ?? null;
+  const effectiveCreativeContext =
+    activeCreativeContext ??
+    (latestPersistedSnapshot
+      ? { id: latestPersistedSnapshot.id, version: latestPersistedSnapshot.contextVersion }
+      : null);
 
   // Brief form draft overrides (pre-filled from latest brief; zero useEffect setState)
   const [objectiveDraft, setObjectiveDraft] = React.useState<string | null>(null);
@@ -204,6 +218,7 @@ function CampaignWorkspaceInner({
       await mutations.generateStrategy.mutateAsync({
         briefId: briefs[0]?.id,
         conceptCount,
+        creativeContextId: effectiveCreativeContext?.id,
       });
       setSelectedStrategyId(null);
       setConceptViewMode('BATCH');
@@ -454,12 +469,15 @@ function CampaignWorkspaceInner({
 
       <Tabs
         value={activeTab}
-        onValueChange={(val) => setActiveTab(val as 'briefs' | 'strategy' | 'cost')}
+        onValueChange={(val) => setActiveTab(val as 'briefs' | 'research' | 'strategy' | 'cost')}
       >
         <TabsList>
           <TabsTrigger value="briefs">
             {t('tabs.briefs')}
             {currentBrief ? ` (v${currentBrief.versionNo})` : ''}
+          </TabsTrigger>
+          <TabsTrigger value="research">
+            {t('tabs.research')}
           </TabsTrigger>
           <TabsTrigger value="strategy">
             {t('tabs.strategy')} ({latestBatchConcepts.length})
@@ -616,15 +634,23 @@ function CampaignWorkspaceInner({
                         {currentBrief.budgetNotes}
                       </p>
                     )}
-                    <div className="pt-2">
+                    <div className="flex flex-wrap gap-2 pt-2">
                       <Button
                         type="button"
                         variant="soft"
                         size="sm"
+                        onClick={() => setActiveTab('research')}
+                      >
+                        {isEn ? 'Next: Research & Insights' : 'Bước tiếp: Nghiên cứu & Insights'}
+                        <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => setActiveTab('strategy')}
                       >
-                        {isEn ? 'Next: Generate AI Ideas' : 'Bước 2: Tạo ý tưởng triển khai'}
-                        <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                        {isEn ? 'Skip to Strategy' : 'Đi thẳng tới Chiến lược'}
                       </Button>
                     </div>
                   </CardContent>
@@ -685,8 +711,39 @@ function CampaignWorkspaceInner({
           </div>
         </TabsContent>
 
+        {/* Research Tab */}
+        <TabsContent value="research">
+          <ResearchTabView
+            scope={scope}
+            campaignId={campaignId}
+            currentBrief={currentBrief}
+            locale={locale}
+            onContextReadyForStrategy={(snapshotId, contextVersion) => {
+              setActiveCreativeContext({ id: snapshotId, version: contextVersion });
+              setActiveTab('strategy');
+            }}
+          />
+        </TabsContent>
+
         {/* Strategy & Concepts Tab */}
         <TabsContent value="strategy" className="space-y-4">
+          {activeCreativeContext && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-emerald-300 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+              <span>
+                {isEn
+                  ? `Using Research Creative Context Snapshot v${activeCreativeContext.version}`
+                  : `Đang dùng Snapshot Ngữ cảnh Nghiên cứu v${activeCreativeContext.version}`}
+              </span>
+              <Button
+                type="button"
+                variant="soft"
+                size="sm"
+                onClick={() => setActiveTab('research')}
+              >
+                {isEn ? 'Edit Research Selection' : 'Chỉnh sửa Nghiên cứu'}
+              </Button>
+            </div>
+          )}
           <Card>
             <CardContent className="flex flex-col justify-between gap-4 pt-6 sm:flex-row sm:items-center">
               <div className="space-y-2">
@@ -861,6 +918,13 @@ function CampaignWorkspaceInner({
                         </span>
                       </>
                     )}
+                    {activeStrategy.creativeContextSnapshotId && (
+                      <Badge variant="mint" className="font-mono text-[10px]">
+                        {isEn
+                          ? `Research Context ${activeStrategy.creativeContextSnapshotId.slice(0, 8)}`
+                          : `Ngữ cảnh nghiên cứu ${activeStrategy.creativeContextSnapshotId.slice(0, 8)}`}
+                      </Badge>
+                    )}
                   </div>
                   {activeStrategy.positioningAngle?.trim() && (
                     <p className="mt-1 text-[11px] text-[var(--text-muted)]">
@@ -943,6 +1007,41 @@ function CampaignWorkspaceInner({
                         <p className="font-semibold text-[var(--brand-accent-ink)]">
                           {tStudio('ctaLabel')}: {concept.cta}
                         </p>
+                      )}
+                      {(concept.creativeContextSnapshotId ||
+                        (concept.evidenceRefs && concept.evidenceRefs.length > 0) ||
+                        (concept.hypotheses && concept.hypotheses.length > 0)) && (
+                        <div className="space-y-1.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 text-[11px]">
+                          <div className="flex flex-wrap gap-1">
+                            {concept.creativeContextSnapshotId && (
+                              <Badge variant="mint" className="font-mono text-[10px]">
+                                {isEn ? 'Research Grounded' : 'Có căn cứ nghiên cứu'}
+                              </Badge>
+                            )}
+                            {concept.evidenceRefs?.map((ref, idx) => {
+                              const refType = typeof ref.type === 'string' ? ref.type : 'EVIDENCE';
+                              const ctxVer =
+                                typeof ref.contextVersion === 'number' ? ` v${ref.contextVersion}` : '';
+                              const evCount = Array.isArray(ref.selectedEvidenceIds)
+                                ? ` · ${ref.selectedEvidenceIds.length} ev`
+                                : '';
+                              return (
+                                <Badge key={idx} variant="outline" className="font-mono text-[10px]">
+                                  {refType}
+                                  {ctxVer}
+                                  {evCount}
+                                </Badge>
+                              );
+                            })}
+                          </div>
+                          {concept.hypotheses && concept.hypotheses.length > 0 && (
+                            <ul className="space-y-0.5 text-[11px] text-[var(--text-muted)]">
+                              {concept.hypotheses.map((hyp, idx) => (
+                                <li key={idx}>• {hyp}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
                       )}
                       <div className="pt-2">
                         <Link

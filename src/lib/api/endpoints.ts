@@ -298,6 +298,50 @@ export const API_ENDPOINTS = {
     CONCEPT_SELECT: (orgId: string, workspaceId: string, brandId: string, conceptId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/concepts/${conceptId}/select`,
   },
+  CAMPAIGN_RESEARCH: {
+    SOURCES: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/sources`,
+    BASE: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research`,
+    PLAN: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/plan`,
+    EXECUTE: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/execute`,
+    SYNTHESIZE: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/insights/synthesize`,
+    STATUS: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/status`,
+    EVIDENCE: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/evidence`,
+    EVIDENCE_DETAIL: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      evidenceId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/evidence/${evidenceId}`,
+    EVIDENCE_MANUAL: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/evidence/manual`,
+    INSIGHTS: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/insights`,
+    SELECTION: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/selection`,
+  },
+  CREATIVE_CONTEXT: {
+    PREVIEW: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/creative-context/preview`,
+    BASE: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/creative-context`,
+    BY_ID: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      contextId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/creative-context/${contextId}`,
+  },
   STUDIO: {
     ITEMS_LIST: (orgId: string, workspaceId: string, brandId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items`,
