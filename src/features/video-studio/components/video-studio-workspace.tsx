@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Calculator, Film, Lock, Mic, Play, Plus, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
 import { useEntitlements } from '@/features/subscription/hooks/use-entitlements';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
 import { ApiError } from '@/lib/api/api-error';
+import { humanizeVideoCapability, humanizeVideoTransition } from '@/lib/i18n/human-labels';
 import { notify } from '@/stores/notification.store';
 import {
   useAudioTracks,
@@ -50,6 +51,7 @@ function buildInitialScenes(targetDurationSeconds: number): SceneInputRequest[] 
 
 function VideoStudioContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('videoStudio');
+  const locale = useLocale();
   const { hasEntitlement, isLoading: entitlementsLoading } = useEntitlements(scope.orgId);
   const entitled = hasEntitlement('VIDEO_STUDIO_ENABLED');
 
@@ -254,8 +256,12 @@ function VideoStudioContent({ scope }: { scope: BrandScope }) {
       {/* Capability pills */}
       {capabilities && (
         <div className="flex flex-wrap gap-2">
-          {capabilities.supportsScriptToVideo && <Badge variant="outline">SCRIPT_TO_VIDEO</Badge>}
-          {capabilities.supportsImageToVideo && <Badge variant="outline">IMAGE_TO_VIDEO</Badge>}
+          {capabilities.supportsScriptToVideo && (
+            <Badge variant="outline">{humanizeVideoCapability('SCRIPT_TO_VIDEO', locale)}</Badge>
+          )}
+          {capabilities.supportsImageToVideo && (
+            <Badge variant="outline">{humanizeVideoCapability('IMAGE_TO_VIDEO', locale)}</Badge>
+          )}
           {capabilities.supportsVoiceoverMuxing && <Badge variant="outline">Voiceover Muxing</Badge>}
           {capabilities.supportsAudioTrackMixing && <Badge variant="outline">Audio Mixing</Badge>}
           {capabilities.supportsSubtitleBurnIn && <Badge variant="outline">Subtitle Burn-in</Badge>}
@@ -492,9 +498,11 @@ function VideoStudioContent({ scope }: { scope: BrandScope }) {
                             }
                             className="h-8 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs"
                           >
-                            <option value="CUT">CUT</option>
-                            <option value="FADE">FADE</option>
-                            <option value="DISSOLVE">DISSOLVE</option>
+                            <option value="CUT">{humanizeVideoTransition('CUT', locale)}</option>
+                            <option value="FADE">{humanizeVideoTransition('FADE', locale)}</option>
+                            <option value="DISSOLVE">
+                              {humanizeVideoTransition('DISSOLVE', locale)}
+                            </option>
                           </select>
                           {scenes.length > 1 && (
                             <button

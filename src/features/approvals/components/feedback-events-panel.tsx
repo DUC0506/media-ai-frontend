@@ -2,20 +2,22 @@
 
 import * as React from 'react';
 import { MessageSquarePlus } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
+import { humanizeFeedbackEventType } from '@/lib/i18n/human-labels';
 import { useFeedbackEvents, useRecordFeedbackEvent } from '../hooks/use-approvals';
 import type { FeedbackEventType } from '../types/approval.types';
 
 export function FeedbackEventsPanel({ scope }: { scope: BrandScope }) {
   const t = useTranslations('approvals.feedback');
+  const locale = useLocale();
   const [filterType, setFilterType] = React.useState<FeedbackEventType | ''>('');
   const [eventType, setEventType] = React.useState<FeedbackEventType>('REVISION_REQUEST');
-  const [reasonTagsInput, setReasonTagsInput] = React.useState('tone_off_brand, cta_weak');
+  const [reasonTagsInput, setReasonTagsInput] = React.useState('');
   const [reasonText, setReasonText] = React.useState('');
 
   const eventsQuery = useFeedbackEvents(scope.orgId, {
@@ -74,11 +76,13 @@ export function FeedbackEventsPanel({ scope }: { scope: BrandScope }) {
                   onChange={(e) => setEventType(e.target.value as FeedbackEventType)}
                   className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs"
                 >
-                  <option value="APPROVE">APPROVE</option>
-                  <option value="REJECT">REJECT</option>
-                  <option value="REVISION_REQUEST">REVISION_REQUEST</option>
-                  <option value="COMMENT">COMMENT</option>
-                  <option value="EDIT">EDIT</option>
+                  <option value="APPROVE">{humanizeFeedbackEventType('APPROVE', locale)}</option>
+                  <option value="REJECT">{humanizeFeedbackEventType('REJECT', locale)}</option>
+                  <option value="REVISION_REQUEST">
+                    {humanizeFeedbackEventType('REVISION_REQUEST', locale)}
+                  </option>
+                  <option value="COMMENT">{humanizeFeedbackEventType('COMMENT', locale)}</option>
+                  <option value="EDIT">{humanizeFeedbackEventType('EDIT', locale)}</option>
                 </select>
               </div>
 
@@ -90,6 +94,7 @@ export function FeedbackEventsPanel({ scope }: { scope: BrandScope }) {
                   id="fb-tags"
                   value={reasonTagsInput}
                   onChange={(e) => setReasonTagsInput(e.target.value)}
+                  placeholder={t('tagsPlaceholder')}
                   className="h-9 text-xs"
                 />
               </div>
@@ -119,11 +124,13 @@ export function FeedbackEventsPanel({ scope }: { scope: BrandScope }) {
               className="h-8 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs"
             >
               <option value="">{t('allTypes')}</option>
-              <option value="APPROVE">APPROVE</option>
-              <option value="REJECT">REJECT</option>
-              <option value="REVISION_REQUEST">REVISION_REQUEST</option>
-              <option value="COMMENT">COMMENT</option>
-              <option value="EDIT">EDIT</option>
+              <option value="APPROVE">{humanizeFeedbackEventType('APPROVE', locale)}</option>
+              <option value="REJECT">{humanizeFeedbackEventType('REJECT', locale)}</option>
+              <option value="REVISION_REQUEST">
+                {humanizeFeedbackEventType('REVISION_REQUEST', locale)}
+              </option>
+              <option value="COMMENT">{humanizeFeedbackEventType('COMMENT', locale)}</option>
+              <option value="EDIT">{humanizeFeedbackEventType('EDIT', locale)}</option>
             </select>
           </div>
 
@@ -138,11 +145,11 @@ export function FeedbackEventsPanel({ scope }: { scope: BrandScope }) {
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={ev.eventType === 'APPROVE' ? 'mint' : 'apricot'}>
-                      {ev.eventType}
+                      {humanizeFeedbackEventType(ev.eventType, locale)}
                     </Badge>
                     {ev.reasonTags.map((tag) => (
-                      <Badge key={tag} variant="outline" className="font-mono text-[10px]">
-                        #{tag}
+                      <Badge key={tag} variant="outline" className="text-[10px]">
+                        {tag.replace(/_/g, ' ')}
                       </Badge>
                     ))}
                   </div>

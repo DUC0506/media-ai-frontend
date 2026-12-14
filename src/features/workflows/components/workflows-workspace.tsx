@@ -9,7 +9,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
-import { OrgSettingsNav } from '@/features/settings/components/org-settings-nav';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
 import {
   humanizeWorkflowRunStatus,
@@ -163,8 +162,6 @@ function WorkflowsContent({ scope }: { scope: BrandScope }) {
         </div>
         <p className="mt-1 text-sm text-[var(--text-body)]">{t('subtitle')}</p>
       </div>
-
-      <OrgSettingsNav />
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
         {(['workflows', 'chatops'] as const).map((tab) => (

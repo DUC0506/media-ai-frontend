@@ -24,6 +24,8 @@ export interface MembershipView {
   status: string;
   createdAt: string;
   updatedAt: string;
+  fullName?: string | null;
+  email?: string | null;
 }
 
 export interface InvitationView {

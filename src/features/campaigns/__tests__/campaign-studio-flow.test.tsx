@@ -18,6 +18,21 @@ vi.mock('next/navigation', () => ({
 
 const server = setupServer();
 
+function okEnvelope<T>(result: T, code = 200) {
+  return HttpResponse.json(
+    {
+      success: true,
+      code,
+      errorCode: null,
+      message: 'OK',
+      traceId: null,
+      timestamp: new Date().toISOString(),
+      result,
+    },
+    { status: code }
+  );
+}
+
 function seedContext() {
   useAuthStore.getState().setAuth('jwt-wave2', {
     id: 'usr-1',
@@ -932,6 +947,154 @@ describe('Wave 2A Campaigns & Studio Flows', () => {
 
     await waitFor(() => {
       expect(deletedItemId).toBe('cnt-edit');
+    });
+  });
+
+  it('auto-runs QC and submits for approval directly from Studio', async () => {
+    const user = userEvent.setup();
+    seedContext();
+
+    let qcTriggered = false;
+    let submittedRev: number | null = null;
+
+    server.use(
+      http.get(`${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/campaigns/camp-1/workspace`, () =>
+        okEnvelope({
+          campaign: {
+            id: 'camp-1',
+            organizationId: 'org-1',
+            workspaceId: 'ws-1',
+            brandId: 'brand-1',
+            name: 'Holiday Launch',
+            status: 'ACTIVE',
+            brandBrainVersionId: 'bbv-1',
+            createdBy: 'usr-1',
+            createdAt: '2026-12-06T00:00:00Z',
+            updatedAt: '2026-12-06T00:00:00Z',
+          },
+          brief: null,
+          strategies: [],
+          concepts: [],
+          creativeItems: [
+            {
+              id: 'cnt-submit-1',
+              organizationId: 'org-1',
+              workspaceId: 'ws-1',
+              brandId: 'brand-1',
+              campaignId: 'camp-1',
+              conceptId: null,
+              templateId: null,
+              batchRunId: null,
+              parentItemId: null,
+              parentRevisionNo: null,
+              variationType: null,
+              studioType: 'CONTENT',
+              formatType: 'CAPTION',
+              channel: 'FACEBOOK',
+              aspectRatio: '1:1',
+              title: 'Tet Promo',
+              status: submittedRev ? 'IN_REVIEW' : 'READY',
+              currentRevisionNo: 1,
+              approvedRevisionNo: null,
+              idempotencyKey: null,
+              lockVersion: 1,
+              createdBy: 'usr-1',
+              createdAt: '2026-12-06T00:00:00Z',
+              updatedAt: '2026-12-06T00:00:00Z',
+            },
+          ],
+        })
+      ),
+      http.get(`${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/creative-items/cnt-submit-1/revisions`, () =>
+        okEnvelope([
+          {
+            id: 'rev-sub-1',
+            organizationId: 'org-1',
+            campaignId: 'camp-1',
+            creativeItemId: 'cnt-submit-1',
+            revisionNo: 1,
+            parentRevisionNo: null,
+            changeSummary: null,
+            status: 'READY',
+            promptSnapshot: {},
+            textPayload: { body: 'Submit directly from Studio' },
+            assetId: null,
+            assetVersionNo: null,
+            assetSha256Checksum: null,
+            overlaySpec: {},
+            complianceReport: {},
+            providerCode: 'MOCK',
+            modelCode: 'mock',
+            costMicroUsd: 0,
+            createdBy: 'usr-1',
+            createdAt: '2026-12-06T00:00:00Z',
+          },
+        ])
+      ),
+      http.get(`${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/assets`, () =>
+        okEnvelope({
+          content: [],
+          page: 0,
+          size: 40,
+          totalElements: 0,
+          totalPages: 0,
+          first: true,
+          last: true,
+        })
+      ),
+      http.post(
+        `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/creative-items/cnt-submit-1/revisions/1/qc-runs`,
+        () => {
+          qcTriggered = true;
+          return okEnvelope({
+            run: { id: 'qc-1', status: 'PASSED' },
+            findings: [],
+          });
+        }
+      ),
+      http.post(
+        `${envConfig.apiBaseUrl}/organizations/org-1/workspaces/ws-1/brands/brand-1/creative-items/cnt-submit-1/submit-for-approval`,
+        async ({ request }) => {
+          const body = (await request.json()) as { revisionNo: number };
+          if (!qcTriggered) {
+            return HttpResponse.json(
+              {
+                success: false,
+                code: 409,
+                errorCode: 'CONFLICT',
+                message: 'QC run is required before submitting for approval',
+                traceId: null,
+                timestamp: new Date().toISOString(),
+                result: null,
+              },
+              { status: 409 }
+            );
+          }
+          submittedRev = body.revisionNo;
+          return okEnvelope({
+            instance: { id: 'inst-1', status: 'IN_PROGRESS', revisionNo: 1 },
+            steps: [],
+          }, 201);
+        }
+      )
+    );
+
+    renderWithProviders(<CampaignStudioPageView campaignId="camp-1" />, { locale: 'en' });
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit for Approval' }));
+
+    await waitFor(() => {
+      expect(qcTriggered).toBe(true);
+      expect(submittedRev).toBe(1);
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByText('Waiting for approval (sent to Telegram & Approvals Inbox)')
+      ).toBeInTheDocument();
     });
   });
 });

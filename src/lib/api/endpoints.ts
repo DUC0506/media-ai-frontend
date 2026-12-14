@@ -406,6 +406,8 @@ export const API_ENDPOINTS = {
   APPROVALS: {
     WORKFLOWS: (orgId: string, workspaceId: string, brandId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/approval-workflows`,
+    DELETE_WORKFLOW: (orgId: string, workspaceId: string, brandId: string, templateId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/approval-workflows/${templateId}`,
     SUBMIT: (orgId: string, workspaceId: string, brandId: string, itemId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/creative-items/${itemId}/submit-for-approval`,
     APPROVE_STEP: (orgId: string, workspaceId: string, brandId: string, stepId: string) =>
@@ -547,6 +549,17 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/integrations/zalo-oa/identities/${userId}`,
     DISPATCH_CARD: (orgId: string, workspaceId: string, brandId: string) =>
       `/organizations/${orgId}/integrations/zalo-oa/workspaces/${workspaceId}/brands/${brandId}/notifications/dispatch`,
+  },
+  TELEGRAM: {
+    CONFIG: (orgId: string) => `/organizations/${orgId}/integrations/telegram`,
+    AUTO_DISPATCH: (orgId: string) => `/organizations/${orgId}/integrations/telegram/auto-dispatch`,
+    IDENTITIES: (orgId: string) => `/organizations/${orgId}/integrations/telegram/identities`,
+    LINK_IDENTITY: (orgId: string) =>
+      `/organizations/${orgId}/integrations/telegram/identities/link`,
+    UNLINK_IDENTITY: (orgId: string, userId: string) =>
+      `/organizations/${orgId}/integrations/telegram/identities/${userId}`,
+    DISPATCH_CARD: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/integrations/telegram/workspaces/${workspaceId}/brands/${brandId}/notifications/dispatch`,
   },
   TASKS: {
     DECOMPOSE_BRIEF: (orgId: string, workspaceId: string, brandId: string) =>

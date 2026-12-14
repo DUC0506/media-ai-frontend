@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Lightbulb, MessageSquareQuote, Sparkles, Upload } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import { humanizeVocSourceType } from '@/lib/i18n/human-labels';
 import {
   useConvertVocToBrief,
   useDismissVocOpportunity,
@@ -26,6 +27,7 @@ import type { VocConvertToBriefResult, VocSourceType } from '../types/voc.types'
 
 function VocContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('voc');
+  const locale = useLocale();
   const [activeTab, setActiveTab] = React.useState<'ingest' | 'clusters' | 'insights' | 'opportunities'>(
     'ingest'
   );
@@ -129,11 +131,19 @@ function VocContent({ scope }: { scope: BrandScope }) {
                   aria-label={t('ingest.sourceTypeLabel')}
                   className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
                 >
-                  <option value="PRODUCT_REVIEW">PRODUCT_REVIEW</option>
-                  <option value="SOCIAL_COMMENT">SOCIAL_COMMENT</option>
-                  <option value="CUSTOMER_FEEDBACK">CUSTOMER_FEEDBACK</option>
-                  <option value="SUPPORT_TICKET">SUPPORT_TICKET</option>
-                  <option value="SURVEY">SURVEY</option>
+                  <option value="PRODUCT_REVIEW">
+                    {humanizeVocSourceType('PRODUCT_REVIEW', locale)}
+                  </option>
+                  <option value="SOCIAL_COMMENT">
+                    {humanizeVocSourceType('SOCIAL_COMMENT', locale)}
+                  </option>
+                  <option value="CUSTOMER_FEEDBACK">
+                    {humanizeVocSourceType('CUSTOMER_FEEDBACK', locale)}
+                  </option>
+                  <option value="SUPPORT_TICKET">
+                    {humanizeVocSourceType('SUPPORT_TICKET', locale)}
+                  </option>
+                  <option value="SURVEY">{humanizeVocSourceType('SURVEY', locale)}</option>
                 </select>
                 <div className="grid grid-cols-2 gap-2">
                   <Input

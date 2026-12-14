@@ -4,8 +4,8 @@ export type TenantRole =
   | 'OWNER'
   | 'ADMIN'
   | 'MARKETING_MANAGER'
-  | 'CREATOR'
-  | 'REVIEWER'
+  | 'CONTENT_CREATOR'
+  | 'DESIGNER'
   | 'VIEWER';
 
 export type CustomerSegment = 'SME' | 'MID_MARKET';

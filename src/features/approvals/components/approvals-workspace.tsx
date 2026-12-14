@@ -20,7 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
-import { useBrandCreativeItems } from '@/features/campaigns/hooks/use-campaigns';
+import { useBrandCreativeItems, useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
 import { formatVariantLabel, getLatestRevision } from '@/features/campaigns/lib/studio-item-helpers';
 import { campaignService } from '@/features/campaigns/services/campaign.service';
 import type { CreativeItem } from '@/features/campaigns/types/campaign.types';
@@ -31,7 +31,6 @@ import {
   humanizeApprovalStatus,
   humanizeChannel,
   humanizeCreativeStatus,
-  humanizeIntendedUsage,
 } from '@/lib/i18n/human-labels';
 import { notify } from '@/stores/notification.store';
 import { useStudioItemsStore } from '@/stores/studio-items.store';
@@ -45,12 +44,9 @@ import {
   useStartQcRun,
   useSubmitForApproval,
 } from '../hooks/use-approvals';
-import type { AssetIntendedUsage } from '../types/approval.types';
 import { ApprovalWorkflowsPanel } from './approval-workflows-panel';
-import { AssetRightsPanel } from './asset-rights-panel';
 import { FeedbackEventsPanel } from './feedback-events-panel';
 import { QcScorecardPanel } from './qc-scorecard-panel';
-import { RevisionDiffPanel } from './revision-diff-panel';
 
 function ApprovalsContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('approvals');
@@ -64,6 +60,19 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
   }, [hydrate]);
 
   const brandItemsQuery = useBrandCreativeItems(scope);
+  const campaignsQuery = useCampaigns(scope);
+  const campaigns = React.useMemo(
+    () => campaignsQuery.data?.content ?? [],
+    [campaignsQuery.data?.content]
+  );
+  const campaignNameById = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of campaigns) {
+      map.set(c.id, c.name);
+    }
+    return map;
+  }, [campaigns]);
+
   const studioItems = React.useMemo(() => {
     const map = new Map<string, CreativeItem>();
     for (const item of Object.values(itemsByCampaign).flat()) {
@@ -77,18 +86,82 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
     return Array.from(map.values());
   }, [brandItemsQuery.data?.content, itemsByCampaign, scope.brandId]);
 
-  const [manualItemId, setManualItemId] = React.useState('');
-  const [revisionNo, setRevisionNo] = React.useState(1);
+  const [campaignFilter, setCampaignFilter] = React.useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = React.useState<'ALL' | 'IN_REVIEW' | 'DRAFT' | 'APPROVED'>(
+    'ALL'
+  );
+  const [selectedItemId, setSelectedItemId] = React.useState('');
   const [previewExpanded, setPreviewExpanded] = React.useState(false);
-  const [activeTab, setActiveTab] = React.useState<
-    'queue' | 'qc' | 'diff' | 'rights' | 'feedback'
-  >('queue');
+  const [activeTab, setActiveTab] = React.useState<'queue' | 'qc' | 'feedback'>('queue');
   const [stepComment, setStepComment] = React.useState('');
-  const [intendedUsage, setIntendedUsage] = React.useState<AssetIntendedUsage>('ORGANIC_SOCIAL');
   const [readyMessage, setReadyMessage] = React.useState<string | null>(null);
 
-  const activeItemId = manualItemId || studioItems[0]?.id || '';
-  const selectedItem = studioItems.find((it) => it.id === activeItemId) ?? null;
+  const getStatusBucket = (status: string): 'IN_REVIEW' | 'APPROVED' | 'DRAFT' => {
+    if (status === 'IN_REVIEW' || status === 'PENDING_APPROVAL') return 'IN_REVIEW';
+    if (status === 'APPROVED' || status === 'READY_TO_PUBLISH') return 'APPROVED';
+    return 'DRAFT';
+  };
+
+  const campaignOptions = React.useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ id: string; name: string }> = [];
+    for (const c of campaigns) {
+      seen.add(c.id);
+      list.push({ id: c.id, name: c.name });
+    }
+    for (const it of studioItems) {
+      if (it.campaignId && !seen.has(it.campaignId)) {
+        seen.add(it.campaignId);
+        list.push({ id: it.campaignId, name: it.campaignId });
+      }
+    }
+    return list;
+  }, [campaigns, studioItems]);
+
+  const campaignScopedItems = React.useMemo(
+    () =>
+      campaignFilter === 'ALL'
+        ? studioItems
+        : studioItems.filter((it) => it.campaignId === campaignFilter),
+    [studioItems, campaignFilter]
+  );
+
+  const statusCounts = React.useMemo(() => {
+    let inReview = 0;
+    let draft = 0;
+    let approved = 0;
+    for (const it of campaignScopedItems) {
+      const bucket = getStatusBucket(it.status);
+      if (bucket === 'IN_REVIEW') inReview += 1;
+      else if (bucket === 'APPROVED') approved += 1;
+      else draft += 1;
+    }
+    return {
+      ALL: campaignScopedItems.length,
+      IN_REVIEW: inReview,
+      DRAFT: draft,
+      APPROVED: approved,
+    };
+  }, [campaignScopedItems]);
+
+  const filteredItems = React.useMemo(() => {
+    const rank: Record<'IN_REVIEW' | 'DRAFT' | 'APPROVED', number> = {
+      IN_REVIEW: 0,
+      DRAFT: 1,
+      APPROVED: 2,
+    };
+    return campaignScopedItems
+      .filter((it) => statusFilter === 'ALL' || getStatusBucket(it.status) === statusFilter)
+      .slice()
+      .sort((a, b) => rank[getStatusBucket(a.status)] - rank[getStatusBucket(b.status)]);
+  }, [campaignScopedItems, statusFilter]);
+
+  const activeItemId =
+    (selectedItemId && filteredItems.some((it) => it.id === selectedItemId)
+      ? selectedItemId
+      : filteredItems[0]?.id) || '';
+  const selectedItem = filteredItems.find((it) => it.id === activeItemId) ?? null;
+  const revisionNo = selectedItem?.currentRevisionNo ?? 1;
 
   const historyQuery = useApprovalHistory(scope, activeItemId || null);
   const revisionsQuery = useQuery({
@@ -98,21 +171,17 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
     retry: false,
   });
 
-  const submitMutation = useSubmitForApproval(scope);
+  const submitMutation = useSubmitForApproval(scope, { silentError: true });
   const startQcMutation = useStartQcRun(scope);
   const approveMutation = useApproveStep(scope);
   const rejectMutation = useRejectStep(scope);
-  const markReadyMutation = useMarkReadyToPublish(scope);
+  const markReadyMutation = useMarkReadyToPublish(scope, { silentError: true });
   const recordRightsMutation = useRecordRightsClearance(scope);
 
   const handleSelectItem = (id: string) => {
-    setManualItemId(id);
+    setSelectedItemId(id);
     setPreviewExpanded(false);
     setReadyMessage(null);
-    const found = studioItems.find((it) => it.id === id);
-    if (found?.currentRevisionNo) {
-      setRevisionNo(found.currentRevisionNo);
-    }
   };
 
   const handleSubmitForApproval = async () => {
@@ -172,7 +241,7 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
     try {
       const item = await markReadyMutation.mutateAsync({
         itemId: activeItemId,
-        payload: { revisionNo, intendedUsage },
+        payload: { revisionNo, intendedUsage: 'ORGANIC_SOCIAL' },
       });
       setReadyMessage(
         t('queue.markedReadyMsg', { status: humanizeCreativeStatus(item.status, locale) })
@@ -200,7 +269,7 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
               assetId: previewRevision.assetId,
               verNo: previewRevision.assetVersionNo ?? 1,
               payload: {
-                intendedUsage,
+                intendedUsage: 'ORGANIC_SOCIAL',
                 status: 'CLEARED',
                 permittedChannels,
                 evidenceNotes: 'Confirmed during Ready-to-Publish approval',
@@ -208,7 +277,7 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
             });
             const item = await markReadyMutation.mutateAsync({
               itemId: activeItemId,
-              payload: { revisionNo, intendedUsage },
+              payload: { revisionNo, intendedUsage: 'ORGANIC_SOCIAL' },
             });
             setReadyMessage(
               t('queue.markedReadyMsg', { status: humanizeCreativeStatus(item.status, locale) })
@@ -227,12 +296,10 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
                 ? rightsErr.message
                 : 'Unable to record asset rights clearance'
             );
-            setActiveTab('rights');
             return;
           }
         }
         notify.error(t('title'), err.message);
-        setActiveTab('rights');
         return;
       }
       notify.error(t('title'), err instanceof ApiError ? err.message : 'Unable to mark ready to publish');
@@ -252,12 +319,49 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
   const previewText = typeof rawPreview === 'string' ? rawPreview.trim() : '';
 
   const instances = history?.approvalInstances ?? [];
+  const hasPendingApproval = instances.some(
+    (entry) => entry.instance.status === 'IN_PROGRESS' || entry.instance.status === 'PENDING'
+  );
+  const latestInstanceStatus = instances[0]?.instance.status ?? null;
+  const prevInstanceStatusRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    const prev = prevInstanceStatusRef.current;
+    prevInstanceStatusRef.current = latestInstanceStatus;
+    if (
+      (prev === 'IN_PROGRESS' || prev === 'PENDING') &&
+      (latestInstanceStatus === 'APPROVED' || latestInstanceStatus === 'REJECTED')
+    ) {
+      void brandItemsQuery.refetch();
+    }
+  }, [latestInstanceStatus, brandItemsQuery]);
+
+  const formatTimestamp = (iso: string | null | undefined): string | null => {
+    if (!iso) return null;
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat(isEn ? 'en-US' : 'vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(date);
+  };
+
   const isReadyToPublish =
     selectedItem?.status === 'READY_TO_PUBLISH' || Boolean(readyMessage);
   const isApproved =
     isReadyToPublish ||
     selectedItem?.status === 'APPROVED' ||
     instances.some((entry) => entry.instance.status === 'APPROVED');
+  const isCurrentRevisionApproved =
+    Boolean(readyMessage) ||
+    selectedItem?.status === 'READY_TO_PUBLISH' ||
+    selectedItem?.status === 'APPROVED' ||
+    instances.some(
+      (entry) => entry.instance.revisionNo === revisionNo && entry.instance.status === 'APPROVED'
+    );
   const isSubmitted = isApproved || instances.length > 0;
 
   const lifecycleSteps = [
@@ -283,8 +387,8 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
       num: 3,
       title: isEn ? 'Ready & Schedule' : 'Chốt & Lên lịch đăng',
       desc: isEn
-        ? 'Confirm usage rights & schedule post'
-        : 'Chốt mục đích đăng để mở khóa Lịch đăng bài',
+        ? 'Auto-ready after approval — schedule on Calendar'
+        : 'Tự động sẵn sàng sau khi duyệt — lên lịch đăng ngay',
       done: isReadyToPublish,
       active: isApproved && !isReadyToPublish,
     },
@@ -307,22 +411,20 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
         {lifecycleSteps.map((step) => (
           <div
             key={step.num}
-            className={`flex items-start gap-2.5 rounded-[14px] border p-3 transition-colors ${
-              step.done
-                ? 'border-emerald-500/30 bg-[var(--surface-mint)]/35'
-                : step.active
-                  ? 'border-[var(--brand-accent)]/60 bg-[var(--brand-accent-soft)]/25'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-            }`}
+            className={`flex items-start gap-2.5 rounded-[14px] border p-3 transition-colors ${step.done
+              ? 'border-emerald-500/30 bg-[var(--surface-mint)]/35'
+              : step.active
+                ? 'border-[var(--brand-accent)]/60 bg-[var(--brand-accent-soft)]/25'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+              }`}
           >
             <span
-              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
-                step.done
-                  ? 'bg-emerald-600 text-white'
-                  : step.active
-                    ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
-              }`}
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${step.done
+                ? 'bg-emerald-600 text-white'
+                : step.active
+                  ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                }`}
             >
               {step.done ? '✓' : step.num}
             </span>
@@ -335,7 +437,7 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
       </div>
 
       {/* Target Creative Item Selector */}
-      {studioItems.length === 0 && !advancedMode ? (
+      {studioItems.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
             <div className="space-y-1">
@@ -351,65 +453,108 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
         </Card>
       ) : (
         <Card>
-          <CardContent className="grid gap-3 p-3 sm:grid-cols-3">
-            <div className={advancedMode ? 'space-y-1 sm:col-span-2' : 'space-y-1 sm:col-span-3'}>
-              <label htmlFor="approval-item" className="text-xs font-medium text-[var(--text-primary)]">
+          <CardContent className="space-y-3.5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
                 {t('targetItemLabel')}
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {studioItems.length > 0 && (
-                  <select
-                    id={!advancedMode ? 'approval-item' : undefined}
-                    value={activeItemId}
-                    onChange={(e) => handleSelectItem(e.target.value)}
-                    aria-label={t('selectFromStudio')}
-                    className="h-9 flex-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
+              </p>
+
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1">
+                {(
+                  [
+                    { key: 'ALL', label: isEn ? 'All' : 'Tất cả' },
+                    { key: 'IN_REVIEW', label: isEn ? 'In Review' : 'Đang chờ duyệt' },
+                    { key: 'DRAFT', label: isEn ? 'Not Submitted' : 'Chưa gửi duyệt' },
+                    { key: 'APPROVED', label: isEn ? 'Approved' : 'Đã duyệt' },
+                  ] as const
+                ).map((pill) => (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(pill.key);
+                      setSelectedItemId('');
+                      setReadyMessage(null);
+                    }}
+                    className={`rounded-[8px] px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                      statusFilter === pill.key
+                        ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)] shadow-xs'
+                        : 'text-[var(--text-body)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
+                    }`}
                   >
-                    {studioItems.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {humanizeChannel(it.channel, locale)} ·{' '}
-                        {formatVariantLabel(it, studioItems, [], locale)} (
-                        {humanizeCreativeStatus(it.status, locale)})
+                    {pill.label} ({statusCounts[pill.key]})
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={campaignOptions.length > 0 ? 'grid gap-2.5 sm:grid-cols-[240px_1fr]' : ''}>
+              {campaignOptions.length > 0 && (
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium text-[var(--text-muted)]">
+                    {isEn ? 'Campaign' : 'Chiến dịch'}
+                  </label>
+                  <select
+                    value={campaignFilter}
+                    onChange={(e) => {
+                      setCampaignFilter(e.target.value);
+                      setSelectedItemId('');
+                      setReadyMessage(null);
+                    }}
+                    aria-label={isEn ? 'Filter by campaign' : 'Lọc theo chiến dịch'}
+                    className="h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)]"
+                  >
+                    <option value="ALL">
+                      {isEn ? 'All campaigns' : 'Tất cả chiến dịch'} ({studioItems.length})
+                    </option>
+                    {campaignOptions.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
                       </option>
                     ))}
                   </select>
-                )}
-                {(advancedMode || studioItems.length === 0) && (
-                  <Input
+                </div>
+              )}
+
+              <div className="min-w-0 space-y-1">
+                <label
+                  htmlFor="approval-item"
+                  className="block text-[11px] font-medium text-[var(--text-muted)]"
+                >
+                  {isEn ? 'Post' : 'Bài viết'}
+                </label>
+                {filteredItems.length === 0 ? (
+                  <p className="flex h-10 items-center rounded-[12px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-muted)]">
+                    {isEn ? 'No posts match the current filter.' : 'Không có bài viết nào khớp bộ lọc.'}
+                  </p>
+                ) : (
+                  <select
                     id="approval-item"
-                    value={manualItemId}
-                    onChange={(e) => setManualItemId(e.target.value)}
-                    placeholder={t('itemIdPlaceholder')}
-                    className="h-9 flex-1 font-mono text-xs"
-                  />
-                )}
-                {!advancedMode && selectedItem && (
-                  <Badge variant="outline" className="h-9 px-3 text-xs">
-                    {t('revisionLabel')}
-                    {revisionNo}
-                  </Badge>
+                    value={activeItemId}
+                    onChange={(e) => handleSelectItem(e.target.value)}
+                    aria-label={t('selectFromStudio')}
+                    className="h-10 w-full min-w-0 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)]"
+                  >
+                    {filteredItems.map((it) => {
+                      const campaignName =
+                        campaignFilter === 'ALL' ? campaignNameById.get(it.campaignId) : undefined;
+                      const prefix = campaignName ? `[${campaignName}] ` : '';
+                      return (
+                        <option key={it.id} value={it.id}>
+                          {prefix}
+                          {humanizeChannel(it.channel, locale)} ·{' '}
+                          {formatVariantLabel(it, studioItems, [], locale)} (
+                          {humanizeCreativeStatus(it.status, locale)})
+                        </option>
+                      );
+                    })}
+                  </select>
                 )}
               </div>
             </div>
 
-            {advancedMode && (
-              <div className="space-y-1">
-                <label htmlFor="approval-rev" className="text-xs font-medium text-[var(--text-primary)]">
-                  {t('revisionLabel')}
-                </label>
-                <Input
-                  id="approval-rev"
-                  type="number"
-                  min={1}
-                  value={revisionNo}
-                  onChange={(e) => setRevisionNo(Math.max(1, Number(e.target.value) || 1))}
-                  className="h-9 text-xs"
-                />
-              </div>
-            )}
-
             {selectedItem && (
-              <div className="space-y-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 sm:col-span-3">
+              <div className="space-y-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="text-[10px]">
@@ -450,9 +595,8 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
                 ) : previewText ? (
                   <div className="space-y-1">
                     <p
-                      className={`whitespace-pre-line text-xs leading-relaxed text-[var(--text-body)] ${
-                        previewExpanded ? '' : 'line-clamp-4'
-                      }`}
+                      className={`whitespace-pre-line text-xs leading-relaxed text-[var(--text-body)] ${previewExpanded ? '' : 'line-clamp-4'
+                        }`}
                     >
                       {previewText}
                     </p>
@@ -487,16 +631,15 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
-        {(['queue', 'qc', 'diff', 'rights', 'feedback'] as const).map((tab) => (
+        {(['queue', 'qc', 'feedback'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
-            className={`rounded-[10px] px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === tab
-                ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
-                : 'text-[var(--text-body)] hover:bg-[var(--bg-elevated)]'
-            }`}
+            className={`rounded-[10px] px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${activeTab === tab
+              ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+              : 'text-[var(--text-body)] hover:bg-[var(--bg-elevated)]'
+              }`}
           >
             {t(`tabs.${tab}`)}
           </button>
@@ -513,16 +656,18 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
                     <CardTitle className="text-base">{t('queue.title')}</CardTitle>
                     <CardDescription>{t('queue.description')}</CardDescription>
                   </div>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    disabled={!activeItemId || submitMutation.isPending || startQcMutation.isPending}
-                    onClick={() => void handleSubmitForApproval()}
-                  >
-                    <Send className="mr-1.5 h-3.5 w-3.5" />
-                    {t('queue.submitBtn')}
-                  </Button>
+                  {!isCurrentRevisionApproved && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={!activeItemId || submitMutation.isPending || startQcMutation.isPending}
+                      onClick={() => void handleSubmitForApproval()}
+                    >
+                      <Send className="mr-1.5 h-3.5 w-3.5" />
+                      {t('queue.submitBtn')}
+                    </Button>
+                  )}
                 </div>
               </CardHeader>
 
@@ -553,59 +698,108 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {(history?.approvalInstances ?? []).map(({ instance, steps }) => (
-                      <div
-                        key={instance.id}
-                        className="space-y-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-2">
-                            <Badge variant={instance.status === 'APPROVED' ? 'mint' : 'apricot'}>
-                              {humanizeApprovalStatus(instance.status, locale)}
-                            </Badge>
-                            <span className="text-[11px] text-[var(--text-muted)]">
-                              {t('revisionLabel')}
-                              {instance.revisionNo}
-                            </span>
-                          </div>
-                          {advancedMode && (
-                            <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                              {instance.id}
-                            </span>
-                          )}
-                        </div>
-
-                        <Input
-                          value={stepComment}
-                          onChange={(e) => setStepComment(e.target.value)}
-                          placeholder={t('queue.commentPlaceholder')}
-                          className="h-9 text-xs"
-                        />
-
-                        <div className="space-y-2">
-                          {steps.map((step) => {
-                            const isPending = step.status === 'PENDING';
-                            return (
-                              <div
-                                key={step.id}
-                                className="flex flex-col justify-between gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 text-xs sm:flex-row sm:items-center"
+                    {hasPendingApproval && (
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {isEn
+                          ? 'Auto-updating when approved on Web or Telegram...'
+                          : 'Tự động cập nhật ngay khi duyệt trên Web hoặc Telegram...'}
+                      </p>
+                    )}
+                    {instances.map(({ instance, steps }) => {
+                      const isInstanceOpen =
+                        instance.status === 'IN_PROGRESS' || instance.status === 'PENDING';
+                      const submittedLabel = formatTimestamp(instance.submittedAt);
+                      const completedLabel = formatTimestamp(instance.completedAt);
+                      return (
+                        <div
+                          key={instance.id}
+                          className="space-y-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge
+                                variant={
+                                  instance.status === 'APPROVED'
+                                    ? 'mint'
+                                    : instance.status === 'CANCELLED'
+                                      ? 'outline'
+                                      : 'apricot'
+                                }
                               >
-                                <div>
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-semibold text-[var(--text-muted)]">
-                                      #{step.stepOrder}
-                                    </span>
-                                    <span className="font-semibold text-[var(--text-primary)]">
-                                      {step.stageName}
-                                    </span>
-                                    <Badge variant={step.status === 'APPROVED' ? 'mint' : 'outline'}>
-                                      {humanizeApprovalStatus(step.status, locale)}
-                                    </Badge>
+                                {humanizeApprovalStatus(instance.status, locale)}
+                              </Badge>
+                              <span className="text-[11px] text-[var(--text-muted)]">
+                                {t('revisionLabel')}
+                                {instance.revisionNo}
+                              </span>
+                              {submittedLabel && (
+                                <span className="text-[11px] text-[var(--text-muted)]">
+                                  · {isEn ? 'Submitted' : 'Gửi lúc'} {submittedLabel}
+                                </span>
+                              )}
+                              {completedLabel && (
+                                <span className="text-[11px] text-[var(--text-muted)]">
+                                  · {isEn ? 'Completed' : 'Hoàn tất lúc'} {completedLabel}
+                                </span>
+                              )}
+                            </div>
+                            {advancedMode && (
+                              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                                {instance.id}
+                              </span>
+                            )}
+                          </div>
+
+                          {isInstanceOpen && (
+                            <Input
+                              value={stepComment}
+                              onChange={(e) => setStepComment(e.target.value)}
+                              placeholder={t('queue.commentPlaceholder')}
+                              className="h-9 text-xs"
+                            />
+                          )}
+
+                          <div className="space-y-2">
+                            {steps.map((step) => {
+                              const isPending = isInstanceOpen && step.status === 'PENDING';
+                              const stepDisplayStatus =
+                                instance.status === 'CANCELLED' && step.status === 'PENDING'
+                                  ? 'CANCELLED'
+                                  : step.status;
+                              const decidedLabel = formatTimestamp(step.decidedAt);
+                              return (
+                                <div
+                                  key={step.id}
+                                  className="flex flex-col justify-between gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 text-xs sm:flex-row sm:items-center"
+                                >
+                                  <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="font-semibold text-[var(--text-muted)]">
+                                        #{step.stepOrder}
+                                      </span>
+                                      <span className="font-semibold text-[var(--text-primary)]">
+                                        {step.stageName}
+                                      </span>
+                                      <Badge variant={step.status === 'APPROVED' ? 'mint' : 'outline'}>
+                                        {humanizeApprovalStatus(stepDisplayStatus, locale)}
+                                      </Badge>
+                                    </div>
+                                    {decidedLabel && (
+                                      <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                                        {step.status === 'REJECTED'
+                                          ? isEn
+                                            ? 'Rejected at'
+                                            : 'Từ chối lúc'
+                                          : isEn
+                                            ? 'Approved at'
+                                            : 'Duyệt lúc'}{' '}
+                                        {decidedLabel}
+                                      </p>
+                                    )}
+                                    {step.comment && (
+                                      <p className="mt-1 text-[var(--text-muted)]">{step.comment}</p>
+                                    )}
                                   </div>
-                                  {step.comment && (
-                                    <p className="mt-1 text-[var(--text-muted)]">{step.comment}</p>
-                                  )}
-                                </div>
 
                                 {isPending && (
                                   <div className="flex shrink-0 gap-1.5">
@@ -615,13 +809,22 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
                                       size="sm"
                                       disabled={approveMutation.isPending}
                                       onClick={() =>
-                                        approveMutation.mutate({
-                                          stepId: step.id,
-                                          payload: {
-                                            comment: stepComment.trim() || undefined,
-                                            expectedLockVersion: step.lockVersion,
+                                        approveMutation.mutate(
+                                          {
+                                            stepId: step.id,
+                                            payload: {
+                                              comment: stepComment.trim() || undefined,
+                                              expectedLockVersion: step.lockVersion,
+                                            },
                                           },
-                                        })
+                                          {
+                                            onSuccess: (detail) => {
+                                              if (detail.instance.status === 'APPROVED') {
+                                                void handleMarkReady();
+                                              }
+                                            },
+                                          }
+                                        )
                                       }
                                     >
                                       <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
@@ -652,44 +855,19 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
                           })}
                         </div>
                       </div>
-                    ))}
+                    );
+                    })}
                   </div>
                 )}
 
-                {activeItemId && (
+                {activeItemId && isApproved && !isReadyToPublish && (
                   <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-semibold text-[var(--text-primary)]">
-                        {isEn
-                          ? 'Final step: Confirm usage & unlock scheduling'
-                          : 'Bước cuối: Chọn mục đích sử dụng & chốt sẵn sàng đăng'}
-                      </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[11px] text-[var(--text-muted)]">
                         {isEn
-                          ? 'Verifies media rights and compliance for the selected channel usage before scheduling.'
-                          : 'Kiểm tra điều kiện bản quyền ảnh/nhạc theo mục đích sử dụng để mở khóa Lịch đăng bài.'}
+                          ? 'Post approved — click to finish unlocking scheduling.'
+                          : 'Bài đã được duyệt — bấm để hoàn tất mở khóa Lịch đăng bài.'}
                       </p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <select
-                        value={intendedUsage}
-                        onChange={(e) => setIntendedUsage(e.target.value as AssetIntendedUsage)}
-                        aria-label={t('queue.intendedUsageLabel')}
-                        className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
-                      >
-                        <option value="ORGANIC_SOCIAL">
-                          {humanizeIntendedUsage('ORGANIC_SOCIAL', locale)}
-                        </option>
-                        <option value="PAID_ADS">
-                          {humanizeIntendedUsage('PAID_ADS', locale)}
-                        </option>
-                        <option value="ECOMMERCE">
-                          {humanizeIntendedUsage('ECOMMERCE', locale)}
-                        </option>
-                        <option value="ALL_COMMERCIAL">
-                          {humanizeIntendedUsage('ALL_COMMERCIAL', locale)}
-                        </option>
-                      </select>
                       <Button
                         type="button"
                         variant="soft"
@@ -713,14 +891,6 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
 
       {activeTab === 'qc' && (
         <QcScorecardPanel scope={scope} itemId={activeItemId} revisionNo={revisionNo} />
-      )}
-
-      {activeTab === 'diff' && (
-        <RevisionDiffPanel scope={scope} itemId={activeItemId} currentRevisionNo={revisionNo} />
-      )}
-
-      {activeTab === 'rights' && (
-        <AssetRightsPanel scope={scope} initialAssetId={previewRevision?.assetId ?? null} />
       )}
 
       {activeTab === 'feedback' && <FeedbackEventsPanel scope={scope} />}

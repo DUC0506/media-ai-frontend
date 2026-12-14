@@ -2,12 +2,13 @@
 
 import * as React from 'react';
 import { ShieldOff } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
+import { humanizeGovernanceTargetType } from '@/lib/i18n/human-labels';
 import {
   useGovernanceExceptions,
   useGrantGovernanceException,
@@ -17,6 +18,7 @@ import type { GovernanceExceptionTargetType } from '../types/governance.types';
 
 export function GovernanceExceptionsPanel({ scope }: { scope: BrandScope }) {
   const t = useTranslations('governance.exceptions');
+  const locale = useLocale();
   const exceptionsQuery = useGovernanceExceptions(scope);
   const grantMutation = useGrantGovernanceException(scope);
   const revokeMutation = useRevokeGovernanceException(scope);
@@ -72,8 +74,12 @@ export function GovernanceExceptionsPanel({ scope }: { scope: BrandScope }) {
               aria-label={t('targetTypeLabel')}
               className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs"
             >
-              <option value="CREATIVE_REVISION">CREATIVE_REVISION</option>
-              <option value="ASSET_VERSION">ASSET_VERSION</option>
+              <option value="CREATIVE_REVISION">
+                {humanizeGovernanceTargetType('CREATIVE_REVISION', locale)}
+              </option>
+              <option value="ASSET_VERSION">
+                {humanizeGovernanceTargetType('ASSET_VERSION', locale)}
+              </option>
             </select>
             <Input
               value={targetId}

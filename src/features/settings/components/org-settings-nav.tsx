@@ -13,14 +13,12 @@ import {
   SlidersHorizontal,
   UserCircle2,
   Users,
-  Workflow,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useUiStore } from '@/stores/ui.store';
 
 const CORE_SETTINGS_ITEMS = [
   { key: 'governance', href: '/governance', icon: Shield },
-  { key: 'workflows', href: '/workflows', icon: Workflow },
   { key: 'team', href: '/settings/team', icon: Users },
   { key: 'billing', href: '/settings/billing', icon: CreditCard },
   { key: 'costLedger', href: '/settings/cost-ledger', icon: Receipt },

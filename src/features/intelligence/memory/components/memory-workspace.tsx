@@ -14,7 +14,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import { humanizeMemoryCategory, humanizeMemoryWorkflow } from '@/lib/i18n/human-labels';
 import {
   useCheckSimilarity,
   useComputeEffectivenessSnapshot,
@@ -69,6 +70,7 @@ const DEFAULT_SETTINGS: BrandMemorySettings = {
 
 function MemoryContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('memory');
+  const locale = useLocale();
   const [activeTab, setActiveTab] = React.useState<
     'items' | 'suggestions' | 'similarity' | 'telemetry'
   >('items');
@@ -276,13 +278,25 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                     onChange={(e) => setMemoryDomain(e.target.value as MemoryDomain)}
                     className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
                   >
-                    <option value="CONFIRMED_PREFERENCE">CONFIRMED_PREFERENCE</option>
-                    <option value="AVOID_LIST">AVOID_LIST</option>
-                    <option value="TONE_AND_STYLE">TONE_AND_STYLE</option>
-                    <option value="AUDIENCE_INSIGHT">AUDIENCE_INSIGHT</option>
-                    <option value="CHANNEL_PATTERN">CHANNEL_PATTERN</option>
-                    <option value="FORMAT_PATTERN">FORMAT_PATTERN</option>
-                    <option value="CREATIVE_LEARNING">CREATIVE_LEARNING</option>
+                    <option value="CONFIRMED_PREFERENCE">
+                      {humanizeMemoryCategory('CONFIRMED_PREFERENCE', locale)}
+                    </option>
+                    <option value="AVOID_LIST">{humanizeMemoryCategory('AVOID_LIST', locale)}</option>
+                    <option value="TONE_AND_STYLE">
+                      {humanizeMemoryCategory('TONE_AND_STYLE', locale)}
+                    </option>
+                    <option value="AUDIENCE_INSIGHT">
+                      {humanizeMemoryCategory('AUDIENCE_INSIGHT', locale)}
+                    </option>
+                    <option value="CHANNEL_PATTERN">
+                      {humanizeMemoryCategory('CHANNEL_PATTERN', locale)}
+                    </option>
+                    <option value="FORMAT_PATTERN">
+                      {humanizeMemoryCategory('FORMAT_PATTERN', locale)}
+                    </option>
+                    <option value="CREATIVE_LEARNING">
+                      {humanizeMemoryCategory('CREATIVE_LEARNING', locale)}
+                    </option>
                   </select>
                   <Input
                     value={topicKey}
@@ -698,10 +712,18 @@ function MemoryContent({ scope }: { scope: BrandScope }) {
                     onChange={(e) => setStudioHandler(e.target.value)}
                     className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
                   >
-                    <option value="CONTENT_STUDIO">CONTENT_STUDIO</option>
-                    <option value="CREATIVE_STRATEGY">CREATIVE_STRATEGY</option>
-                    <option value="IMAGE_STUDIO">IMAGE_STUDIO</option>
-                    <option value="VIDEO_STORYBOARD">VIDEO_STORYBOARD</option>
+                    <option value="CONTENT_STUDIO">
+                      {humanizeMemoryWorkflow('CONTENT_STUDIO', locale)}
+                    </option>
+                    <option value="CREATIVE_STRATEGY">
+                      {humanizeMemoryWorkflow('CREATIVE_STRATEGY', locale)}
+                    </option>
+                    <option value="IMAGE_STUDIO">
+                      {humanizeMemoryWorkflow('IMAGE_STUDIO', locale)}
+                    </option>
+                    <option value="VIDEO_STORYBOARD">
+                      {humanizeMemoryWorkflow('VIDEO_STORYBOARD', locale)}
+                    </option>
                   </select>
                   <Input
                     value={previewInstructions}

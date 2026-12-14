@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Download, Link2, Trash2, Unlink, Upload } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
+import { humanizeAssetLinkTarget } from '@/lib/i18n/human-labels';
 import {
   useAssetLinks,
   useAssetVersions,
@@ -43,6 +44,7 @@ export function AssetDetailModal({
   onOpenChange,
 }: AssetDetailModalProps) {
   const t = useTranslations('assets.detail');
+  const locale = useLocale();
   const [title, setTitle] = React.useState(asset.title);
   const [folderId, setFolderId] = React.useState(asset.folderId ?? '');
   const [tagsInput, setTagsInput] = React.useState(asset.tags.join(', '));
@@ -321,8 +323,8 @@ export function AssetDetailModal({
               aria-label={t('targetTypeLabel')}
               className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
             >
-              <option value="CAMPAIGN">CAMPAIGN</option>
-              <option value="TASK">TASK</option>
+              <option value="CAMPAIGN">{humanizeAssetLinkTarget('CAMPAIGN', locale)}</option>
+              <option value="TASK">{humanizeAssetLinkTarget('TASK', locale)}</option>
             </select>
 
             {targetType === 'CAMPAIGN' && campaigns.length > 0 ? (

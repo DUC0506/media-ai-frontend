@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { MailPlus, Trash2, UserCheck, Users } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
 import { OrgSettingsNav } from '@/features/settings/components/org-settings-nav';
+import { humanizeMembershipStatus, humanizeTenantRole } from '@/lib/i18n/human-labels';
 import {
   useCreateInvitation,
   useOrgInvitations,
@@ -21,6 +22,7 @@ import { TENANT_ROLES, type CreatedInvitationView, type TenantRole } from '../ty
 
 export function TeamWorkspace() {
   const t = useTranslations('team');
+  const locale = useLocale();
   const { activeOrgId } = useTenantContext();
 
   const [email, setEmail] = React.useState('');
@@ -83,7 +85,10 @@ export function TeamWorkspace() {
       {createdInvite && (
         <div className="rounded-[12px] border border-[var(--surface-mint-deep)]/40 bg-[var(--surface-mint)]/50 p-3.5 text-xs text-[var(--text-primary)]">
           <p className="font-semibold">
-            {t('inviteCreatedBanner', { email: createdInvite.email, role: createdInvite.role })}
+            {t('inviteCreatedBanner', {
+              email: createdInvite.email,
+              role: humanizeTenantRole(createdInvite.role, locale),
+            })}
           </p>
           <p className="mt-1 font-mono text-[11px]">
             {t('inviteTokenLabel')}: {createdInvite.invitationToken}
@@ -132,7 +137,7 @@ export function TeamWorkspace() {
                 >
                   {TENANT_ROLES.map((r) => (
                     <option key={r} value={r}>
-                      {r}
+                      {humanizeTenantRole(r, locale)}
                     </option>
                   ))}
                 </select>
@@ -160,55 +165,64 @@ export function TeamWorkspace() {
               {members.length === 0 ? (
                 <p className="text-sm text-[var(--text-muted)]">{t('membersEmpty')}</p>
               ) : (
-                members.map((member) => (
-                  <div
-                    key={member.id}
-                    className="flex flex-col justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] p-3 sm:flex-row sm:items-center"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
-                          {member.userId}
-                        </span>
-                        <Badge variant="mint">{member.status}</Badge>
+                members.map((member) => {
+                  const primaryName = member.fullName?.trim() || member.email?.trim() || member.userId;
+                  const showEmailSubline =
+                    Boolean(member.fullName?.trim()) && Boolean(member.email?.trim());
+                  return (
+                    <div
+                      key={member.id}
+                      className="flex flex-col justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] p-3 sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-semibold text-[var(--text-primary)]">
+                            {primaryName}
+                          </span>
+                          <Badge variant="mint">
+                            {humanizeMembershipStatus(member.status, locale)}
+                          </Badge>
+                        </div>
+                        {showEmailSubline && (
+                          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                            {member.email}
+                          </p>
+                        )}
                       </div>
-                      <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                        id: {member.id}
-                      </p>
-                    </div>
 
-                    <div className="flex items-center gap-2">
-                      <select
-                        aria-label={t('memberRoleAria', { userId: member.userId })}
-                        value={member.role}
-                        disabled={updateRoleMutation.isPending}
-                        onChange={(e) =>
-                          updateRoleMutation.mutate({
-                            memberId: member.id,
-                            role: e.target.value as TenantRole,
-                          })
-                        }
-                        className="h-8 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)]"
-                      >
-                        {TENANT_ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={removeMutation.isPending}
-                        onClick={() => removeMutation.mutate(member.id)}
-                      >
-                        <Trash2 className="mr-1 h-3.5 w-3.5" />
-                        {t('removeBtn')}
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <select
+                          aria-label={t('memberRoleAria', { userId: member.userId })}
+                          value={member.role}
+                          disabled={updateRoleMutation.isPending}
+                          onChange={(e) =>
+                            updateRoleMutation.mutate({
+                              memberId: member.id,
+                              role: e.target.value as TenantRole,
+                            })
+                          }
+                          className="h-8 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)]"
+                        >
+                          {TENANT_ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {humanizeTenantRole(r, locale)}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={removeMutation.isPending}
+                          onClick={() => removeMutation.mutate(member.id)}
+                        >
+                          <Trash2 className="mr-1 h-3.5 w-3.5" />
+                          {t('removeBtn')}
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </CardContent>
           </Card>
@@ -233,8 +247,8 @@ export function TeamWorkspace() {
                         <span className="text-xs font-semibold text-[var(--text-primary)]">
                           {inv.email}
                         </span>
-                        <Badge variant="apricot">{inv.role}</Badge>
-                        <Badge variant="outline">{inv.status}</Badge>
+                        <Badge variant="apricot">{humanizeTenantRole(inv.role, locale)}</Badge>
+                        <Badge variant="outline">{humanizeMembershipStatus(inv.status, locale)}</Badge>
                       </div>
                     </div>
                     <Button

@@ -582,10 +582,14 @@ export function humanizeApprovalStatus(status: string, locale?: string): string 
   switch (status) {
     case 'PENDING':
       return pick(locale, 'Đang chờ duyệt', 'Pending');
+    case 'IN_PROGRESS':
+      return pick(locale, 'Đang duyệt', 'In Progress');
     case 'APPROVED':
       return pick(locale, 'Đã duyệt', 'Approved');
     case 'REJECTED':
       return pick(locale, 'Cần sửa lại', 'Rejected');
+    case 'CANCELLED':
+      return pick(locale, 'Đã hủy', 'Cancelled');
     default:
       return status.replace(/_/g, ' ');
   }
@@ -649,6 +653,300 @@ export function humanizeCampaignStatus(status: string, locale?: string): string 
       return pick(locale, 'Đã duyệt', 'Approved');
     case 'ARCHIVED':
       return pick(locale, 'Đã lưu trữ', 'Archived');
+    default:
+      return status.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeQcMode(mode: string, locale?: string): string {
+  switch (mode) {
+    case 'DETERMINISTIC_ONLY':
+      return pick(locale, 'Kiểm tra nhanh (Miễn phí)', 'Fast Rule Check (Free)');
+    case 'HYBRID':
+      return pick(locale, 'Kiểm tra chuyên sâu (AI + Quy tắc)', 'Deep Check (AI + Rules)');
+    default:
+      return mode.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeQcCheckType(type: string, locale?: string): string {
+  switch (type) {
+    case 'VIETNAMESE_COPY':
+      return pick(locale, 'Chính tả tiếng Việt', 'Vietnamese Copy');
+    case 'CHANNEL_SPEC':
+      return pick(locale, 'Quy chuẩn kênh đăng', 'Channel Specs');
+    case 'BRAND_GOVERNANCE':
+      return pick(locale, 'Quy tắc thương hiệu', 'Brand Rules');
+    case 'PRODUCT_FACT':
+      return pick(locale, 'Thông tin sản phẩm', 'Product Accuracy');
+    case 'SAFE_ZONE':
+      return pick(locale, 'Vùng an toàn khung hình', 'Safe Zone');
+    case 'ACCESSIBILITY':
+      return pick(locale, 'Khả năng dễ đọc', 'Accessibility');
+    case 'VISUAL_QUALITY':
+      return pick(locale, 'Chất lượng hình ảnh', 'Visual Quality');
+    default:
+      return type.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeQcStatus(status: string, locale?: string): string {
+  switch (status) {
+    case 'PASSED':
+    case 'PASS':
+      return pick(locale, 'Đạt', 'Passed');
+    case 'PASSED_WITH_WARNINGS':
+      return pick(locale, 'Đạt (có cảnh báo)', 'Passed with warnings');
+    case 'WARN':
+    case 'WARNING':
+      return pick(locale, 'Cảnh báo', 'Warning');
+    case 'FAILED':
+    case 'FAIL':
+      return pick(locale, 'Chưa đạt', 'Failed');
+    case 'RUNNING':
+      return pick(locale, 'Đang kiểm tra', 'Running');
+    case 'QUEUED':
+    case 'PENDING':
+      return pick(locale, 'Đang chờ', 'Queued');
+    default:
+      return status.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeFeedbackEventType(type: string, locale?: string): string {
+  switch (type) {
+    case 'APPROVE':
+      return pick(locale, 'Hài lòng / Duyệt', 'Approve');
+    case 'REJECT':
+      return pick(locale, 'Không đạt / Từ chối', 'Reject');
+    case 'REVISION_REQUEST':
+      return pick(locale, 'Yêu cầu chỉnh sửa', 'Request Revision');
+    case 'COMMENT':
+      return pick(locale, 'Góp ý chung', 'Comment');
+    case 'EDIT':
+      return pick(locale, 'Đã tự chỉnh sửa', 'Manual Edit');
+    default:
+      return type.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeAssetType(type: string, locale?: string): string {
+  switch (type) {
+    case 'IMAGE':
+      return pick(locale, 'Hình ảnh', 'Image');
+    case 'VIDEO':
+      return pick(locale, 'Video', 'Video');
+    case 'DOCUMENT':
+      return pick(locale, 'Tài liệu', 'Document');
+    case 'AUDIO':
+      return pick(locale, 'Âm thanh', 'Audio');
+    default:
+      return type.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeAssetStatus(status: string, locale?: string): string {
+  switch (status) {
+    case 'ACTIVE':
+      return pick(locale, 'Đang sử dụng', 'Active');
+    case 'PENDING_UPLOAD':
+      return pick(locale, 'Đang chờ tải lên', 'Pending Upload');
+    case 'ARCHIVED':
+      return pick(locale, 'Đã lưu trữ', 'Archived');
+    default:
+      return status.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeAssetLinkTarget(target: string, locale?: string): string {
+  switch (target) {
+    case 'CAMPAIGN':
+      return pick(locale, 'Chiến dịch', 'Campaign');
+    case 'TASK':
+      return pick(locale, 'Công việc', 'Task');
+    default:
+      return target.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeGovernanceTargetType(target: string, locale?: string): string {
+  switch (target) {
+    case 'CREATIVE_REVISION':
+      return pick(locale, 'Phiên bản bài viết', 'Post Revision');
+    case 'ASSET_VERSION':
+      return pick(locale, 'Phiên bản tệp media', 'Asset Version');
+    default:
+      return target.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeMemoryCategory(cat: string, locale?: string): string {
+  switch (cat) {
+    case 'CONFIRMED_PREFERENCE':
+      return pick(locale, 'Sở thích đã xác nhận', 'Confirmed Preference');
+    case 'AVOID_LIST':
+      return pick(locale, 'Danh sách cần tránh', 'Avoid List');
+    case 'TONE_AND_STYLE':
+      return pick(locale, 'Giọng văn & phong cách', 'Tone & Style');
+    case 'AUDIENCE_INSIGHT':
+      return pick(locale, 'Hiểu biết khách hàng', 'Audience Insight');
+    case 'CHANNEL_PATTERN':
+      return pick(locale, 'Đặc trưng từng kênh', 'Channel Pattern');
+    case 'FORMAT_PATTERN':
+      return pick(locale, 'Định dạng hiệu quả', 'Format Pattern');
+    case 'CREATIVE_LEARNING':
+      return pick(locale, 'Bài học sáng tạo', 'Creative Learning');
+    default:
+      return cat.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeMemoryWorkflow(wf: string, locale?: string): string {
+  switch (wf) {
+    case 'CONTENT_STUDIO':
+      return pick(locale, 'Viết nội dung (Studio)', 'Content Studio');
+    case 'CREATIVE_STRATEGY':
+      return pick(locale, 'Chiến lược nội dung', 'Creative Strategy');
+    case 'IMAGE_STUDIO':
+      return pick(locale, 'Thiết kế hình ảnh', 'Image Studio');
+    case 'VIDEO_STORYBOARD':
+      return pick(locale, 'Kịch bản video', 'Video Storyboard');
+    default:
+      return wf.replace(/_/g, ' ');
+  }
+}
+
+export function humanizePerformancePlatform(platform: string, locale?: string): string {
+  switch (platform) {
+    case 'META_ADS':
+      return pick(locale, 'Quảng cáo Facebook / Meta', 'Meta Ads');
+    case 'TIKTOK_ADS':
+      return pick(locale, 'Quảng cáo TikTok', 'TikTok Ads');
+    case 'YOUTUBE_ANALYTICS':
+      return pick(locale, 'Thống kê YouTube', 'YouTube Analytics');
+    case 'GOOGLE_ANALYTICS':
+      return 'Google Analytics';
+    case 'COMMERCE_ORDERS':
+      return pick(locale, 'Đơn hàng bán lẻ', 'Commerce Orders');
+    case 'MANUAL_ENTRY':
+      return pick(locale, 'Nhập thủ công', 'Manual Entry');
+    default:
+      return platform.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeExperimentType(type: string, locale?: string): string {
+  switch (type) {
+    case 'HOOK_VARIATION':
+      return pick(locale, 'Thử nghiệm câu mở đầu (Hook)', 'Hook Variation');
+    case 'CREATIVE_VARIATION':
+      return pick(locale, 'Thử nghiệm nội dung/hình ảnh', 'Creative Variation');
+    case 'CTA_VARIATION':
+      return pick(locale, 'Thử nghiệm lời kêu gọi (CTA)', 'CTA Variation');
+    case 'FORMAT_EXPERIMENT':
+      return pick(locale, 'Thử nghiệm định dạng', 'Format Experiment');
+    case 'AUDIENCE_EXPERIMENT':
+      return pick(locale, 'Thử nghiệm nhóm khách hàng', 'Audience Experiment');
+    default:
+      return type.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeReportType(type: string, locale?: string): string {
+  switch (type) {
+    case 'DAILY_STANDUP':
+      return pick(locale, 'Báo cáo nhanh hằng ngày', 'Daily Standup');
+    case 'WEEKLY_OPS':
+      return pick(locale, 'Báo cáo vận hành tuần', 'Weekly Ops');
+    case 'WEEKLY_SUMMARY':
+      return pick(locale, 'Tổng kết tuần', 'Weekly Summary');
+    case 'CAMPAIGN_SUMMARY':
+      return pick(locale, 'Tổng kết chiến dịch', 'Campaign Summary');
+    case 'EXECUTIVE_DIGEST':
+      return pick(locale, 'Tóm tắt cho quản lý', 'Executive Digest');
+    case 'EXPERIMENT_READOUT':
+      return pick(locale, 'Kết quả thử nghiệm', 'Experiment Readout');
+    case 'RECONCILIATION_AUDIT':
+      return pick(locale, 'Đối soát số liệu', 'Reconciliation Audit');
+    default:
+      return type.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeVocSourceType(type: string, locale?: string): string {
+  switch (type) {
+    case 'PRODUCT_REVIEW':
+      return pick(locale, 'Đánh giá sản phẩm', 'Product Review');
+    case 'SOCIAL_COMMENT':
+      return pick(locale, 'Bình luận mạng xã hội', 'Social Comment');
+    case 'CUSTOMER_FEEDBACK':
+      return pick(locale, 'Phản hồi khách hàng', 'Customer Feedback');
+    case 'SUPPORT_TICKET':
+      return pick(locale, 'Yêu cầu hỗ trợ', 'Support Ticket');
+    case 'SURVEY':
+      return pick(locale, 'Khảo sát khách hàng', 'Customer Survey');
+    default:
+      return type.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeVideoCapability(cap: string, locale?: string): string {
+  switch (cap) {
+    case 'SCRIPT_TO_VIDEO':
+      return pick(locale, 'Tạo video từ kịch bản', 'Script to Video');
+    case 'IMAGE_TO_VIDEO':
+      return pick(locale, 'Tạo video từ hình ảnh', 'Image to Video');
+    default:
+      return cap.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeVideoTransition(tr: string, locale?: string): string {
+  switch (tr) {
+    case 'CUT':
+      return pick(locale, 'Chuyển cảnh nhanh', 'Cut');
+    case 'FADE':
+      return pick(locale, 'Mờ dần (Fade)', 'Fade');
+    case 'DISSOLVE':
+      return pick(locale, 'Hòa cảnh (Dissolve)', 'Dissolve');
+    default:
+      return tr.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeTenantRole(role: string, locale?: string): string {
+  switch (role) {
+    case 'OWNER':
+      return pick(locale, 'Chủ shop', 'Owner');
+    case 'ADMIN':
+      return pick(locale, 'Quản trị viên', 'Admin');
+    case 'MARKETING_MANAGER':
+      return pick(locale, 'Quản lý Marketing', 'Marketing Manager');
+    case 'CONTENT_CREATOR':
+      return pick(locale, 'Nhân viên nội dung', 'Content Creator');
+    case 'DESIGNER':
+      return pick(locale, 'Thiết kế', 'Designer');
+    case 'VIEWER':
+      return pick(locale, 'Chỉ xem', 'Viewer');
+    default:
+      return role.replace(/_/g, ' ');
+  }
+}
+
+export function humanizeMembershipStatus(status: string, locale?: string): string {
+  switch (status) {
+    case 'ACTIVE':
+      return pick(locale, 'Đang hoạt động', 'Active');
+    case 'PENDING':
+      return pick(locale, 'Đang chờ xác nhận', 'Pending');
+    case 'INVITED':
+      return pick(locale, 'Đã gửi lời mời', 'Invited');
+    case 'REVOKED':
+      return pick(locale, 'Đã thu hồi', 'Revoked');
+    case 'EXPIRED':
+      return pick(locale, 'Đã hết hạn', 'Expired');
+    case 'SUSPENDED':
+      return pick(locale, 'Tạm khóa', 'Suspended');
     default:
       return status.replace(/_/g, ' ');
   }

@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api/api-error';
 import { apiClient } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
 import type { PageResponse } from '@/types/common.types';
@@ -8,8 +9,10 @@ import type {
   ConnectorDefinition,
   CreateConnectionPayload,
   DispatchApprovalCardResult,
+  DispatchTelegramCardPayload,
   DispatchZaloCardPayload,
   FileImportRecord,
+  LinkTelegramIdentityPayload,
   LinkZaloIdentityPayload,
   SelectTargetPayload,
   SocialPublishTarget,
@@ -17,6 +20,9 @@ import type {
   StoreCredentialsPayload,
   SyncJob,
   SyncMode,
+  TelegramBotConfigView,
+  TelegramUserIdentityLink,
+  UpsertTelegramBotPayload,
   UpsertZaloOaPayload,
   ZaloOaConfigView,
   ZaloUserIdentityLink,
@@ -226,6 +232,77 @@ export const integrationService = {
   ): Promise<DispatchApprovalCardResult> {
     const res = await apiClient.post<DispatchApprovalCardResult>(
       API_ENDPOINTS.ZALO_OA.DISPATCH_CARD(orgId, workspaceId, brandId),
+      payload
+    );
+    return res.data;
+  },
+
+  async getTelegramBotConfig(orgId: string): Promise<TelegramBotConfigView | null> {
+    try {
+      const res = await apiClient.get<TelegramBotConfigView>(
+        API_ENDPOINTS.TELEGRAM.CONFIG(orgId)
+      );
+      return res.data;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  },
+
+  async upsertTelegramBotConfig(
+    orgId: string,
+    payload: UpsertTelegramBotPayload
+  ): Promise<TelegramBotConfigView> {
+    const res = await apiClient.put<TelegramBotConfigView>(
+      API_ENDPOINTS.TELEGRAM.CONFIG(orgId),
+      payload
+    );
+    return res.data;
+  },
+
+  async updateTelegramAutoDispatch(
+    orgId: string,
+    enabled: boolean
+  ): Promise<TelegramBotConfigView> {
+    const res = await apiClient.patch<TelegramBotConfigView>(
+      API_ENDPOINTS.TELEGRAM.AUTO_DISPATCH(orgId),
+      { enabled }
+    );
+    return res.data;
+  },
+
+  async listTelegramIdentities(orgId: string): Promise<TelegramUserIdentityLink[]> {
+    const res = await apiClient.get<TelegramUserIdentityLink[]>(
+      API_ENDPOINTS.TELEGRAM.IDENTITIES(orgId)
+    );
+    return res.data;
+  },
+
+  async linkTelegramIdentity(
+    orgId: string,
+    payload: LinkTelegramIdentityPayload
+  ): Promise<TelegramUserIdentityLink> {
+    const res = await apiClient.post<TelegramUserIdentityLink>(
+      API_ENDPOINTS.TELEGRAM.LINK_IDENTITY(orgId),
+      payload
+    );
+    return res.data;
+  },
+
+  async unlinkTelegramIdentity(orgId: string, userId: string): Promise<void> {
+    await apiClient.delete(API_ENDPOINTS.TELEGRAM.UNLINK_IDENTITY(orgId, userId));
+  },
+
+  async dispatchTelegramApprovalCard(
+    orgId: string,
+    workspaceId: string,
+    brandId: string,
+    payload: DispatchTelegramCardPayload
+  ): Promise<DispatchApprovalCardResult> {
+    const res = await apiClient.post<DispatchApprovalCardResult>(
+      API_ENDPOINTS.TELEGRAM.DISPATCH_CARD(orgId, workspaceId, brandId),
       payload
     );
     return res.data;

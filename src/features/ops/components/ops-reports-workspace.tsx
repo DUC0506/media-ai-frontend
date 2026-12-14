@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { BarChart3, CheckCircle2, Flame, FileText } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { BrandSelectionGuard } from '@/features/brand-brain/components/provenanc
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import { humanizeReportType } from '@/lib/i18n/human-labels';
 import {
   useApproveWeeklyDigest,
   useGenerateOpsReport,
@@ -23,6 +24,7 @@ import type { OpsReportType } from '../types/ops.types';
 
 function OpsReportsContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('ops');
+  const locale = useLocale();
   const campaignsQuery = useCampaigns(scope);
   const campaigns = campaignsQuery.data?.content ?? [];
 
@@ -129,10 +131,14 @@ function OpsReportsContent({ scope }: { scope: BrandScope }) {
               aria-label={t('generate.typeLabel')}
               className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
             >
-              <option value="DAILY_STANDUP">DAILY_STANDUP</option>
-              <option value="WEEKLY_OPS">WEEKLY_OPS</option>
-              <option value="CAMPAIGN_SUMMARY">CAMPAIGN_SUMMARY</option>
-              <option value="EXECUTIVE_DIGEST">EXECUTIVE_DIGEST</option>
+              <option value="DAILY_STANDUP">{humanizeReportType('DAILY_STANDUP', locale)}</option>
+              <option value="WEEKLY_OPS">{humanizeReportType('WEEKLY_OPS', locale)}</option>
+              <option value="CAMPAIGN_SUMMARY">
+                {humanizeReportType('CAMPAIGN_SUMMARY', locale)}
+              </option>
+              <option value="EXECUTIVE_DIGEST">
+                {humanizeReportType('EXECUTIVE_DIGEST', locale)}
+              </option>
             </select>
 
             <select

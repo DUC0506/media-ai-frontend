@@ -22,6 +22,7 @@ import {
   Paperclip,
   Pencil,
   RefreshCw,
+  Send,
   Sparkles,
   Trash2,
   Type,
@@ -45,6 +46,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { MorningPanel } from '@/components/ui/morning-panel';
 import { useAssets, useUploadAssetDirect } from '@/features/assets/hooks/use-assets';
+import { useStartQcRun, useSubmitForApproval } from '@/features/approvals/hooks/use-approvals';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import { brandBrainService } from '@/features/brand-brain/services/brand-brain.service';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
@@ -176,6 +178,8 @@ function CampaignStudioInner({
 
   const studio = useStudioMutations(scope, campaignId);
   const uploadDirect = useUploadAssetDirect(scope);
+  const submitForApprovalMutation = useSubmitForApproval(scope, { silentError: true });
+  const startQcMutation = useStartQcRun(scope);
 
   const [initialConceptId] = React.useState<string | null>(() =>
     typeof window !== 'undefined'
@@ -604,6 +608,68 @@ function CampaignStudioInner({
       );
     } catch (err) {
       notify.error(t('errorTitle'), err instanceof ApiError ? err.message : t('genericError'));
+    }
+  };
+
+  const handleSubmitForApproval = async () => {
+    if (!activeItem || !latestRevision) return;
+    const notifySubmitted = () => {
+      upsertItems(campaignId, [{ ...activeItem, status: 'IN_REVIEW' }]);
+      void workspaceQuery.refetch();
+      notify.success(
+        isEn ? 'Submitted for approval!' : 'Đã gửi duyệt!',
+        isEn
+          ? 'Approval card sent to Telegram (if connected) and Approvals Inbox.'
+          : 'Thẻ duyệt đã tự động gửi sang Telegram (nếu đã kết nối) và Hộp thư Duyệt bài.'
+      );
+    };
+    try {
+      await submitForApprovalMutation.mutateAsync({
+        itemId: activeItem.id,
+        revisionNo: latestRevision.revisionNo,
+      });
+      notifySubmitted();
+    } catch (err) {
+      if (err instanceof ApiError && /qc run is required/i.test(err.message)) {
+        try {
+          const qcResult = await startQcMutation.mutateAsync({
+            itemId: activeItem.id,
+            revNo: latestRevision.revisionNo,
+            payload: {
+              executionMode: 'DETERMINISTIC_ONLY',
+              checkTypes: ['VIETNAMESE_COPY', 'CHANNEL_SPEC', 'BRAND_GOVERNANCE'],
+            },
+          });
+          const hasUnresolvedBlock = qcResult.findings.some(
+            (f) => f.severity === 'BLOCK' && f.outcome !== 'PASS'
+          );
+          const qcPassing =
+            (qcResult.run.status === 'PASSED' ||
+              qcResult.run.status === 'PASSED_WITH_WARNINGS') &&
+            !hasUnresolvedBlock;
+          if (!qcPassing) {
+            notify.error(
+              t('errorTitle'),
+              isEn
+                ? 'Quality Check found blocking issues. Please review in Approvals -> Quality Check.'
+                : 'Kiểm tra chất lượng phát hiện lỗi cần sửa. Vui lòng xem chi tiết ở Hộp thư Duyệt bài.'
+            );
+            return;
+          }
+          await submitForApprovalMutation.mutateAsync({
+            itemId: activeItem.id,
+            revisionNo: latestRevision.revisionNo,
+          });
+          notifySubmitted();
+        } catch (qcErr) {
+          notify.error(
+            t('errorTitle'),
+            qcErr instanceof ApiError ? qcErr.message : 'Unable to run QC & submit for approval'
+          );
+        }
+        return;
+      }
+      notify.error(t('errorTitle'), err instanceof ApiError ? err.message : 'Unable to submit for approval');
     }
   };
 
@@ -1471,12 +1537,42 @@ function CampaignStudioInner({
                             </Link>
                           </div>
                         </>
+                      ) : effectiveStatus === 'IN_REVIEW' ? (
+                        <>
+                          <div className="flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                            <Send className="h-4 w-4 shrink-0" />
+                            <span>
+                              {isEn
+                                ? 'Waiting for approval (sent to Telegram & Approvals Inbox)'
+                                : 'Đang chờ duyệt (đã gửi sang Telegram & Hộp thư Duyệt bài)'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {draftBody.trim() && (
+                              <Button
+                                type="button"
+                                variant="soft"
+                                size="sm"
+                                onClick={() => void handleCopyText()}
+                              >
+                                <Copy className="mr-1.5 h-3.5 w-3.5" />
+                                {isEn ? 'Copy' : 'Copy chữ'}
+                              </Button>
+                            )}
+                            <Link href={`/approvals?itemId=${activeItem.id}`}>
+                              <Button type="button" variant="outline" size="sm">
+                                {isEn ? 'Open Approvals Inbox' : 'Mở Hộp thư Duyệt bài'}
+                                <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                              </Button>
+                            </Link>
+                          </div>
+                        </>
                       ) : (
                         <>
                           <p className="text-xs text-[var(--text-body)]">
                             {isEn
-                              ? 'Happy with the preview? Approve to unlock scheduling.'
-                              : 'Ưng ý với bản xem trước? Bấm Chốt bài để lên lịch đăng.'}
+                              ? 'Happy with the preview? Submit for Telegram/Web approval or approve directly.'
+                              : 'Ưng ý với bản xem trước? Gửi duyệt sang Telegram/Hộp thư duyệt hoặc chốt nhanh.'}
                           </p>
                           <div className="flex flex-wrap items-center gap-2">
                             {draftBody.trim() && (
@@ -1488,6 +1584,24 @@ function CampaignStudioInner({
                               >
                                 <Copy className="mr-1.5 h-3.5 w-3.5" />
                                 {isEn ? 'Copy' : 'Copy chữ'}
+                              </Button>
+                            )}
+                            {latestRevision && (
+                              <Button
+                                type="button"
+                                variant="soft"
+                                size="sm"
+                                disabled={
+                                  submitForApprovalMutation.isPending || startQcMutation.isPending
+                                }
+                                onClick={() => void handleSubmitForApproval()}
+                              >
+                                {(submitForApprovalMutation.isPending || startQcMutation.isPending) ? (
+                                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Send className="mr-1.5 h-3.5 w-3.5" />
+                                )}
+                                {isEn ? 'Submit for Approval' : 'Gửi duyệt'}
                               </Button>
                             )}
                             {activeStates?.canReject && (

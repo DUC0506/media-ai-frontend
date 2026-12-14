@@ -38,15 +38,38 @@ export function useCreateApprovalWorkflow(scope: BrandScope | null) {
   });
 }
 
+export function useDeleteApprovalWorkflow(scope: BrandScope | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (templateId: string) => approvalService.deleteWorkflowTemplate(scope!, templateId),
+    onSuccess: async () => {
+      if (scope) {
+        await qc.invalidateQueries({ queryKey: queryKeys.approvals.workflows(scope.brandId) });
+      }
+    },
+  });
+}
+
 export function useApprovalHistory(scope: BrandScope | null, itemId: string | null) {
   return useQuery({
     queryKey: queryKeys.approvals.history(scope?.brandId ?? 'none', itemId ?? 'none'),
     queryFn: () => approvalService.getApprovalHistory(scope!, itemId!),
     enabled: Boolean(scope && itemId),
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) => {
+      const instances = query.state.data?.approvalInstances ?? [];
+      const hasPending = instances.some(
+        (entry) => entry.instance.status === 'IN_PROGRESS' || entry.instance.status === 'PENDING'
+      );
+      return hasPending ? 4000 : false;
+    },
   });
 }
 
-export function useSubmitForApproval(scope: BrandScope | null) {
+export function useSubmitForApproval(
+  scope: BrandScope | null,
+  options?: { silentError?: boolean }
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (params: { itemId: string; revisionNo: number }) =>
@@ -54,6 +77,7 @@ export function useSubmitForApproval(scope: BrandScope | null) {
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: queryKeys.approvals.all });
     },
+    ...(options?.silentError ? { onError: () => {} } : {}),
   });
 }
 
@@ -79,7 +103,10 @@ export function useRejectStep(scope: BrandScope | null) {
   });
 }
 
-export function useMarkReadyToPublish(scope: BrandScope | null) {
+export function useMarkReadyToPublish(
+  scope: BrandScope | null,
+  options?: { silentError?: boolean }
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (params: { itemId: string; payload: MarkReadyPayload }) =>
@@ -87,6 +114,7 @@ export function useMarkReadyToPublish(scope: BrandScope | null) {
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: queryKeys.approvals.all });
     },
+    ...(options?.silentError ? { onError: () => {} } : {}),
   });
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { FileSpreadsheet, MessageCircle, Plug, Share2 } from 'lucide-react';
+import { FileSpreadsheet, MessageCircle, Plug, Send, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { Badge } from '@/components/ui/badge';
@@ -11,16 +11,20 @@ import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
 import { useConnections } from '../hooks/use-integrations';
 import { ConnectionsPanel } from './connections-panel';
 import { FileImportsPanel } from './file-imports-panel';
+import { TelegramBotPanel } from './telegram-bot-panel';
 import { ZaloOaPanel } from './zalo-oa-panel';
 
-type WorkspaceTab = 'connections' | 'zalo' | 'imports';
+type WorkspaceTab = 'connections' | 'telegram' | 'zalo' | 'imports';
 
 const subscribeNoop = () => () => {};
 
 function getTabFromLocation(): WorkspaceTab | null {
   if (typeof window === 'undefined') return null;
   const tabParam = new URLSearchParams(window.location.search).get('tab');
-  return tabParam === 'zalo' || tabParam === 'connections' || tabParam === 'imports'
+  return tabParam === 'telegram' ||
+    tabParam === 'zalo' ||
+    tabParam === 'connections' ||
+    tabParam === 'imports'
     ? tabParam
     : null;
 }
@@ -76,6 +80,12 @@ export function IntegrationsWorkspace() {
       badge: activeCount > 0 ? t('activeCountBadge', { count: activeCount }) : undefined,
     },
     {
+      id: 'telegram',
+      icon: Send,
+      title: t('tabs.telegram'),
+      subtitle: t('tabHints.telegram'),
+    },
+    {
       id: 'zalo',
       icon: MessageCircle,
       title: t('tabs.zalo'),
@@ -118,8 +128,8 @@ export function IntegrationsWorkspace() {
         )}
       </div>
 
-      {/* 3 Visual Tab Cards */}
-      <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label={t('title')}>
+      {/* 4 Visual Tab Cards */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label={t('title')}>
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -169,6 +179,13 @@ export function IntegrationsWorkspace() {
           workspaceId={activeWorkspaceId}
           brandId={activeBrandId}
           brandName={activeBrandName}
+        />
+      )}
+      {activeTab === 'telegram' && (
+        <TelegramBotPanel
+          orgId={activeOrgId}
+          workspaceId={activeWorkspaceId}
+          brandId={activeBrandId}
         />
       )}
       {activeTab === 'zalo' && (

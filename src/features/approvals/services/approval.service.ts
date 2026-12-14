@@ -45,6 +45,17 @@ export const approvalService = {
     return res.data;
   },
 
+  async deleteWorkflowTemplate(scope: BrandScope, templateId: string): Promise<void> {
+    await apiClient.delete(
+      API_ENDPOINTS.APPROVALS.DELETE_WORKFLOW(
+        scope.orgId,
+        scope.workspaceId,
+        scope.brandId,
+        templateId
+      )
+    );
+  },
+
   async submitForApproval(
     scope: BrandScope,
     itemId: string,

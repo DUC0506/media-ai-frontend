@@ -12,7 +12,7 @@ import {
   SlidersHorizontal,
   UploadCloud,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import { humanizeAssetStatus, humanizeAssetType } from '@/lib/i18n/human-labels';
 import {
   useAssetFolders,
   useAssets,
@@ -51,6 +52,7 @@ function getAssetIcon(assetType: string) {
 
 function AssetLibraryContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('assets');
+  const locale = useLocale();
   const [selectedFolderId, setSelectedFolderId] = React.useState<string | null>(null);
   const [assetTypeFilter, setAssetTypeFilter] = React.useState<AssetType | ''>('');
   const [statusFilter, setStatusFilter] = React.useState<AssetStatus | ''>('');
@@ -197,10 +199,10 @@ function AssetLibraryContent({ scope }: { scope: BrandScope }) {
                 className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)]"
               >
                 <option value="">{t('filters.allTypes')}</option>
-                <option value="IMAGE">IMAGE</option>
-                <option value="VIDEO">VIDEO</option>
-                <option value="DOCUMENT">DOCUMENT</option>
-                <option value="AUDIO">AUDIO</option>
+                <option value="IMAGE">{humanizeAssetType('IMAGE', locale)}</option>
+                <option value="VIDEO">{humanizeAssetType('VIDEO', locale)}</option>
+                <option value="DOCUMENT">{humanizeAssetType('DOCUMENT', locale)}</option>
+                <option value="AUDIO">{humanizeAssetType('AUDIO', locale)}</option>
               </select>
 
               <select
@@ -213,9 +215,11 @@ function AssetLibraryContent({ scope }: { scope: BrandScope }) {
                 className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)]"
               >
                 <option value="">{t('filters.allStatuses')}</option>
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="PENDING_UPLOAD">PENDING_UPLOAD</option>
-                <option value="ARCHIVED">ARCHIVED</option>
+                <option value="ACTIVE">{humanizeAssetStatus('ACTIVE', locale)}</option>
+                <option value="PENDING_UPLOAD">
+                  {humanizeAssetStatus('PENDING_UPLOAD', locale)}
+                </option>
+                <option value="ARCHIVED">{humanizeAssetStatus('ARCHIVED', locale)}</option>
               </select>
             </CardContent>
           </Card>

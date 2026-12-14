@@ -6,11 +6,14 @@ import { integrationService } from '../services/integration.service';
 import type {
   CompleteOAuthCallbackPayload,
   CreateConnectionPayload,
+  DispatchTelegramCardPayload,
   DispatchZaloCardPayload,
+  LinkTelegramIdentityPayload,
   LinkZaloIdentityPayload,
   SelectTargetPayload,
   StoreCredentialsPayload,
   SyncMode,
+  UpsertTelegramBotPayload,
   UpsertZaloOaPayload,
 } from '../types/integration.types';
 
@@ -220,5 +223,84 @@ export function useDispatchZaloApprovalCard(
   return useMutation({
     mutationFn: (payload: DispatchZaloCardPayload) =>
       integrationService.dispatchZaloApprovalCard(orgId!, workspaceId!, brandId!, payload),
+  });
+}
+
+export function useTelegramBotConfig(orgId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.telegram.config(orgId ?? 'none'),
+    queryFn: () => integrationService.getTelegramBotConfig(orgId!),
+    enabled: Boolean(orgId),
+    retry: false,
+  });
+}
+
+export function useUpsertTelegramBotConfig(orgId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpsertTelegramBotPayload) =>
+      integrationService.upsertTelegramBotConfig(orgId!, payload),
+    onSuccess: async () => {
+      if (orgId) {
+        await qc.invalidateQueries({ queryKey: queryKeys.telegram.config(orgId) });
+      }
+    },
+  });
+}
+
+export function useUpdateTelegramAutoDispatch(orgId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: boolean) =>
+      integrationService.updateTelegramAutoDispatch(orgId!, enabled),
+    onSuccess: async () => {
+      if (orgId) {
+        await qc.invalidateQueries({ queryKey: queryKeys.telegram.config(orgId) });
+      }
+    },
+  });
+}
+
+export function useTelegramIdentities(orgId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.telegram.identities(orgId ?? 'none'),
+    queryFn: () => integrationService.listTelegramIdentities(orgId!),
+    enabled: Boolean(orgId),
+  });
+}
+
+export function useLinkTelegramIdentity(orgId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: LinkTelegramIdentityPayload) =>
+      integrationService.linkTelegramIdentity(orgId!, payload),
+    onSuccess: async () => {
+      if (orgId) {
+        await qc.invalidateQueries({ queryKey: queryKeys.telegram.identities(orgId) });
+      }
+    },
+  });
+}
+
+export function useUnlinkTelegramIdentity(orgId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => integrationService.unlinkTelegramIdentity(orgId!, userId),
+    onSuccess: async () => {
+      if (orgId) {
+        await qc.invalidateQueries({ queryKey: queryKeys.telegram.identities(orgId) });
+      }
+    },
+  });
+}
+
+export function useDispatchTelegramApprovalCard(
+  orgId: string | null,
+  workspaceId: string | null,
+  brandId: string | null
+) {
+  return useMutation({
+    mutationFn: (payload: DispatchTelegramCardPayload) =>
+      integrationService.dispatchTelegramApprovalCard(orgId!, workspaceId!, brandId!, payload),
   });
 }

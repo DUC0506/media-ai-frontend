@@ -13,7 +13,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,6 +21,11 @@ import { Input } from '@/components/ui/input';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import {
+  humanizeExperimentType,
+  humanizePerformancePlatform,
+  humanizeReportType,
+} from '@/lib/i18n/human-labels';
 import {
   useAcceptRecommendation,
   useAcknowledgeAlert,
@@ -76,6 +81,7 @@ function nextTransitionTarget(status: ExperimentStatus): ExperimentStatus | null
 
 function PerformanceContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('performance');
+  const locale = useLocale();
   const [activeTab, setActiveTab] = React.useState<
     'sources' | 'signals' | 'experiments' | 'recommendations'
   >('sources');
@@ -314,12 +320,24 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                       onChange={(e) => setPlatform(e.target.value as SourcePlatform)}
                       className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
                     >
-                      <option value="META_ADS">META_ADS</option>
-                      <option value="TIKTOK_ADS">TIKTOK_ADS</option>
-                      <option value="YOUTUBE_ANALYTICS">YOUTUBE_ANALYTICS</option>
-                      <option value="GOOGLE_ANALYTICS">GOOGLE_ANALYTICS</option>
-                      <option value="COMMERCE_ORDERS">COMMERCE_ORDERS</option>
-                      <option value="MANUAL_ENTRY">MANUAL_ENTRY</option>
+                      <option value="META_ADS">
+                        {humanizePerformancePlatform('META_ADS', locale)}
+                      </option>
+                      <option value="TIKTOK_ADS">
+                        {humanizePerformancePlatform('TIKTOK_ADS', locale)}
+                      </option>
+                      <option value="YOUTUBE_ANALYTICS">
+                        {humanizePerformancePlatform('YOUTUBE_ANALYTICS', locale)}
+                      </option>
+                      <option value="GOOGLE_ANALYTICS">
+                        {humanizePerformancePlatform('GOOGLE_ANALYTICS', locale)}
+                      </option>
+                      <option value="COMMERCE_ORDERS">
+                        {humanizePerformancePlatform('COMMERCE_ORDERS', locale)}
+                      </option>
+                      <option value="MANUAL_ENTRY">
+                        {humanizePerformancePlatform('MANUAL_ENTRY', locale)}
+                      </option>
                     </select>
                   </div>
                   <div className="space-y-1">
@@ -711,11 +729,21 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                   onChange={(e) => setExpType(e.target.value as ExperimentType)}
                   className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
                 >
-                  <option value="HOOK_VARIATION">HOOK_VARIATION</option>
-                  <option value="CREATIVE_VARIATION">CREATIVE_VARIATION</option>
-                  <option value="CTA_VARIATION">CTA_VARIATION</option>
-                  <option value="FORMAT_EXPERIMENT">FORMAT_EXPERIMENT</option>
-                  <option value="AUDIENCE_EXPERIMENT">AUDIENCE_EXPERIMENT</option>
+                  <option value="HOOK_VARIATION">
+                    {humanizeExperimentType('HOOK_VARIATION', locale)}
+                  </option>
+                  <option value="CREATIVE_VARIATION">
+                    {humanizeExperimentType('CREATIVE_VARIATION', locale)}
+                  </option>
+                  <option value="CTA_VARIATION">
+                    {humanizeExperimentType('CTA_VARIATION', locale)}
+                  </option>
+                  <option value="FORMAT_EXPERIMENT">
+                    {humanizeExperimentType('FORMAT_EXPERIMENT', locale)}
+                  </option>
+                  <option value="AUDIENCE_EXPERIMENT">
+                    {humanizeExperimentType('AUDIENCE_EXPERIMENT', locale)}
+                  </option>
                 </select>
                 <Input
                   value={expMetric}
@@ -899,10 +927,18 @@ function PerformanceContent({ scope }: { scope: BrandScope }) {
                   onChange={(e) => setReportType(e.target.value as PerformanceReportType)}
                   className="h-9 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
                 >
-                  <option value="WEEKLY_SUMMARY">WEEKLY_SUMMARY</option>
-                  <option value="EXECUTIVE_DIGEST">EXECUTIVE_DIGEST</option>
-                  <option value="EXPERIMENT_READOUT">EXPERIMENT_READOUT</option>
-                  <option value="RECONCILIATION_AUDIT">RECONCILIATION_AUDIT</option>
+                  <option value="WEEKLY_SUMMARY">
+                    {humanizeReportType('WEEKLY_SUMMARY', locale)}
+                  </option>
+                  <option value="EXECUTIVE_DIGEST">
+                    {humanizeReportType('EXECUTIVE_DIGEST', locale)}
+                  </option>
+                  <option value="EXPERIMENT_READOUT">
+                    {humanizeReportType('EXPERIMENT_READOUT', locale)}
+                  </option>
+                  <option value="RECONCILIATION_AUDIT">
+                    {humanizeReportType('RECONCILIATION_AUDIT', locale)}
+                  </option>
                 </select>
                 <Input
                   value={reportTitle}

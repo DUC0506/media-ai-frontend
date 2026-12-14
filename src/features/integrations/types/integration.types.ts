@@ -169,3 +169,46 @@ export interface DispatchZaloCardPayload {
   title?: string;
   subtitle?: string;
 }
+
+export interface TelegramBotConfigView {
+  id: string;
+  organizationId: string;
+  botUsername: string;
+  active: boolean;
+  updatedAt: string;
+  webhookAutoConfigured?: boolean;
+  connectionMode?: string;
+  autoDispatchEnabled?: boolean;
+}
+
+export interface TelegramUserIdentityLink {
+  id: string;
+  organizationId: string;
+  userId: string;
+  telegramUserId: string;
+  telegramChatId: string;
+  active: boolean;
+  linkedAt: string;
+  revokedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertTelegramBotPayload {
+  botUsername?: string;
+  botToken?: string;
+  webhookSecret?: string;
+}
+
+export interface LinkTelegramIdentityPayload {
+  userId?: string;
+  telegramUserId: string;
+  telegramChatId?: string;
+}
+
+export interface DispatchTelegramCardPayload {
+  approvalStepId: string;
+  targetUserId: string;
+  title?: string;
+  subtitle?: string;
+}

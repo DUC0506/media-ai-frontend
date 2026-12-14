@@ -4,7 +4,6 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  BarChart3,
   Brain,
   CalendarDays,
   CheckSquare,
@@ -22,6 +21,7 @@ import {
   Settings,
   Sparkles,
   Video,
+  Workflow,
   X,
   Zap,
 } from 'lucide-react';
@@ -122,15 +122,17 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
         { key: 'calendar', href: '/calendar', icon: CalendarDays },
         { key: 'integrations', href: '/channels', icon: Plug },
         { key: 'tasks', href: '/tasks', icon: KanbanSquare },
+        { key: 'workflows', href: '/workflows', icon: Workflow },
       ],
     },
-    {
-      labelKey: 'groups.insights',
-      items: [
-        { key: 'opsReports', href: '/ops/reports', icon: BarChart3 },
-        ...(!isSmePlan ? [{ key: 'intelligence', href: '/intelligence', icon: Zap }] : []),
-      ],
-    },
+    ...(!isSmePlan
+      ? [
+          {
+            labelKey: 'groups.insights',
+            items: [{ key: 'intelligence', href: '/intelligence', icon: Zap }],
+          },
+        ]
+      : []),
     ...(advancedMode
       ? [
           {
@@ -146,8 +148,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
 
   const isSettingsActive =
     pathname.startsWith('/settings') ||
-    pathname.startsWith('/governance') ||
-    pathname.startsWith('/workflows');
+    pathname.startsWith('/governance');
 
   const handleLogout = async () => {
     await authService.logout();

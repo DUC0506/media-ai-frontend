@@ -160,6 +160,11 @@ export const queryKeys = {
     all: ['zaloOa'] as const,
     identities: (orgId: string) => [...queryKeys.zaloOa.all, orgId, 'identities'] as const,
   },
+  telegram: {
+    all: ['telegram'] as const,
+    config: (orgId: string) => [...queryKeys.telegram.all, orgId, 'config'] as const,
+    identities: (orgId: string) => [...queryKeys.telegram.all, orgId, 'identities'] as const,
+  },
   tasks: {
     all: ['tasks'] as const,
     list: (brandId: string, filtersKey: string) =>

@@ -2,11 +2,19 @@
 
 import * as React from 'react';
 import { ShieldCheck, Sparkles } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
+import {
+  humanizeChannel,
+  humanizeCreativeFormat,
+  humanizeGovernanceSeverity,
+  humanizeQcCheckType,
+  humanizeQcMode,
+  humanizeQcStatus,
+} from '@/lib/i18n/human-labels';
 import {
   useChannelSpecs,
   useQcRunDetail,
@@ -41,6 +49,7 @@ export function QcScorecardPanel({
   revisionNo: number;
 }) {
   const t = useTranslations('approvals.qc');
+  const locale = useLocale();
   const [executionMode, setExecutionMode] = React.useState<QcExecutionMode>('DETERMINISTIC_ONLY');
   const [selectedChecks, setSelectedChecks] = React.useState<QcCheckType[]>([
     'VIETNAMESE_COPY',
@@ -113,8 +122,10 @@ export function QcScorecardPanel({
                 onChange={(e) => setExecutionMode(e.target.value as QcExecutionMode)}
                 className="h-10 w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
               >
-                <option value="DETERMINISTIC_ONLY">DETERMINISTIC_ONLY</option>
-                <option value="HYBRID">HYBRID</option>
+                <option value="DETERMINISTIC_ONLY">
+                  {humanizeQcMode('DETERMINISTIC_ONLY', locale)}
+                </option>
+                <option value="HYBRID">{humanizeQcMode('HYBRID', locale)}</option>
               </select>
             </div>
 
@@ -140,13 +151,13 @@ export function QcScorecardPanel({
                   key={check}
                   type="button"
                   onClick={() => toggleCheck(check)}
-                  className={`rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer ${
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                     active
                       ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-body)]'
                   }`}
                 >
-                  {check}
+                  {humanizeQcCheckType(check, locale)}
                 </button>
               );
             })}
@@ -161,13 +172,13 @@ export function QcScorecardPanel({
                     key={run.id}
                     type="button"
                     onClick={() => setSelectedRunId(run.id)}
-                    className={`rounded-[10px] border px-2.5 py-1.5 font-mono text-[11px] cursor-pointer ${
+                    className={`rounded-[10px] border px-2.5 py-1.5 text-[11px] font-medium cursor-pointer ${
                       (selectedRunId ?? activeDetail?.run.id) === run.id
                         ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)]/40'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
                     }`}
                   >
-                    {run.executionMode} · {run.status}
+                    {humanizeQcMode(run.executionMode, locale)} · {humanizeQcStatus(run.status, locale)}
                   </button>
                 ))}
               </div>
@@ -179,10 +190,10 @@ export function QcScorecardPanel({
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
                   <Badge variant={activeDetail.run.status === 'PASSED' ? 'mint' : 'apricot'}>
-                    {activeDetail.run.status}
+                    {humanizeQcStatus(activeDetail.run.status, locale)}
                   </Badge>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                    {activeDetail.run.executionMode}
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {humanizeQcMode(activeDetail.run.executionMode, locale)}
                   </span>
                 </div>
                 <span className="font-mono text-[11px] text-[var(--text-muted)]">
@@ -200,11 +211,15 @@ export function QcScorecardPanel({
                       className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 text-xs"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline" className="font-mono text-[10px]">
-                          {f.checkType}
+                        <Badge variant="outline" className="text-[10px]">
+                          {humanizeQcCheckType(f.checkType, locale)}
                         </Badge>
-                        <Badge variant={getOutcomeVariant(f.outcome)}>{f.outcome}</Badge>
-                        <Badge variant="outline">{f.severity}</Badge>
+                        <Badge variant={getOutcomeVariant(f.outcome)}>
+                          {humanizeQcStatus(f.outcome, locale)}
+                        </Badge>
+                        <Badge variant="outline">
+                          {humanizeGovernanceSeverity(f.severity, locale)}
+                        </Badge>
                       </div>
                       <p className="mt-1.5 text-[var(--text-primary)]">{f.message}</p>
                     </div>
@@ -223,8 +238,9 @@ export function QcScorecardPanel({
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {specs.map((sp) => (
-              <Badge key={sp.id} variant="outline" className="font-mono text-[11px]">
-                {sp.channel} · {sp.formatType} (v{sp.versionNo})
+              <Badge key={sp.id} variant="outline" className="text-[11px]">
+                {humanizeChannel(sp.channel, locale)} · {humanizeCreativeFormat(sp.formatType, locale)} (v
+                {sp.versionNo})
               </Badge>
             ))}
           </CardContent>
