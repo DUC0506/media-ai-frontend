@@ -76,9 +76,13 @@ function toLocalDateTimeStr(d: Date): string {
 export function SchedulePublishForm({
   scope,
   initialItemId,
+  initialScheduledAt,
+  initialChannel,
 }: {
   scope: BrandScope;
   initialItemId?: string | null;
+  initialScheduledAt?: string | null;
+  initialChannel?: string | null;
 }) {
   const t = useTranslations('calendar.form');
   const locale = useLocale();
@@ -131,9 +135,28 @@ export function SchedulePublishForm({
 
   const [creativeItemId, setCreativeItemId] = React.useState('');
   const [revisionNo, setRevisionNo] = React.useState(1);
-  const [channel, setChannel] = React.useState('');
+  const [channel, setChannel] = React.useState(() => normalizePublishChannel(initialChannel) ?? '');
   const [connectionId, setConnectionId] = React.useState('');
-  const [scheduledLocal, setScheduledLocal] = React.useState('');
+  const [scheduledLocal, setScheduledLocal] = React.useState(() => {
+    if (!initialScheduledAt) return '';
+    const d = new Date(initialScheduledAt);
+    return Number.isNaN(d.getTime()) ? '' : toLocalDateTimeStr(d);
+  });
+
+  React.useEffect(() => {
+    if (!initialScheduledAt) return;
+    const d = new Date(initialScheduledAt);
+    if (!Number.isNaN(d.getTime())) {
+      setScheduledLocal((prev) => prev || toLocalDateTimeStr(d));
+    }
+  }, [initialScheduledAt]);
+
+  React.useEffect(() => {
+    const normalized = normalizePublishChannel(initialChannel);
+    if (normalized) {
+      setChannel((prev) => prev || normalized);
+    }
+  }, [initialChannel]);
   const [youtubeTitle, setYoutubeTitle] = React.useState('');
   const [youtubePrivacy, setYoutubePrivacy] = React.useState<'private' | 'unlisted' | 'public'>('private');
   const [tiktokPrivacy, setTiktokPrivacy] = React.useState<

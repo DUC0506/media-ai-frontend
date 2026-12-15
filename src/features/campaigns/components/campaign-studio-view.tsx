@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useQueries } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -62,6 +63,7 @@ import {
   useCreativeRevisions,
   useStudioMutations,
 } from '../hooks/use-campaigns';
+import { useContentPlans, useLinkCreativeToPlanItem } from '../hooks/use-content-plan';
 import { campaignService } from '../services/campaign.service';
 import {
   deriveNormalizedStates,
@@ -137,11 +139,21 @@ function CampaignStudioInner({
   );
 
   const [filterChannel, setFilterChannel] = React.useState<string>('ALL');
-  const filteredItems = React.useMemo(
-    () =>
-      topLevelItems.filter((it) => filterChannel === 'ALL' || it.channel === filterChannel),
-    [filterChannel, topLevelItems]
-  );
+  const [filterConceptId, setFilterConceptId] = React.useState<string>('ALL');
+  const [sortOrder, setSortOrder] = React.useState<'newest' | 'oldest'>('newest');
+  const filteredItems = React.useMemo(() => {
+    const filtered = topLevelItems.filter((it) => {
+      if (filterChannel !== 'ALL' && it.channel !== filterChannel) return false;
+      if (filterConceptId === 'NONE') return !it.conceptId;
+      if (filterConceptId !== 'ALL' && it.conceptId !== filterConceptId) return false;
+      return true;
+    });
+    return [...filtered].sort((a, b) => {
+      const ta = new Date(a.createdAt).getTime();
+      const tb = new Date(b.createdAt).getTime();
+      return sortOrder === 'newest' ? tb - ta : ta - tb;
+    });
+  }, [filterChannel, filterConceptId, sortOrder, topLevelItems]);
 
   const [selectedItemId, setSelectedItemId] = React.useState<string | null>(null);
   const activeItem =
@@ -177,19 +189,138 @@ function CampaignStudioInner({
   });
 
   const studio = useStudioMutations(scope, campaignId);
+  const linkCreativeMutation = useLinkCreativeToPlanItem(scope, campaignId);
   const uploadDirect = useUploadAssetDirect(scope);
   const submitForApprovalMutation = useSubmitForApproval(scope, { silentError: true });
   const startQcMutation = useStartQcRun(scope);
 
-  const [initialConceptId] = React.useState<string | null>(() =>
-    typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('conceptId')
-      : null
+  const searchParams = useSearchParams();
+  const slotConceptId = searchParams.get('conceptId');
+  const slotChannel = searchParams.get('channel');
+  const slotFormatType = searchParams.get('formatType');
+  const slotVisualCountParam = Number(searchParams.get('visualCount') ?? '1');
+  const slotVisualCount = Number.isFinite(slotVisualCountParam)
+    ? Math.min(4, Math.max(0, slotVisualCountParam))
+    : 1;
+  const slotIncludeVisual =
+    searchParams.get('includeVisual') !== '0' && slotVisualCount > 0;
+  const slotNote = searchParams.get('note');
+  const slotOrder = searchParams.get('slotOrder');
+  const slotPlanId = searchParams.get('planId');
+  const slotPlanItemId = searchParams.get('planItemId');
+  const slotPlannedPublishAt = searchParams.get('plannedPublishAt');
+  const urlItemId = searchParams.get('itemId');
+  const searchParamsKey = searchParams.toString();
+
+  const plansQuery = useContentPlans(slotPlanId ? scope : null, campaignId);
+  const activePlanDetail = React.useMemo(
+    () => (slotPlanId ? (plansQuery.data ?? []).find((p) => p.plan.id === slotPlanId) ?? null : null),
+    [plansQuery.data, slotPlanId]
   );
 
   // Create Post Modal state
-  const [createOpen, setCreateOpen] = React.useState(() => Boolean(initialConceptId));
+  const [createOpen, setCreateOpen] = React.useState(false);
   const [createInitialMode, setCreateInitialMode] = React.useState<CreationMode>('post_with_image');
+  const [slotBannerDismissed, setSlotBannerDismissed] = React.useState(false);
+  const [plannedAtByItemId, setPlannedAtByItemId] = React.useState<Record<string, string>>({});
+  const [activePlanItemId, setActivePlanItemId] = React.useState<string | null>(slotPlanItemId);
+  const autoOpenedKeyRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    if (urlItemId) {
+      setSelectedItemId(urlItemId);
+    }
+  }, [urlItemId]);
+
+  React.useEffect(() => {
+    if (slotPlanItemId) {
+      setActivePlanItemId(slotPlanItemId);
+    }
+  }, [slotPlanItemId]);
+
+  React.useEffect(() => {
+    if (!activePlanDetail || activePlanItemId) return;
+    const firstPending =
+      activePlanDetail.items.find((it) => !it.creativeItemId) ?? activePlanDetail.items[0];
+    if (firstPending) {
+      setActivePlanItemId(firstPending.id);
+    }
+  }, [activePlanDetail, activePlanItemId]);
+
+  const currentPlanSlot = React.useMemo(
+    () =>
+      activePlanDetail?.items.find((it) => it.id === activePlanItemId) ??
+      activePlanDetail?.items.find((it) => !it.creativeItemId) ??
+      activePlanDetail?.items[0] ??
+      null,
+    [activePlanDetail, activePlanItemId]
+  );
+
+  const nextPendingPlanSlot = React.useMemo(() => {
+    if (!activePlanDetail) return null;
+    const itemsList = activePlanDetail.items;
+    const curIdx = currentPlanSlot ? itemsList.findIndex((it) => it.id === currentPlanSlot.id) : -1;
+    const afterCurrent = itemsList.slice(curIdx + 1).find((it) => !it.creativeItemId);
+    if (afterCurrent) return afterCurrent;
+    return itemsList.find((it) => !it.creativeItemId && it.id !== currentPlanSlot?.id) ?? null;
+  }, [activePlanDetail, currentPlanSlot]);
+
+  const effectivePlanId = activePlanDetail?.plan.id ?? slotPlanId;
+  const effectivePlanItemId = currentPlanSlot?.id ?? slotPlanItemId;
+  const effectiveConceptId = currentPlanSlot?.conceptId ?? slotConceptId;
+  const effectiveChannel = currentPlanSlot?.channel ?? slotChannel;
+  const effectiveFormatType = currentPlanSlot?.formatType ?? slotFormatType;
+  const effectiveIncludeVisual = currentPlanSlot ? currentPlanSlot.visualCount > 0 : slotIncludeVisual;
+  const effectiveVisualCount = currentPlanSlot
+    ? Math.max(1, currentPlanSlot.visualCount)
+    : Math.max(1, slotVisualCount);
+  const effectiveNote = currentPlanSlot?.angleNote ?? slotNote;
+  const effectiveSlotOrder = currentPlanSlot ? String(currentPlanSlot.slotOrder) : slotOrder;
+  const effectivePlannedPublishAt = currentPlanSlot?.plannedPublishAt ?? slotPlannedPublishAt;
+
+  React.useEffect(() => {
+    if (urlItemId) return;
+    if (activePlanDetail && currentPlanSlot) {
+      const key = `plan:${activePlanDetail.plan.id}:slot:${currentPlanSlot.id}`;
+      if (autoOpenedKeyRef.current === key) return;
+      autoOpenedKeyRef.current = key;
+      setSlotBannerDismissed(false);
+      if (!currentPlanSlot.creativeItemId) {
+        setCreateInitialMode(currentPlanSlot.includeVisual ? 'post_with_image' : 'text_only');
+        setCreateOpen(true);
+      } else {
+        setSelectedItemId(currentPlanSlot.creativeItemId);
+      }
+      return;
+    }
+    if (!slotConceptId || slotPlanId) return;
+    if (autoOpenedKeyRef.current === searchParamsKey) return;
+    autoOpenedKeyRef.current = searchParamsKey;
+    setSlotBannerDismissed(false);
+    setCreateInitialMode(slotIncludeVisual ? 'post_with_image' : 'text_only');
+    setCreateOpen(true);
+  }, [
+    urlItemId,
+    activePlanDetail,
+    currentPlanSlot,
+    slotConceptId,
+    slotPlanId,
+    slotIncludeVisual,
+    searchParamsKey,
+  ]);
+
+  const openPlanSlotInStudio = React.useCallback(
+    (slot: NonNullable<typeof currentPlanSlot>) => {
+      setActivePlanItemId(slot.id);
+      if (slot.creativeItemId) {
+        setSelectedItemId(slot.creativeItemId);
+        return;
+      }
+      setCreateInitialMode(slot.includeVisual ? 'post_with_image' : 'text_only');
+      setCreateOpen(true);
+    },
+    []
+  );
 
   // Inline editing map keyed by itemId (avoids setState in useEffect)
   const [draftByItemId, setDraftByItemId] = React.useState<Record<string, string>>({});
@@ -316,7 +447,7 @@ function CampaignStudioInner({
   const activeStates = activeItem ? deriveNormalizedStates(activeItem, latestRevision) : null;
   const effectiveStatus =
     activeItem?.status === 'GENERATING' &&
-    (latestRevision?.status === 'READY' || latestRevision?.status === 'SUCCEEDED')
+      (latestRevision?.status === 'READY' || latestRevision?.status === 'SUCCEEDED')
       ? 'READY'
       : activeItem?.status ?? 'DRAFT';
 
@@ -337,8 +468,8 @@ function CampaignStudioInner({
       : serverBody;
   const hasUnsavedText = Boolean(
     activeItem &&
-      draftByItemId[activeItem.id] !== undefined &&
-      draftByItemId[activeItem.id].trim() !== serverBody.trim()
+    draftByItemId[activeItem.id] !== undefined &&
+    draftByItemId[activeItem.id].trim() !== serverBody.trim()
   );
 
   // Build unified PreviewMediaSlide[] from attached media + ready child AI images
@@ -785,7 +916,156 @@ function CampaignStudioInner({
         </MorningPanel>
       ) : (
         /* Master-Detail Workspace */
-        <div className="grid gap-5 lg:grid-cols-12">
+        <div className="space-y-4">
+          {activePlanDetail && !slotBannerDismissed ? (
+            <div className="space-y-2.5 rounded-[14px] border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/5 px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <CalendarDays className="h-4 w-4 text-[var(--brand-accent)]" />
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {activePlanDetail.plan.title}
+                  </span>
+                  <Badge variant="mint" className="text-[11px]">
+                    {isEn
+                      ? `${activePlanDetail.items.filter((i) => Boolean(i.creativeItemId)).length}/${activePlanDetail.items.length} created`
+                      : `Đã tạo ${activePlanDetail.items.filter((i) => Boolean(i.creativeItemId)).length}/${activePlanDetail.items.length} bài`}
+                  </Badge>
+                  {currentPlanSlot && (
+                    <>
+                      <Badge variant="outline" className="text-[11px]">
+                        {isEn ? `Current: #${currentPlanSlot.slotOrder}` : `Đang làm: Bài #${currentPlanSlot.slotOrder}`}
+                      </Badge>
+                      <Badge variant="outline" className="text-[11px]">
+                        {humanizeChannel(currentPlanSlot.channel, locale)}
+                      </Badge>
+                      <Badge variant="outline" className="text-[11px]">
+                        {new Date(currentPlanSlot.plannedPublishAt).toLocaleString(locale, {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          day: '2-digit',
+                          month: '2-digit',
+                        })}
+                      </Badge>
+                    </>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {currentPlanSlot && !currentPlanSlot.creativeItemId && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      onClick={() => openPlanSlotInStudio(currentPlanSlot)}
+                    >
+                      <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                      {isEn
+                        ? `Create Post #${currentPlanSlot.slotOrder}`
+                        : `Tạo bài #${currentPlanSlot.slotOrder}`}
+                    </Button>
+                  )}
+                  {nextPendingPlanSlot && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={currentPlanSlot?.creativeItemId ? 'primary' : 'outline'}
+                      onClick={() => openPlanSlotInStudio(nextPendingPlanSlot)}
+                    >
+                      {isEn
+                        ? `Next Post (#${nextPendingPlanSlot.slotOrder})`
+                        : `Tạo bài tiếp theo (#${nextPendingPlanSlot.slotOrder})`}
+                      <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={isEn ? 'Dismiss' : 'Đóng'}
+                    onClick={() => setSlotBannerDismissed(true)}
+                    className="cursor-pointer rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Clickable slot queue chips */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activePlanDetail.items.map((slot) => {
+                  const isCurrent = currentPlanSlot?.id === slot.id;
+                  const isDone = Boolean(slot.creativeItemId);
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => openPlanSlotInStudio(slot)}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                        isCurrent
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                          : isDone
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:border-emerald-500'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)] hover:border-[var(--brand-primary)]'
+                      }`}
+                    >
+                      <span>#{slot.slotOrder}</span>
+                      <span>· {humanizeChannel(slot.channel, locale)}</span>
+                      {isDone && <Check className="h-3 w-3" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            effectiveConceptId &&
+            !slotBannerDismissed && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/5 px-4 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[var(--brand-accent)]" />
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {isEn
+                      ? `Creating from Content Plan${effectiveSlotOrder ? ` · Post #${effectiveSlotOrder}` : ''}`
+                      : `Đang tạo từ Kế hoạch nội dung${effectiveSlotOrder ? ` · Bài #${effectiveSlotOrder}` : ''}`}
+                  </span>
+                  <Badge variant="outline" className="text-[11px]">
+                    Concept: {concepts.find((c) => c.id === effectiveConceptId)?.title ?? effectiveConceptId}
+                  </Badge>
+                  {effectiveChannel && (
+                    <Badge variant="outline" className="text-[11px]">
+                      {humanizeChannel(effectiveChannel, locale)}
+                    </Badge>
+                  )}
+                  {effectivePlannedPublishAt && (
+                    <Badge variant="mint" className="text-[11px]">
+                      {isEn ? 'Planned:' : 'Lịch dự kiến:'}{' '}
+                      {new Date(effectivePlannedPublishAt).toLocaleString(locale)}
+                    </Badge>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    onClick={() => {
+                      setCreateInitialMode(effectiveIncludeVisual ? 'post_with_image' : 'text_only');
+                      setCreateOpen(true);
+                    }}
+                  >
+                    <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                    {isEn ? 'Open Post Creator' : 'Mở hộp thoại tạo bài'}
+                  </Button>
+                  <button
+                    type="button"
+                    aria-label={isEn ? 'Dismiss' : 'Đóng'}
+                    onClick={() => setSlotBannerDismissed(true)}
+                    className="cursor-pointer rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )
+          )}
+
+          <div className="grid gap-5 lg:grid-cols-12">
           {/* Left Compact Sidebar: + Create & Top-level Post List */}
           <div className="lg:col-span-3">
             <StudioItemsSidebar
@@ -794,8 +1074,12 @@ function CampaignStudioInner({
               concepts={concepts}
               activeItemId={activeItem?.id ?? null}
               filterChannel={filterChannel}
+              filterConceptId={filterConceptId}
+              sortOrder={sortOrder}
               locale={locale}
               onFilterChannelChange={setFilterChannel}
+              onFilterConceptChange={setFilterConceptId}
+              onSortOrderChange={setSortOrder}
               onSelectItem={handleSelectItem}
               onOpenCreate={() => openCreateWithMode('post_with_image')}
               onRequestDelete={setDeleteTarget}
@@ -870,7 +1154,7 @@ function CampaignStudioInner({
                             onClick={() => {
                               setRenameDraft(
                                 activeItem.title ??
-                                  formatVariantLabel(activeItem, topLevelItems, concepts, locale)
+                                formatVariantLabel(activeItem, topLevelItems, concepts, locale)
                               );
                               setRenamingItemId(activeItem.id);
                             }}
@@ -894,7 +1178,7 @@ function CampaignStudioInner({
                       {(() => {
                         const linkedConcept =
                           concepts.find((c) => c.id === activeItem.conceptId) ??
-                          concepts.find((c) => c.id === initialConceptId) ??
+                          concepts.find((c) => c.id === slotConceptId) ??
                           null;
                         if (
                           !linkedConcept ||
@@ -1032,11 +1316,10 @@ function CampaignStudioInner({
                             key={rev.id}
                             type="button"
                             onClick={() => setSelectedRevNo(rev.revisionNo)}
-                            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                              active
-                                ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
-                                : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)]'
-                            }`}
+                            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${active
+                              ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                              : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-body)]'
+                              }`}
                           >
                             v{rev.revisionNo}
                             {rev.changeSummary ? ` · ${rev.changeSummary}` : ''}
@@ -1491,6 +1774,26 @@ function CampaignStudioInner({
                     </div>
                   )}
 
+                  {/* Failed Item Retry Banner */}
+                  {effectiveStatus === 'FAILED' && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-rose-300 bg-rose-50/70 p-3.5 text-xs">
+                      <span className="font-medium text-rose-700">
+                        {isEn
+                          ? 'AI generation failed for this post. You can retry generating it now.'
+                          : 'AI tạo nội dung cho bài này bị lỗi. Bạn có thể bấm Tạo lại ngay.'}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => setRegenOpen(true)}
+                      >
+                        <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                        {isEn ? 'Retry Generation' : 'Tạo lại bản này'}
+                      </Button>
+                    </div>
+                  )}
+
                   {/* Step 3 Bottom Action Bar — Clear Next Step */}
                   {latestRevision && (
                     <div className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 sm:flex-row sm:items-center">
@@ -1527,14 +1830,37 @@ function CampaignStudioInner({
                                 {isEn ? 'Download Media' : 'Tải ảnh/video'}
                               </a>
                             )}
-                            <Link href={`/calendar?itemId=${activeItem.id}`}>
-                              <Button type="button" variant="primary" size="sm">
-                                <CalendarDays className="mr-1.5 h-3.5 w-3.5" />
-                                {isEn
-                                  ? `Schedule on ${humanizeChannel(activeItem.channel, locale)}`
-                                  : `Lên lịch đăng lên ${humanizeChannel(activeItem.channel, locale)}`}
-                              </Button>
-                            </Link>
+                            {(() => {
+                              const matchedPlanSlot = activePlanDetail?.items.find(
+                                (it) => it.creativeItemId === activeItem.id
+                              );
+                              const plannedAt =
+                                plannedAtByItemId[activeItem.id] ??
+                                matchedPlanSlot?.plannedPublishAt ??
+                                (urlItemId === activeItem.id ? slotPlannedPublishAt : null) ??
+                                (effectiveConceptId && activeItem.conceptId === effectiveConceptId
+                                  ? effectivePlannedPublishAt
+                                  : null);
+                              const calendarHref = `/calendar?itemId=${activeItem.id}&channel=${encodeURIComponent(activeItem.channel)}${plannedAt ? `&scheduledAt=${encodeURIComponent(plannedAt)}` : ''}`;
+                              const plannedLabel = plannedAt
+                                ? new Date(plannedAt).toLocaleString(locale, {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                  })
+                                : null;
+                              return (
+                                <Link href={calendarHref}>
+                                  <Button type="button" variant="primary" size="sm">
+                                    <CalendarDays className="mr-1.5 h-3.5 w-3.5" />
+                                    {isEn
+                                      ? `Schedule on ${humanizeChannel(activeItem.channel, locale)}${plannedLabel ? ` (${plannedLabel})` : ''}`
+                                      : `Lên lịch đăng lên ${humanizeChannel(activeItem.channel, locale)}${plannedLabel ? ` (${plannedLabel})` : ''}`}
+                                  </Button>
+                                </Link>
+                              );
+                            })()}
                           </div>
                         </>
                       ) : effectiveStatus === 'IN_REVIEW' ? (
@@ -1569,18 +1895,19 @@ function CampaignStudioInner({
                         </>
                       ) : (
                         <>
-                          <p className="text-xs text-[var(--text-body)]">
+                          <p className="min-w-0 flex-1 text-xs text-[var(--text-body)]">
                             {isEn
-                              ? 'Happy with the preview? Submit for Telegram/Web approval or approve directly.'
-                              : 'Ưng ý với bản xem trước? Gửi duyệt sang Telegram/Hộp thư duyệt hoặc chốt nhanh.'}
+                              ? 'Happy with this draft? Submit for approval or approve directly.'
+                              : 'Ưng ý với bản này? Gửi duyệt hoặc chốt nhanh.'}
                           </p>
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                             {draftBody.trim() && (
                               <Button
                                 type="button"
                                 variant="soft"
                                 size="sm"
                                 onClick={() => void handleCopyText()}
+                                className="whitespace-nowrap"
                               >
                                 <Copy className="mr-1.5 h-3.5 w-3.5" />
                                 {isEn ? 'Copy' : 'Copy chữ'}
@@ -1595,6 +1922,7 @@ function CampaignStudioInner({
                                   submitForApprovalMutation.isPending || startQcMutation.isPending
                                 }
                                 onClick={() => void handleSubmitForApproval()}
+                                className="whitespace-nowrap"
                               >
                                 {(submitForApprovalMutation.isPending || startQcMutation.isPending) ? (
                                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -1620,7 +1948,7 @@ function CampaignStudioInner({
                                     { onSuccess: (updated) => upsertItems(campaignId, [updated]) }
                                   )
                                 }
-                                className="text-rose-600 dark:text-rose-400"
+                                className="whitespace-nowrap text-rose-600 dark:text-rose-400"
                               >
                                 <XCircle className="mr-1 h-3.5 w-3.5" />
                                 {t('rejectBtn')}
@@ -1642,6 +1970,7 @@ function CampaignStudioInner({
                                     { onSuccess: (updated) => upsertItems(campaignId, [updated]) }
                                   )
                                 }
+                                className="whitespace-nowrap"
                               >
                                 <Check className="mr-1 h-3.5 w-3.5" />
                                 {t('approveBtn')}
@@ -1657,6 +1986,7 @@ function CampaignStudioInner({
             )}
           </div>
         </div>
+        </div>
       )}
 
       {/* Create New Post Modal (30-second flow) */}
@@ -1664,7 +1994,12 @@ function CampaignStudioInner({
         open={createOpen}
         onOpenChange={setCreateOpen}
         initialMode={createInitialMode}
-        initialConceptId={initialConceptId}
+        initialConceptId={effectiveConceptId}
+        initialChannel={effectiveChannel}
+        initialFormatType={effectiveFormatType}
+        initialNote={effectiveNote}
+        initialSlotOrder={effectiveSlotOrder}
+        initialVisualCount={effectiveVisualCount}
         campaignName={campaignName}
         concepts={concepts}
         locale={locale}
@@ -1676,6 +2011,18 @@ function CampaignStudioInner({
         onCreated={(createdItems, primary) => {
           upsertItems(campaignId, createdItems);
           handleSelectItem(primary);
+          if (effectivePlannedPublishAt) {
+            setPlannedAtByItemId((prev) => ({ ...prev, [primary.id]: effectivePlannedPublishAt }));
+          }
+          if (effectivePlanId && effectivePlanItemId) {
+            const visualItem = createdItems.find((it) => it.studioType === 'IMAGE');
+            linkCreativeMutation.mutate({
+              planId: effectivePlanId,
+              itemId: effectivePlanItemId,
+              creativeItemId: primary.id,
+              visualItemId: visualItem?.id ?? null,
+            });
+          }
         }}
       />
 
@@ -1921,8 +2268,8 @@ function CampaignStudioInner({
           {libraryAssetsQuery.isLoading ? (
             <p className="py-6 text-center text-xs text-[var(--text-muted)]">{tCommon('loading')}</p>
           ) : (libraryAssetsQuery.data?.content ?? []).filter(
-              (a) => a.assetType === 'IMAGE' || a.assetType === 'VIDEO'
-            ).length === 0 ? (
+            (a) => a.assetType === 'IMAGE' || a.assetType === 'VIDEO'
+          ).length === 0 ? (
             <div className="py-6 text-center text-xs text-[var(--text-muted)]">
               <p>
                 {isEn

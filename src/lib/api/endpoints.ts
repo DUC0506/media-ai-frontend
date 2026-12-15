@@ -273,6 +273,79 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/workspace`,
     BRIEFS: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/briefs`,
+    CONTENT_PLANS: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans`,
+    CONTENT_PLAN_GENERATE: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/generate`,
+    CONTENT_PLAN_BY_ID: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      planId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/${planId}`,
+    CONTENT_PLAN_ITEMS: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      planId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/${planId}/items`,
+    CONTENT_PLAN_ITEM_BY_ID: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      planId: string,
+      itemId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/${planId}/items/${itemId}`,
+    CONTENT_PLAN_ITEM_LINK_CREATIVE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      planId: string,
+      itemId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/${planId}/items/${itemId}/link-creative`,
+    CONTENT_PLAN_ITEM_RETRY: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      planId: string,
+      itemId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/${planId}/items/${itemId}/retry`,
+    CONTENT_PLAN_APPROVE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      planId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/${planId}/approve`,
+    CONTENT_PLAN_PRODUCE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      planId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/${planId}/produce`,
+    CONTENT_PLAN_NEXT_CYCLE: (
+      orgId: string,
+      workspaceId: string,
+      brandId: string,
+      campaignId: string,
+      planId: string
+    ) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/content-plans/${planId}/next-cycle`,
+    BRAND_CONTENT_OPERATIONS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/content-operations`,
     STRATEGY_ESTIMATE: (
       orgId: string,
       workspaceId: string,
@@ -606,8 +679,14 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflows`,
     DEFINITION_BY_ID: (orgId: string, workspaceId: string, brandId: string, defId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflows/${defId}`,
+    TOGGLE_ACTIVE: (orgId: string, workspaceId: string, brandId: string, defId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflows/${defId}/active`,
     START_RUN: (orgId: string, workspaceId: string, brandId: string, defId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflows/${defId}/runs`,
+    LIST_RUNS: (orgId: string, workspaceId: string, brandId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflow-runs`,
+    RUN_DETAIL: (orgId: string, workspaceId: string, brandId: string, runId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/workflow-runs/${runId}`,
     RUN_ACTION: (
       orgId: string,
       workspaceId: string,

@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Send,
   ShieldCheck,
+  Workflow,
   XCircle,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -25,6 +26,7 @@ import { formatVariantLabel, getLatestRevision } from '@/features/campaigns/lib/
 import { campaignService } from '@/features/campaigns/services/campaign.service';
 import type { CreativeItem } from '@/features/campaigns/types/campaign.types';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import { useWorkflowRuns } from '@/features/workflows/hooks/use-workflows';
 import { ApiError } from '@/lib/api/api-error';
 import { queryKeys } from '@/lib/api/query-keys';
 import {
@@ -61,6 +63,11 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
 
   const brandItemsQuery = useBrandCreativeItems(scope);
   const campaignsQuery = useCampaigns(scope);
+  const workflowRunsQuery = useWorkflowRuns(scope);
+  const waitingWorkflowRuns = React.useMemo(
+    () => (workflowRunsQuery.data?.items ?? []).filter((r) => r.status === 'WAITING_APPROVAL'),
+    [workflowRunsQuery.data?.items]
+  );
   const campaigns = React.useMemo(
     () => campaignsQuery.data?.content ?? [],
     [campaignsQuery.data?.content]
@@ -405,6 +412,24 @@ function ApprovalsContent({ scope }: { scope: BrandScope }) {
         </div>
         <p className="mt-1 text-sm text-[var(--text-body)]">{t('subtitle')}</p>
       </div>
+
+      {waitingWorkflowRuns.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-amber-500/40 bg-amber-50/60 px-4 py-2.5 text-xs dark:bg-amber-950/20">
+          <div className="flex items-center gap-2 text-[var(--text-primary)]">
+            <Workflow className="h-4 w-4 text-amber-600" />
+            <span>
+              {isEn
+                ? `${waitingWorkflowRuns.length} recurring automation run(s) waiting for your approval — once approved, the next step runs automatically.`
+                : `Có ${waitingWorkflowRuns.length} quy trình Tự động hóa đang chờ bạn duyệt — sau khi duyệt, hệ thống sẽ tự động chạy bước tiếp theo.`}
+            </span>
+          </div>
+          <Link href="/workflows">
+            <Button type="button" size="sm" variant="soft" className="h-7 text-[11px]">
+              {isEn ? 'View Run Trace' : 'Xem tiến trình'}
+            </Button>
+          </Link>
+        </div>
+      )}
 
       {/* 3-Step Approval Lifecycle Guide */}
       <div className="grid gap-2.5 sm:grid-cols-3">

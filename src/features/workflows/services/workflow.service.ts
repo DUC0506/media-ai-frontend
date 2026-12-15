@@ -6,12 +6,33 @@ import type {
   ChatPlatform,
   CreateWorkflowDefinitionPayload,
   IssuedLinkTokenView,
+  PagedWorkflowDefinitionsView,
+  PagedWorkflowRunsView,
   UpsertChatChannelPayload,
   WorkflowDefinitionView,
+  WorkflowRunDetailView,
   WorkflowRunView,
 } from '../types/workflow.types';
 
 export const workflowService = {
+  async listDefinitions(
+    scope: BrandScope,
+    params: { page?: number; size?: number } = {}
+  ): Promise<PagedWorkflowDefinitionsView> {
+    const res = await apiClient.get<PagedWorkflowDefinitionsView>(
+      API_ENDPOINTS.WORKFLOWS.DEFINITIONS(scope.orgId, scope.workspaceId, scope.brandId),
+      { params: { page: params.page ?? 0, size: params.size ?? 50 } }
+    );
+    return res.data;
+  },
+
+  async getDefinition(scope: BrandScope, defId: string): Promise<WorkflowDefinitionView> {
+    const res = await apiClient.get<WorkflowDefinitionView>(
+      API_ENDPOINTS.WORKFLOWS.DEFINITION_BY_ID(scope.orgId, scope.workspaceId, scope.brandId, defId)
+    );
+    return res.data;
+  },
+
   async createDefinition(
     scope: BrandScope,
     payload: CreateWorkflowDefinitionPayload
@@ -36,6 +57,43 @@ export const workflowService = {
         defId
       ),
       payload
+    );
+    return res.data;
+  },
+
+  async toggleActive(
+    scope: BrandScope,
+    defId: string,
+    active: boolean
+  ): Promise<WorkflowDefinitionView> {
+    const res = await apiClient.patch<WorkflowDefinitionView>(
+      API_ENDPOINTS.WORKFLOWS.TOGGLE_ACTIVE(scope.orgId, scope.workspaceId, scope.brandId, defId),
+      { active }
+    );
+    return res.data;
+  },
+
+  async listRuns(
+    scope: BrandScope,
+    params: { definitionId?: string; status?: string; page?: number; size?: number } = {}
+  ): Promise<PagedWorkflowRunsView> {
+    const res = await apiClient.get<PagedWorkflowRunsView>(
+      API_ENDPOINTS.WORKFLOWS.LIST_RUNS(scope.orgId, scope.workspaceId, scope.brandId),
+      {
+        params: {
+          definitionId: params.definitionId,
+          status: params.status,
+          page: params.page ?? 0,
+          size: params.size ?? 30,
+        },
+      }
+    );
+    return res.data;
+  },
+
+  async getRunDetail(scope: BrandScope, runId: string): Promise<WorkflowRunDetailView> {
+    const res = await apiClient.get<WorkflowRunDetailView>(
+      API_ENDPOINTS.WORKFLOWS.RUN_DETAIL(scope.orgId, scope.workspaceId, scope.brandId, runId)
     );
     return res.data;
   },

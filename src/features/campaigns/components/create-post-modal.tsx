@@ -62,6 +62,11 @@ export function CreatePostModal({
   onOpenChange,
   initialMode = 'post_with_image',
   initialConceptId = null,
+  initialChannel = null,
+  initialFormatType = null,
+  initialNote = null,
+  initialSlotOrder = null,
+  initialVisualCount = 1,
   campaignName,
   concepts,
   locale,
@@ -76,6 +81,11 @@ export function CreatePostModal({
   onOpenChange: (open: boolean) => void;
   initialMode?: CreationMode;
   initialConceptId?: string | null;
+  initialChannel?: string | null;
+  initialFormatType?: string | null;
+  initialNote?: string | null;
+  initialSlotOrder?: string | null;
+  initialVisualCount?: number;
   campaignName: string;
   concepts: CreativeConcept[];
   locale: string;
@@ -113,14 +123,34 @@ export function CreatePostModal({
   const tCommon = useTranslations('common');
   const isEn = locale === 'en';
 
-  const [channel, setChannel] = React.useState<string>('FACEBOOK');
+  const [channel, setChannel] = React.useState<string>(() => initialChannel || 'FACEBOOK');
   const [modeOverride, setModeOverride] = React.useState<CreationMode | null>(null);
   const mode = modeOverride ?? initialMode;
-  const [goalId, setGoalId] = React.useState<string>('sales');
-  const [note, setNote] = React.useState<string>('');
+  const [goalId, setGoalId] = React.useState<string>(() => {
+    if (initialFormatType === 'AD_COPY') return 'sales';
+    if (initialFormatType === 'STORYTELLING') return 'story';
+    if (initialFormatType === 'CAPTION') return 'product';
+    return 'sales';
+  });
+  const [note, setNote] = React.useState<string>(() => initialNote || '');
   const [aspectRatio, setAspectRatio] = React.useState<string>('1:1');
+  const [imageCount, setImageCount] = React.useState<number>(() =>
+    Math.min(4, Math.max(1, initialVisualCount || 1))
+  );
   const [conceptIdOverride, setConceptIdOverride] = React.useState<string | null>(null);
   const conceptId = conceptIdOverride ?? initialConceptId ?? '';
+
+  React.useEffect(() => {
+    if (!open) return;
+    if (initialChannel) setChannel(initialChannel);
+    if (initialFormatType === 'AD_COPY') setGoalId('sales');
+    else if (initialFormatType === 'STORYTELLING') setGoalId('story');
+    else if (initialFormatType === 'CAPTION') setGoalId('product');
+    if (initialNote !== null && initialNote !== undefined) setNote(initialNote);
+    if (initialVisualCount && initialVisualCount >= 1) {
+      setImageCount(Math.min(4, initialVisualCount));
+    }
+  }, [open, initialChannel, initialFormatType, initialNote, initialVisualCount]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
@@ -163,15 +193,29 @@ export function CreatePostModal({
 
       const created: CreativeItem[] = [contentRes.item];
       if (mode === 'post_with_image') {
-        const imgRes = await generateImage({
-          formatType: 'SOCIAL_POST_IMAGE',
-          channel,
-          aspectRatio: channel === 'TIKTOK' ? '9:16' : aspectRatio,
-          prompt: note.trim() || `${campaignName} - ${goalPrompt}`,
-          conceptId: conceptId || undefined,
-          parentItemId: contentRes.item.id,
-        });
-        created.push(imgRes.item);
+        const angleHints = [
+          'Main hero visual',
+          'Close-up product benefit detail',
+          'Lifestyle usage scene',
+          'Offer & CTA highlight',
+        ];
+        const totalImages = Math.min(4, Math.max(1, imageCount));
+        for (let idx = 0; idx < totalImages; idx += 1) {
+          const baseImgPrompt = note.trim() || `${campaignName} - ${goalPrompt}`;
+          const shotPrompt =
+            totalImages === 1
+              ? baseImgPrompt
+              : `${baseImgPrompt} — Shot ${idx + 1}/${totalImages}: ${angleHints[idx % angleHints.length]}`;
+          const imgRes = await generateImage({
+            formatType: 'SOCIAL_POST_IMAGE',
+            channel,
+            aspectRatio: channel === 'TIKTOK' ? '9:16' : aspectRatio,
+            prompt: shotPrompt,
+            conceptId: conceptId || undefined,
+            parentItemId: contentRes.item.id,
+          });
+          created.push(imgRes.item);
+        }
       }
 
       onCreated(created, contentRes.item);
@@ -186,8 +230,15 @@ export function CreatePostModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogHeader>
-        <DialogTitle>
-          {isEn ? 'Create New Post in 30 Seconds' : 'Tạo bài đăng mới trong 30 giây'}
+        <DialogTitle className="flex flex-wrap items-center gap-2">
+          <span>
+            {isEn ? 'Create New Post in 30 Seconds' : 'Tạo bài đăng mới trong 30 giây'}
+          </span>
+          {initialSlotOrder && (
+            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              {isEn ? `From Content Plan · Post #${initialSlotOrder}` : `Từ Kế hoạch · Bài #${initialSlotOrder}`}
+            </span>
+          )}
         </DialogTitle>
         <DialogDescription>
           {isEn
@@ -274,6 +325,28 @@ export function CreatePostModal({
               );
             })}
           </div>
+
+          {mode === 'post_with_image' && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-medium text-[var(--text-primary)]">
+                {isEn ? 'Number of images:' : 'Số ảnh tạo ra:'}
+              </span>
+              {[1, 2, 3, 4].map((cnt) => (
+                <button
+                  key={cnt}
+                  type="button"
+                  onClick={() => setImageCount(cnt)}
+                  className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    imageCount === cnt
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-body)]'
+                  }`}
+                >
+                  {isEn ? `${cnt} img` : `${cnt} ảnh`}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* 3. Goal Presets */}

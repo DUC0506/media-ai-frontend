@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { CalendarDays, CheckCheck, ExternalLink, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { CalendarDays, CheckCheck, ExternalLink, Workflow, XCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +15,7 @@ import { useBrandCreativeItems } from '@/features/campaigns/hooks/use-campaigns'
 import { formatVariantLabel } from '@/features/campaigns/lib/studio-item-helpers';
 import type { CreativeItem } from '@/features/campaigns/types/campaign.types';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
+import { useWorkflowDefinitions } from '@/features/workflows/hooks/use-workflows';
 import {
   humanizeChannel,
   humanizePublishStatus,
@@ -29,6 +32,10 @@ import { SchedulePublishForm } from './schedule-publish-form';
 function CalendarContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('calendar');
   const locale = useLocale();
+  const searchParams = useSearchParams();
+  const initialItemId = searchParams.get('itemId');
+  const initialScheduledAt = searchParams.get('scheduledAt');
+  const initialChannel = searchParams.get('channel');
   const advancedMode = useUiStore((s) => s.advancedMode);
   const [daysRange, setDaysRange] = React.useState<7 | 30>(30);
   const [channelFilter, setChannelFilter] = React.useState('');
@@ -62,8 +69,13 @@ function CalendarContent({ scope }: { scope: BrandScope }) {
   }, [daysRange]);
 
   const calendarQuery = usePublishingCalendar(scope, fromIso, toIso);
+  const workflowsQuery = useWorkflowDefinitions(scope);
   const reconcileMutation = useReconcileSchedule(scope);
   const cancelMutation = useCancelSchedule(scope);
+
+  const upcomingWorkflows = (workflowsQuery.data?.items ?? []).filter(
+    (d) => d.active && d.triggerType === 'SCHEDULED' && d.nextTriggerAt
+  );
 
   const entries = (calendarQuery.data ?? []).filter(
     (entry) => !channelFilter || entry.channel === channelFilter
@@ -124,6 +136,35 @@ function CalendarContent({ scope }: { scope: BrandScope }) {
               </select>
             </CardContent>
           </Card>
+
+          {upcomingWorkflows.length > 0 && (
+            <Card className="border-[var(--brand-accent)]/40 bg-[var(--bg-surface)]">
+              <CardContent className="flex flex-col gap-2.5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                    <Workflow className="h-4 w-4 text-[var(--brand-accent)]" />
+                    <span>
+                      {locale === 'en'
+                        ? 'Upcoming Scheduled AI Automations'
+                        : 'Lịch Tự động hóa AI sắp chạy'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {upcomingWorkflows.map((wf) => (
+                      <Badge key={wf.id} variant="outline" className="text-[11px]">
+                        {wf.name} · {new Date(wf.nextTriggerAt!).toLocaleString(locale)}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                <Link href="/workflows">
+                  <Button type="button" size="sm" variant="soft">
+                    {locale === 'en' ? 'Manage Automations' : 'Quản lý tự động hóa'}
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
 
           {calendarQuery.isLoading ? (
             <LoadingSpinner text={t('loading')} />
@@ -235,11 +276,9 @@ function CalendarContent({ scope }: { scope: BrandScope }) {
 
         <SchedulePublishForm
           scope={scope}
-          initialItemId={
-            typeof window !== 'undefined'
-              ? new URLSearchParams(window.location.search).get('itemId')
-              : null
-          }
+          initialItemId={initialItemId}
+          initialScheduledAt={initialScheduledAt}
+          initialChannel={initialChannel}
         />
       </div>
     </div>

@@ -1,7 +1,28 @@
 'use client';
 
 import * as React from 'react';
-import { Pause, Play, Plus, Sparkles, Square, Workflow } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowDownUp,
+  ArrowLeftRight,
+  CalendarClock,
+  CheckCircle2,
+  GitBranch,
+  Maximize2,
+  Minimize2,
+  PanelRightClose,
+  PanelRightOpen,
+  Pause,
+  Play,
+  Plus,
+  Save,
+  Sparkles,
+  Square,
+  Workflow,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,11 +30,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { BrandSelectionGuard } from '@/features/brand-brain/components/provenance-badge';
 import type { BrandScope } from '@/features/brand-brain/types/brand-brain.types';
+import { useCampaigns } from '@/features/campaigns/hooks/use-campaigns';
+import { useBrandContentOperations } from '@/features/campaigns/hooks/use-content-plan';
+import { useConnections } from '@/features/integrations/hooks/use-integrations';
 import { useTenantContext } from '@/features/tenant/hooks/use-tenant-context';
-import {
-  humanizeWorkflowRunStatus,
-  humanizeWorkflowTrigger,
-} from '@/lib/i18n/human-labels';
+import { humanizeWorkflowRunStatus, humanizeWorkflowTrigger } from '@/lib/i18n/human-labels';
 import { useUiStore } from '@/stores/ui.store';
 import {
   useCancelWorkflowRun,
@@ -21,118 +42,254 @@ import {
   usePauseWorkflowRun,
   useResumeWorkflowRun,
   useStartWorkflowRun,
+  useToggleWorkflowActive,
+  useUpdateWorkflowDefinition,
+  useWorkflowDefinitions,
+  useWorkflowRunDetail,
+  useWorkflowRuns,
 } from '../hooks/use-workflows';
 import type {
   WorkflowDefinitionView,
-  WorkflowRunView,
+  WorkflowGraphJson,
+  WorkflowNodeConfig,
+  WorkflowNodeType,
   WorkflowTriggerType,
 } from '../types/workflow.types';
+import {
+  WORKFLOW_RECIPES,
+  buildCronExpression,
+  graphToReactFlow,
+  insertStepInGraph,
+  parseWorkflowGraph,
+  removeStepFromGraph,
+  serializeWorkflowGraph,
+  type FlowDirection,
+  type WorkflowRecipeTemplate,
+} from '../utils/graph-serializer';
 import { ChatOpsPanel } from './chatops-panel';
+import { NodeConfigDrawer } from './node-config-drawer';
+import { StepOutputDrawer } from './step-output-drawer';
+import { WorkflowCanvas } from './workflow-canvas';
 
-type StepKey = 'COPYWRITING' | 'IMAGE_GEN' | 'QC_REVIEW' | 'APPROVAL';
-
-const WORKFLOW_STEPS: Array<{ key: StepKey; stepCode: string; labelKey: string }> = [
-  { key: 'COPYWRITING', stepCode: 'draft', labelKey: 'create.stepCopywriting' },
-  { key: 'IMAGE_GEN', stepCode: 'visual', labelKey: 'create.stepImageGen' },
-  { key: 'QC_REVIEW', stepCode: 'qc', labelKey: 'create.stepQcReview' },
-  { key: 'APPROVAL', stepCode: 'approve', labelKey: 'create.stepApproval' },
+const INSERTABLE_NODE_TYPES: WorkflowNodeType[] = [
+  'GENERATE_CONTENT',
+  'GENERATE_VISUAL',
+  'QUALITY_CHECK',
+  'HUMAN_APPROVAL',
+  'PUBLISH',
 ];
-
-function buildDefinitionJson(steps: StepKey[]): string {
-  const payload = steps.map((type) => {
-    const meta = WORKFLOW_STEPS.find((s) => s.key === type)!;
-    return { key: meta.stepCode, type };
-  });
-  return JSON.stringify({ steps: payload });
-}
-
-function buildCronExpression(freq: 'DAILY' | 'WEEKLY', dayOfWeek: string, hour: string): string {
-  const h = Number(hour) || 8;
-  return freq === 'DAILY' ? `0 ${h} * * *` : `0 ${h} * * ${dayOfWeek}`;
-}
 
 function WorkflowsContent({ scope }: { scope: BrandScope }) {
   const t = useTranslations('workflows');
   const locale = useLocale();
+  const searchParams = useSearchParams();
+  const urlCampaignId = searchParams.get('campaignId');
+  const urlCampaignName = searchParams.get('campaignName');
   const advancedMode = useUiStore((s) => s.advancedMode);
 
   const [activeTab, setActiveTab] = React.useState<'workflows' | 'chatops'>('workflows');
-  const [name, setName] = React.useState('');
-  const [triggerType, setTriggerType] = React.useState<WorkflowTriggerType>('MANUAL');
-  const [selectedSteps, setSelectedSteps] = React.useState<StepKey[]>(['COPYWRITING', 'QC_REVIEW']);
+  const [studioMode, setStudioMode] = React.useState<'builder' | 'trace'>('builder');
+  const [flowDirection, setFlowDirection] = React.useState<FlowDirection>('horizontal');
+  const [canvasExpanded, setCanvasExpanded] = React.useState(false);
+  const [showInspector, setShowInspector] = React.useState(true);
+  const [showRecipes, setShowRecipes] = React.useState(true);
+
+  // Builder state
+  const [editingDef, setEditingDef] = React.useState<WorkflowDefinitionView | null>(null);
+  const [name, setName] = React.useState<string>('');
+  const [triggerType, setTriggerType] = React.useState<WorkflowTriggerType>('SCHEDULED');
   const [scheduleFreq, setScheduleFreq] = React.useState<'DAILY' | 'WEEKLY'>('WEEKLY');
   const [scheduleDay, setScheduleDay] = React.useState('1');
   const [scheduleHour, setScheduleHour] = React.useState('8');
-
-  const [showTechConfig, setShowTechConfig] = React.useState(false);
   const [cronOverride, setCronOverride] = React.useState('');
+  const [graph, setGraph] = React.useState<WorkflowGraphJson>(WORKFLOW_RECIPES[0].graph);
   const [jsonOverride, setJsonOverride] = React.useState('');
+  const [selectedNodeId, setSelectedNodeId] = React.useState<string>('__trigger__');
+  const [insertTarget, setInsertTarget] = React.useState<{
+    afterStepKey: string | null;
+    beforeStepKey: string | null;
+  } | null>(null);
 
-  const [definitions, setDefinitions] = React.useState<WorkflowDefinitionView[]>([]);
-  const [runs, setRuns] = React.useState<WorkflowRunView[]>([]);
+  // Run Trace state
+  const [selectedRunId, setSelectedRunId] = React.useState<string | null>(null);
+  const [selectedTraceStepKey, setSelectedTraceStepKey] = React.useState<string>('');
+
+  const definitionsQuery = useWorkflowDefinitions(scope);
+  const brandOperationsQuery = useBrandContentOperations(scope);
+  const runsQuery = useWorkflowRuns(scope, editingDef?.id);
+  const runDetailQuery = useWorkflowRunDetail(scope, selectedRunId);
+  const campaignsQuery = useCampaigns(scope);
+  const connectionsQuery = useConnections(scope.orgId);
+
+  const campaigns = React.useMemo(
+    () => (campaignsQuery.data?.content ?? []).map((c) => ({ id: c.id, name: c.name })),
+    [campaignsQuery.data?.content]
+  );
+  const connections = React.useMemo(
+    () =>
+      (connectionsQuery.data?.content ?? []).map((c) => ({
+        id: c.id,
+        displayName: c.displayName,
+        connectorCode: c.connectorCode,
+        status: c.status,
+      })),
+    [connectionsQuery.data?.content]
+  );
+
+  React.useEffect(() => {
+    if (!urlCampaignId) return;
+    setName((prev) =>
+      prev.trim()
+        ? prev
+        : urlCampaignName
+          ? `${t('recipeWeeklyTitle')} · ${urlCampaignName}`
+          : t('recipeWeeklyTitle')
+    );
+    setGraph((prev) => {
+      const firstContentKey = Object.keys(prev.nodes).find(
+        (k) => prev.nodes[k].nodeType === 'GENERATE_CONTENT'
+      );
+      if (!firstContentKey) return prev;
+      return {
+        ...prev,
+        nodes: {
+          ...prev.nodes,
+          [firstContentKey]: {
+            ...prev.nodes[firstContentKey],
+            config: {
+              ...(prev.nodes[firstContentKey].config ?? {}),
+              campaignId: urlCampaignId,
+            },
+          },
+        },
+      };
+    });
+  }, [urlCampaignId, urlCampaignName, t]);
 
   const createDefMutation = useCreateWorkflowDefinition(scope);
+  const updateDefMutation = useUpdateWorkflowDefinition(scope);
+  const toggleActiveMutation = useToggleWorkflowActive(scope);
   const startRunMutation = useStartWorkflowRun(scope);
   const pauseMutation = usePauseWorkflowRun(scope);
   const resumeMutation = useResumeWorkflowRun(scope);
   const cancelMutation = useCancelWorkflowRun(scope);
 
-  const effectiveSteps: StepKey[] =
-    selectedSteps.length > 0 ? selectedSteps : ['COPYWRITING'];
-  const computedJson = jsonOverride.trim() || buildDefinitionJson(effectiveSteps);
-  const computedCron =
+  const definitions = definitionsQuery.data?.items ?? [];
+  const runs = runsQuery.data?.items ?? [];
+
+  React.useEffect(() => {
+    if (!selectedRunId && runs.length > 0) {
+      setSelectedRunId(runs[0].id);
+    }
+  }, [runs, selectedRunId]);
+
+  const effectiveJson = jsonOverride.trim() || serializeWorkflowGraph(graph);
+  const effectiveCron =
     cronOverride.trim() ||
     (triggerType === 'SCHEDULED'
       ? buildCronExpression(scheduleFreq, scheduleDay, scheduleHour)
       : undefined);
 
-  const toggleStep = (step: StepKey) => {
-    setJsonOverride('');
-    setSelectedSteps((prev) =>
-      prev.includes(step)
-        ? prev.length > 1
-          ? prev.filter((s) => s !== step)
-          : prev
-        : [...prev, step]
-    );
-  };
+  const builderFlow = React.useMemo(
+    () =>
+      graphToReactFlow(
+        graph,
+        {
+          triggerType,
+          scheduleFreq,
+          scheduleDay,
+          scheduleHour,
+          cronExpression: effectiveCron,
+        },
+        [],
+        flowDirection
+      ),
+    [graph, triggerType, scheduleFreq, scheduleDay, scheduleHour, effectiveCron, flowDirection]
+  );
 
-  const applyRecipe = (recipe: 'weekly' | 'seasonal' | 'quick') => {
+  const traceGraph = React.useMemo(
+    () => parseWorkflowGraph(runDetailQuery.data?.definitionSnapshotJson),
+    [runDetailQuery.data?.definitionSnapshotJson]
+  );
+
+  const traceFlow = React.useMemo(
+    () =>
+      graphToReactFlow(
+        traceGraph,
+        {
+          triggerType,
+          scheduleFreq,
+          scheduleDay,
+          scheduleHour,
+        },
+        runDetailQuery.data?.steps ?? [],
+        flowDirection
+      ),
+    [
+      traceGraph,
+      triggerType,
+      scheduleFreq,
+      scheduleDay,
+      scheduleHour,
+      runDetailQuery.data?.steps,
+      flowDirection,
+    ]
+  );
+
+  const applyRecipe = (recipe: WorkflowRecipeTemplate) => {
+    setEditingDef(null);
+    setStudioMode('builder');
     setJsonOverride('');
     setCronOverride('');
-    if (recipe === 'weekly') {
-      setName(t('recipeWeeklyTitle'));
-      setTriggerType('SCHEDULED');
-      setScheduleFreq('WEEKLY');
-      setScheduleDay('1');
-      setScheduleHour('8');
-      setSelectedSteps(['COPYWRITING', 'IMAGE_GEN', 'QC_REVIEW']);
-    } else if (recipe === 'seasonal') {
-      setName(t('recipeSeasonalTitle'));
-      setTriggerType('SEASONAL');
-      setSelectedSteps(['COPYWRITING', 'IMAGE_GEN', 'APPROVAL']);
-    } else {
-      setName(t('recipeQuickTitle'));
-      setTriggerType('MANUAL');
-      setSelectedSteps(['COPYWRITING', 'QC_REVIEW']);
-    }
+    setTriggerType(recipe.triggerType);
+    setScheduleFreq(recipe.scheduleFreq);
+    setScheduleDay(recipe.scheduleDay);
+    setScheduleHour(recipe.scheduleHour);
+    setGraph(recipe.graph);
+    setSelectedNodeId('__trigger__');
+    setShowInspector(true);
+    const titleMap: Record<WorkflowRecipeTemplate['id'], string> = {
+      weekly: t('recipeWeeklyTitle'),
+      seasonal: t('recipeSeasonalTitle'),
+      selfReview: t('recipeSelfReviewTitle'),
+      quick: t('recipeQuickTitle'),
+    };
+    setName(titleMap[recipe.id]);
   };
 
-  const handleCreateDefinition = async (e: React.FormEvent) => {
+  const loadDefinitionIntoBuilder = (def: WorkflowDefinitionView) => {
+    setEditingDef(def);
+    setStudioMode('builder');
+    setName(def.name);
+    setTriggerType((def.triggerType as WorkflowTriggerType) || 'MANUAL');
+    setCronOverride(def.cronExpression ?? '');
+    setJsonOverride('');
+    setGraph(parseWorkflowGraph(def.definitionJson));
+    setSelectedNodeId('__trigger__');
+  };
+
+  const handleSaveWorkflow = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !computedJson.trim()) return;
+    if (!name.trim() || !effectiveJson.trim()) return;
     try {
-      const created = await createDefMutation.mutateAsync({
-        name: name.trim(),
-        triggerType,
-        cronExpression: computedCron,
-        timezone: 'Asia/Ho_Chi_Minh',
-        definitionJson: computedJson,
-      });
-      setDefinitions((prev) => [created, ...prev]);
-      setName('');
+      if (editingDef) {
+        const updated = await updateDefMutation.mutateAsync({
+          defId: editingDef.id,
+          definitionJson: effectiveJson,
+          expectedLockVersion: editingDef.lockVersion,
+        });
+        setEditingDef(updated);
+      } else {
+        const created = await createDefMutation.mutateAsync({
+          name: name.trim(),
+          triggerType,
+          cronExpression: effectiveCron,
+          timezone: 'Asia/Ho_Chi_Minh',
+          definitionJson: effectiveJson,
+        });
+        setEditingDef(created);
+      }
       setJsonOverride('');
-      setCronOverride('');
     } catch {
       // Handled globally via QueryProvider MutationCache
     }
@@ -140,27 +297,83 @@ function WorkflowsContent({ scope }: { scope: BrandScope }) {
 
   const handleStartRun = async (defId: string) => {
     try {
-      const run = await startRunMutation.mutateAsync({ defId });
-      setRuns((prev) => [run, ...prev]);
+      const contentNode = Object.values(graph.nodes).find((n) => n.nodeType === 'GENERATE_CONTENT');
+      const campaignId = contentNode?.config?.campaignId || urlCampaignId || undefined;
+      const run = await startRunMutation.mutateAsync({ defId, campaignId });
+      setSelectedRunId(run.id);
+      setStudioMode('trace');
     } catch {
-      // Handled globally via QueryProvider MutationCache
+      // Handled globally
     }
   };
 
-  const updateRunInList = (updated: WorkflowRunView) => {
-    setRuns((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+  const handleInsertStep = (nodeType: WorkflowNodeType) => {
+    if (!insertTarget) return;
+    const { graph: nextGraph, newStepKey } = insertStepInGraph(
+      graph,
+      insertTarget.afterStepKey,
+      insertTarget.beforeStepKey,
+      nodeType
+    );
+    setGraph(nextGraph);
+    setJsonOverride('');
+    setSelectedNodeId(newStepKey);
+    setShowInspector(true);
+    setInsertTarget(null);
+  };
+
+  const handleChangeNodeConfig = (
+    stepKey: string,
+    nextConfig: WorkflowNodeConfig,
+    maxLoopIterations?: number
+  ) => {
+    setJsonOverride('');
+    setGraph((prev) => ({
+      ...prev,
+      nodes: {
+        ...prev.nodes,
+        [stepKey]: {
+          ...prev.nodes[stepKey],
+          config: nextConfig,
+          ...(maxLoopIterations ? { maxLoopIterations } : {}),
+        },
+      },
+    }));
+  };
+
+  const handleRemoveNode = (stepKey: string) => {
+    setJsonOverride('');
+    setGraph((prev) => removeStepFromGraph(prev, stepKey));
+    setSelectedNodeId('__trigger__');
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <div className="flex items-center gap-2">
-          <Workflow className="h-5 w-5 text-[var(--brand-accent)]" />
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-            {t('title')}
-          </h1>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Workflow className="h-5 w-5 text-[var(--brand-accent)]" />
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+              {t('title')}
+            </h1>
+          </div>
+          <p className="mt-1 text-sm text-[var(--text-body)]">{t('subtitle')}</p>
         </div>
-        <p className="mt-1 text-sm text-[var(--text-body)]">{t('subtitle')}</p>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setShowRecipes((v) => !v)}
+          >
+            <Sparkles className="mr-1.5 h-3.5 w-3.5 text-[var(--brand-accent)]" />
+            {t('recipesTitle')}
+          </Button>
+          <Button type="button" size="sm" variant="soft" onClick={() => applyRecipe(WORKFLOW_RECIPES[0])}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            {t('newFlowBtn')}
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
@@ -181,342 +394,497 @@ function WorkflowsContent({ scope }: { scope: BrandScope }) {
       </div>
 
       {activeTab === 'workflows' && (
-        <div className="space-y-5">
-          {/* 1-Click Recipe Templates */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="h-4 w-4 text-[var(--brand-accent)]" />
-                {t('recipesTitle')}
-              </CardTitle>
-              <CardDescription>{t('recipesSubtitle')}</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3 md:grid-cols-3">
-              {(
-                [
-                  { id: 'weekly', titleKey: 'recipeWeeklyTitle', descKey: 'recipeWeeklyDesc' },
-                  { id: 'seasonal', titleKey: 'recipeSeasonalTitle', descKey: 'recipeSeasonalDesc' },
-                  { id: 'quick', titleKey: 'recipeQuickTitle', descKey: 'recipeQuickDesc' },
-                ] as const
-              ).map((rec) => (
-                <div
-                  key={rec.id}
-                  className="flex flex-col justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
-                >
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      {t(rec.titleKey)}
-                    </p>
-                    <p className="text-[11px] leading-relaxed text-[var(--text-body)]">
-                      {t(rec.descKey)}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="soft"
-                    size="sm"
-                    onClick={() => applyRecipe(rec.id)}
-                    className="w-fit"
-                  >
-                    {t('useRecipeBtn')}
-                  </Button>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-5 lg:grid-cols-[400px_1fr]">
+        <div className="space-y-4">
+          {/* Recurring Content Operations Hub (Campaign Content Plans) */}
+          {!canvasExpanded && (
             <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t('create.title')}</CardTitle>
-                <CardDescription>{t('create.description')}</CardDescription>
+              <CardHeader className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <CalendarClock className="h-4 w-4 text-[var(--brand-accent)]" />
+                      {locale === 'en'
+                        ? 'Recurring Content Operations'
+                        : 'Vận hành nội dung định kỳ (Content Plan theo Concept đã duyệt)'}
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      {locale === 'en'
+                        ? 'Scheduled weekly production from locked Strategy & Concepts — you only QC & approve before publish.'
+                        : 'AI tự động viết bài & tạo ảnh theo Strategy và Concept đã duyệt. Bạn chỉ cần QC, duyệt và theo dõi độ tươi Concept.'}
+                    </CardDescription>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Link href="/approvals">
+                      <Button type="button" size="sm" variant="outline">
+                        {locale === 'en' ? 'Approvals Queue' : 'Hàng chờ duyệt'}
+                      </Button>
+                    </Link>
+                    <Link href="/campaigns">
+                      <Button type="button" size="sm" variant="soft">
+                        {locale === 'en' ? 'Campaigns' : 'Mở Chiến dịch'}
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
               </CardHeader>
-              <CardContent>
-                <form onSubmit={(e) => void handleCreateDefinition(e)} className="space-y-3.5">
-                  <Input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t('create.namePlaceholder')}
-                    className="h-9 text-xs"
-                    required
-                  />
-
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-[var(--text-primary)]">
-                      {t('create.triggerLabel')}
-                    </label>
-                    <select
-                      value={triggerType}
-                      onChange={(e) => setTriggerType(e.target.value as WorkflowTriggerType)}
-                      aria-label={t('create.triggerLabel')}
-                      className="h-9 w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs"
-                    >
-                      <option value="MANUAL">{humanizeWorkflowTrigger('MANUAL', locale)}</option>
-                      <option value="SCHEDULED">
-                        {humanizeWorkflowTrigger('SCHEDULED', locale)}
-                      </option>
-                      <option value="SEASONAL">
-                        {humanizeWorkflowTrigger('SEASONAL', locale)}
-                      </option>
-                      <option value="COMMERCE_EVENT">
-                        {humanizeWorkflowTrigger('COMMERCE_EVENT', locale)}
-                      </option>
-                    </select>
-                  </div>
-
-                  {triggerType === 'SCHEDULED' && (
-                    <div className="space-y-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
-                      <p className="text-xs font-semibold text-[var(--text-primary)]">
-                        {t('create.scheduleLabel')}
-                      </p>
-                      <div className="grid grid-cols-3 gap-2">
-                        <select
-                          aria-label={t('create.freqLabel')}
-                          value={scheduleFreq}
-                          onChange={(e) => setScheduleFreq(e.target.value as 'DAILY' | 'WEEKLY')}
-                          className="h-8 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs"
-                        >
-                          <option value="WEEKLY">{t('create.freqWeekly')}</option>
-                          <option value="DAILY">{t('create.freqDaily')}</option>
-                        </select>
-                        {scheduleFreq === 'WEEKLY' && (
-                          <select
-                            aria-label={t('create.dayLabel')}
-                            value={scheduleDay}
-                            onChange={(e) => setScheduleDay(e.target.value)}
-                            className="h-8 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs"
-                          >
-                            <option value="1">{locale === 'en' ? 'Mon' : 'Thứ 2'}</option>
-                            <option value="2">{locale === 'en' ? 'Tue' : 'Thứ 3'}</option>
-                            <option value="3">{locale === 'en' ? 'Wed' : 'Thứ 4'}</option>
-                            <option value="4">{locale === 'en' ? 'Thu' : 'Thứ 5'}</option>
-                            <option value="5">{locale === 'en' ? 'Fri' : 'Thứ 6'}</option>
-                            <option value="6">{locale === 'en' ? 'Sat' : 'Thứ 7'}</option>
-                            <option value="0">{locale === 'en' ? 'Sun' : 'Chủ nhật'}</option>
-                          </select>
-                        )}
-                        <select
-                          aria-label={t('create.timeLabel')}
-                          value={scheduleHour}
-                          onChange={(e) => setScheduleHour(e.target.value)}
-                          className="h-8 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs"
-                        >
-                          {['7', '8', '9', '10', '14', '17', '20'].map((hr) => (
-                            <option key={hr} value={hr}>
-                              {hr.padStart(2, '0')}:00
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Visual Step Checklist */}
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-medium text-[var(--text-primary)]">
-                      {t('create.stepsLabel')}
-                    </p>
-                    <div className="space-y-1.5 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
-                      {WORKFLOW_STEPS.map((st) => {
-                        const checked = selectedSteps.includes(st.key);
-                        return (
-                          <label
-                            key={st.key}
-                            className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleStep(st.key)}
-                              className="h-4 w-4 accent-[var(--brand-accent)]"
-                            />
-                            <span>{t(st.labelKey)}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {advancedMode && (
-                    <div className="space-y-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowTechConfig((prev) => !prev)}
-                        className="text-[11px] font-semibold text-[var(--text-muted)] underline hover:text-[var(--text-primary)] cursor-pointer"
+              <CardContent className="pb-3">
+                {(brandOperationsQuery.data ?? []).length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {locale === 'en'
+                      ? 'No active Content Plans yet. Open a Campaign → select Concepts → create a Content Plan to run recurring production.'
+                      : 'Chưa có Content Plan nào đang vận hành. Hãy vào Chiến dịch → duyệt Concept → lập Content Plan để AI tự động sản xuất định kỳ.'}
+                  </p>
+                ) : (
+                  <div className="grid gap-2.5 md:grid-cols-2">
+                    {(brandOperationsQuery.data ?? []).slice(0, 6).map((op) => (
+                      <div
+                        key={op.planId}
+                        className="flex flex-col justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
                       >
-                        {t('create.advancedTechToggle')}
-                      </button>
-
-                      {showTechConfig && (
-                        <div className="space-y-2">
-                          <Input
-                            value={cronOverride}
-                            onChange={(e) => setCronOverride(e.target.value)}
-                            placeholder={t('create.cronPlaceholder')}
-                            className="h-9 font-mono text-xs"
-                          />
-                          <textarea
-                            rows={3}
-                            value={jsonOverride || computedJson}
-                            onChange={(e) => setJsonOverride(e.target.value)}
-                            aria-label={t('create.jsonLabel')}
-                            className="w-full rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 font-mono text-xs text-[var(--text-primary)]"
-                          />
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="text-xs font-semibold text-[var(--text-primary)]">
+                              {op.campaignName} · {op.title}
+                            </span>
+                            <Badge variant="outline" className="text-[11px]">
+                              {op.status}
+                            </Badge>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-body)]">
+                            {op.recurringWeekly && (
+                              <Badge variant="mint" className="text-[11px]">
+                                {locale === 'en'
+                                  ? `Cycle #${op.cycleNumber} · ${op.postsPerWeek}/wk`
+                                  : `Chu kỳ #${op.cycleNumber} · ${op.postsPerWeek} bài/tuần`}
+                              </Badge>
+                            )}
+                            <span>
+                              {locale === 'en' ? 'Producing' : 'Đang tạo'}: <strong>{op.producingCount}</strong>
+                            </span>
+                            <span>·</span>
+                            <span>
+                              {locale === 'en' ? 'Waiting approval' : 'Chờ duyệt'}: <strong>{op.waitingApprovalCount}</strong>
+                            </span>
+                            <span>·</span>
+                            <span>
+                              {locale === 'en' ? 'Done' : 'Hoàn tất'}: <strong>{op.completedCount}/{op.totalItems}</strong>
+                            </span>
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    disabled={createDefMutation.isPending}
-                  >
-                    <Plus className="mr-1.5 h-3.5 w-3.5" />
-                    {t('create.submitBtn')}
-                  </Button>
-                </form>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          {op.conceptHealth?.refreshRecommended ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700">
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                              {locale === 'en'
+                                ? `Concepts low (${op.conceptHealth.freshConceptsCount}/${op.conceptHealth.totalSelectedConcepts} fresh)`
+                                : `Cần bổ sung Concept (${op.conceptHealth.freshConceptsCount}/${op.conceptHealth.totalSelectedConcepts} còn mới)`}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              {locale === 'en'
+                                ? `${op.conceptHealth?.freshConceptsCount ?? 0}/${op.conceptHealth?.totalSelectedConcepts ?? 0} concepts fresh`
+                                : `${op.conceptHealth?.freshConceptsCount ?? 0}/${op.conceptHealth?.totalSelectedConcepts ?? 0} concept còn mới`}
+                            </span>
+                          )}
+                          <Link href={`/campaigns/${op.campaignId}`}>
+                            <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-[11px]">
+                              {locale === 'en' ? 'Open Content Plan' : 'Mở Content Plan'}
+                            </Button>
+                          </Link>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
+          )}
 
-            <div className="space-y-4">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{t('definitionsTitle')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {definitions.length === 0 ? (
-                    <p className="text-xs text-[var(--text-muted)]">{t('definitionsEmpty')}</p>
-                  ) : (
-                    definitions.map((def) => (
-                      <div
-                        key={def.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-[var(--text-primary)]">
-                              {def.name}
-                            </span>
-                            <Badge variant="outline">
-                              {humanizeWorkflowTrigger(def.triggerType, locale)}
-                            </Badge>
-                            <Badge variant="mint">v{def.activeVersionNo}</Badge>
-                          </div>
-                          {advancedMode && (
-                            <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                              {def.id}
-                            </p>
-                          )}
-                        </div>
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          disabled={startRunMutation.isPending}
-                          onClick={() => void handleStartRun(def.id)}
-                        >
-                          <Play className="mr-1 h-3.5 w-3.5" />
-                          {t('startRunBtn')}
-                        </Button>
+          {/* Collapsible 1-Click Recipe Templates */}
+          {showRecipes && !canvasExpanded && (
+            <Card>
+              <CardHeader className="py-3">
+                <CardTitle className="flex items-center gap-2 text-sm">
+                  <Sparkles className="h-4 w-4 text-[var(--brand-accent)]" />
+                  {t('recipesTitle')}
+                </CardTitle>
+                <CardDescription className="text-xs">{t('recipesSubtitle')}</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-2.5 pb-3 md:grid-cols-4">
+                {WORKFLOW_RECIPES.map((rec) => {
+                  const titleKey =
+                    rec.id === 'weekly'
+                      ? 'recipeWeeklyTitle'
+                      : rec.id === 'seasonal'
+                        ? 'recipeSeasonalTitle'
+                        : rec.id === 'selfReview'
+                          ? 'recipeSelfReviewTitle'
+                          : 'recipeQuickTitle';
+                  const descKey =
+                    rec.id === 'weekly'
+                      ? 'recipeWeeklyDesc'
+                      : rec.id === 'seasonal'
+                        ? 'recipeSeasonalDesc'
+                        : rec.id === 'selfReview'
+                          ? 'recipeSelfReviewDesc'
+                          : 'recipeQuickDesc';
+                  return (
+                    <div
+                      key={rec.id}
+                      className="flex flex-col justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5"
+                    >
+                      <div className="space-y-0.5">
+                        <p className="text-xs font-semibold text-[var(--text-primary)]">{t(titleKey)}</p>
+                        <p className="text-[11px] leading-snug text-[var(--text-body)]">{t(descKey)}</p>
                       </div>
-                    ))
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{t('runsTitle')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {runs.length === 0 ? (
-                    <p className="text-xs text-[var(--text-muted)]">{t('runsEmpty')}</p>
-                  ) : (
-                    runs.map((run) => (
-                      <div
-                        key={run.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs"
+                      <Button
+                        type="button"
+                        variant="soft"
+                        size="sm"
+                        onClick={() => applyRecipe(rec)}
+                        className="h-7 w-fit text-[11px]"
                       >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge variant={run.status === 'RUNNING' ? 'mint' : 'apricot'}>
-                              {humanizeWorkflowRunStatus(run.status, locale)}
-                            </Badge>
-                            <span className="text-[11px] text-[var(--text-muted)]">
-                              {t('stepCount', { count: run.transitionCount })}
-                            </span>
-                            {run.cancelledWithPendingReconciliation && (
-                              <Badge variant="apricot">{t('pendingReconcileBadge')}</Badge>
-                            )}
-                          </div>
-                          {advancedMode && (
-                            <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                              {run.id}
-                            </p>
-                          )}
-                        </div>
+                        {t('useRecipeBtn')}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
 
-                        <div className="flex gap-1.5">
+          {/* Compact Horizontal Bar for Saved Workflows (frees full horizontal space for Canvas) */}
+          {!canvasExpanded && (
+            <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs font-semibold text-[var(--text-primary)] shrink-0">
+                  {t('definitionsTitle')}:
+                </span>
+                {definitions.length === 0 ? (
+                  <span className="text-xs text-[var(--text-muted)]">{t('definitionsEmpty')}</span>
+                ) : (
+                  <div className="flex flex-1 flex-wrap items-center gap-2">
+                    {definitions.map((def) => {
+                      const isSelected = editingDef?.id === def.id;
+                      return (
+                        <div
+                          key={def.id}
+                          onClick={() => loadDefinitionIntoBuilder(def)}
+                          className={`flex items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'border-[var(--brand-primary)] bg-[var(--bg-elevated)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-elevated)]/60'
+                          }`}
+                        >
+                          <span className="font-semibold text-[var(--text-primary)]">{def.name}</span>
+                          <span className="text-[11px] text-[var(--text-muted)]">
+                            {humanizeWorkflowTrigger(def.triggerType, locale)} · v{def.activeVersionNo}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void toggleActiveMutation.mutateAsync({
+                                defId: def.id,
+                                active: !def.active,
+                              });
+                            }}
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                              def.active
+                                ? 'bg-emerald-500/15 text-emerald-700'
+                                : 'bg-zinc-500/15 text-zinc-600'
+                            }`}
+                          >
+                            {def.active ? t('activeBadge') : t('inactiveBadge')}
+                          </button>
                           <Button
                             type="button"
-                            variant="soft"
                             size="sm"
-                            disabled={pauseMutation.isPending}
-                            onClick={async () => {
-                              try {
-                                const updated = await pauseMutation.mutateAsync(run.id);
-                                updateRunInList(updated);
-                              } catch {
-                                // Handled globally via QueryProvider MutationCache
-                              }
+                            variant="soft"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleStartRun(def.id);
                             }}
+                            disabled={startRunMutation.isPending || !def.active}
+                            className="h-6 px-2 text-[11px]"
                           >
-                            <Pause className="mr-1 h-3.5 w-3.5" />
+                            <Play className="mr-1 h-3 w-3" />
+                            {t('startRunBtn')}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Spacious 2-Pane Studio (Canvas 75-100% + Collapsible Inspector Drawer) */}
+          <div
+            className={`grid gap-4 ${
+              showInspector ? 'lg:grid-cols-[1fr_320px]' : 'grid-cols-1'
+            }`}
+          >
+            {/* Main Canvas Area */}
+            <div className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex gap-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setStudioMode('builder')}
+                      className={`flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                        studioMode === 'builder'
+                          ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                          : 'text-[var(--text-body)]'
+                      }`}
+                    >
+                      <GitBranch className="h-3.5 w-3.5" />
+                      {t('builderTab')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStudioMode('trace')}
+                      className={`flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                        studioMode === 'trace'
+                          ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                          : 'text-[var(--text-body)]'
+                      }`}
+                    >
+                      <Activity className="h-3.5 w-3.5" />
+                      {t('traceTab')}
+                    </button>
+                  </div>
+
+                  {/* Canvas View Controls */}
+                  <div className="flex items-center gap-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFlowDirection((d) => (d === 'horizontal' ? 'vertical' : 'horizontal'))
+                      }
+                      className="flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium text-[var(--text-body)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                      title="Đổi hướng sơ đồ Ngang / Dọc"
+                    >
+                      {flowDirection === 'horizontal' ? (
+                        <ArrowLeftRight className="h-3.5 w-3.5" />
+                      ) : (
+                        <ArrowDownUp className="h-3.5 w-3.5" />
+                      )}
+                      <span>{flowDirection === 'horizontal' ? 'Ngang' : 'Dọc'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCanvasExpanded((v) => !v)}
+                      className="flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium text-[var(--text-body)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                      title={canvasExpanded ? 'Thu gọn' : 'Mở rộng toàn màn hình'}
+                    >
+                      {canvasExpanded ? (
+                        <Minimize2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowInspector((v) => !v)}
+                      className="flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-xs font-medium text-[var(--text-body)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                      title={showInspector ? 'Ẩn bảng cấu hình' : 'Hiện bảng cấu hình'}
+                    >
+                      {showInspector ? (
+                        <PanelRightClose className="h-3.5 w-3.5" />
+                      ) : (
+                        <PanelRightOpen className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {studioMode === 'builder' && (
+                  <form onSubmit={(e) => void handleSaveWorkflow(e)} className="flex items-center gap-2">
+                    <Input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={t('create.namePlaceholder')}
+                      className="h-9 w-[240px] text-xs"
+                      required
+                    />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={createDefMutation.isPending || updateDefMutation.isPending}
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" />
+                      {editingDef ? t('updateFlowBtn') : t('create.submitBtn')}
+                    </Button>
+                  </form>
+                )}
+              </div>
+
+              {studioMode === 'builder' && insertTarget && (
+                <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--brand-accent)]/40 bg-[var(--bg-surface)] p-2.5 text-xs">
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {t('canvas.insertStepPrompt')}
+                  </span>
+                  {INSERTABLE_NODE_TYPES.map((nt) => (
+                    <Button
+                      key={nt}
+                      type="button"
+                      size="sm"
+                      variant="soft"
+                      onClick={() => handleInsertStep(nt)}
+                      className="h-7 text-[11px]"
+                    >
+                      {t(`nodeTypes.${nt}`)}
+                    </Button>
+                  ))}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setInsertTarget(null)}
+                    className="h-7 text-[11px]"
+                  >
+                    ✕
+                  </Button>
+                </div>
+              )}
+
+              {studioMode === 'builder' ? (
+                <WorkflowCanvas
+                  nodes={builderFlow.nodes}
+                  edges={builderFlow.edges}
+                  direction={flowDirection}
+                  expanded={canvasExpanded}
+                  onSelectNode={(nodeId) => {
+                    setSelectedNodeId(nodeId);
+                    setShowInspector(true);
+                  }}
+                  onInsertStep={(afterStepKey, beforeStepKey) =>
+                    setInsertTarget({ afterStepKey, beforeStepKey })
+                  }
+                />
+              ) : (
+                <div className="space-y-3">
+                  {/* Run selector strip */}
+                  <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+                    {runs.length === 0 ? (
+                      <p className="text-xs text-[var(--text-muted)]">{t('runsEmpty')}</p>
+                    ) : (
+                      runs.slice(0, 6).map((run) => (
+                        <button
+                          key={run.id}
+                          type="button"
+                          onClick={() => setSelectedRunId(run.id)}
+                          className={`flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 text-xs cursor-pointer ${
+                            selectedRunId === run.id
+                              ? 'border-[var(--brand-primary)] bg-[var(--bg-elevated)] font-semibold'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
+                          }`}
+                        >
+                          <Badge variant="outline">
+                            {humanizeWorkflowRunStatus(run.status, locale)}
+                          </Badge>
+                          <span className="text-[11px] text-[var(--text-muted)]">
+                            {t('stepCount', { count: run.transitionCount })}
+                          </span>
+                        </button>
+                      ))
+                    )}
+
+                    {runDetailQuery.data?.run && (
+                      <div className="ml-auto flex gap-1.5">
+                        {runDetailQuery.data.run.status === 'RUNNING' && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void pauseMutation.mutateAsync(runDetailQuery.data!.run.id)}
+                          >
+                            <Pause className="mr-1 h-3 w-3" />
                             {t('pauseBtn')}
                           </Button>
+                        )}
+                        {(runDetailQuery.data.run.status === 'PAUSED' ||
+                          runDetailQuery.data.run.status === 'PAUSE_REQUESTED') && (
                           <Button
                             type="button"
-                            variant="outline"
                             size="sm"
-                            disabled={resumeMutation.isPending}
-                            onClick={async () => {
-                              try {
-                                const updated = await resumeMutation.mutateAsync(run.id);
-                                updateRunInList(updated);
-                              } catch {
-                                // Handled globally via QueryProvider MutationCache
-                              }
-                            }}
+                            variant="outline"
+                            onClick={() => void resumeMutation.mutateAsync(runDetailQuery.data!.run.id)}
                           >
-                            <Play className="mr-1 h-3.5 w-3.5" />
+                            <Play className="mr-1 h-3 w-3" />
                             {t('resumeBtn')}
                           </Button>
+                        )}
+                        {!['COMPLETED', 'FAILED', 'CANCELLED'].includes(runDetailQuery.data.run.status) && (
                           <Button
                             type="button"
-                            variant="outline"
                             size="sm"
-                            disabled={cancelMutation.isPending}
-                            onClick={async () => {
-                              try {
-                                const updated = await cancelMutation.mutateAsync(run.id);
-                                updateRunInList(updated);
-                              } catch {
-                                // Handled globally via QueryProvider MutationCache
-                              }
-                            }}
+                            variant="outline"
+                            onClick={() => void cancelMutation.mutateAsync(runDetailQuery.data!.run.id)}
                           >
-                            <Square className="mr-1 h-3.5 w-3.5" />
+                            <Square className="mr-1 h-3 w-3" />
                             {t('cancelBtn')}
                           </Button>
-                        </div>
+                        )}
                       </div>
-                    ))
-                  )}
-                </CardContent>
-              </Card>
+                    )}
+                  </div>
+
+                  <WorkflowCanvas
+                    nodes={traceFlow.nodes}
+                    edges={traceFlow.edges}
+                    direction={flowDirection}
+                    expanded={canvasExpanded}
+                    readOnly
+                    onSelectNode={(nodeId) => {
+                      if (nodeId !== '__trigger__') {
+                        setSelectedTraceStepKey(nodeId);
+                        setShowInspector(true);
+                      }
+                    }}
+                  />
+                </div>
+              )}
             </div>
+
+            {/* Right Contextual Drawer */}
+            {showInspector && (
+              <div>
+                {studioMode === 'builder' ? (
+                  <NodeConfigDrawer
+                    selectedNodeId={selectedNodeId}
+                    triggerType={triggerType}
+                    scheduleFreq={scheduleFreq}
+                    scheduleDay={scheduleDay}
+                    scheduleHour={scheduleHour}
+                    cronOverride={cronOverride}
+                    graph={graph}
+                    jsonOverride={jsonOverride}
+                    advancedMode={advancedMode}
+                    campaigns={campaigns}
+                    connections={connections}
+                    onChangeTriggerType={setTriggerType}
+                    onChangeScheduleFreq={setScheduleFreq}
+                    onChangeScheduleDay={setScheduleDay}
+                    onChangeScheduleHour={setScheduleHour}
+                    onChangeCronOverride={setCronOverride}
+                    onChangeNodeConfig={handleChangeNodeConfig}
+                    onRemoveNode={handleRemoveNode}
+                    onChangeJsonOverride={setJsonOverride}
+                  />
+                ) : (
+                  <StepOutputDrawer
+                    selectedStepKey={selectedTraceStepKey}
+                    steps={runDetailQuery.data?.steps ?? []}
+                    runContextJson={runDetailQuery.data?.contextJson}
+                  />
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -530,7 +898,11 @@ export function WorkflowsWorkspace() {
   const { activeOrgId, activeWorkspaceId, activeBrandId } = useTenantContext();
 
   return (
-    <BrandSelectionGuard orgId={activeOrgId} workspaceId={activeWorkspaceId} brandId={activeBrandId}>
+    <BrandSelectionGuard
+      orgId={activeOrgId}
+      workspaceId={activeWorkspaceId}
+      brandId={activeBrandId}
+    >
       {(scope) => <WorkflowsContent scope={scope} />}
     </BrandSelectionGuard>
   );

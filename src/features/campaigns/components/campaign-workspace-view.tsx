@@ -14,6 +14,7 @@ import {
   Loader2,
   Pencil,
   Sparkles,
+  Workflow,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ErrorBoundaryView } from '@/components/shared/error-boundary-view';
@@ -48,6 +49,7 @@ import { campaignService } from '../services/campaign.service';
 import type { CreativeFormatType, CreativeItem } from '../types/campaign.types';
 import { ResearchTabView } from '../research/components/research-tab-view';
 import { useResearchSnapshots } from '../research/hooks/use-campaign-research';
+import { ContentPlanPanel } from './content-plan-panel';
 import { CostPill } from './cost-pill';
 
 const CHANNELS = ['FACEBOOK', 'TIKTOK', 'SHOPEE', 'ZALO_OA', 'INSTAGRAM'] as const;
@@ -107,7 +109,9 @@ function CampaignWorkspaceInner({
   const studio = useStudioMutations(scope, campaignId);
   const upsertItems = useStudioItemsStore((s) => s.upsertItems);
 
-  const [activeTab, setActiveTab] = React.useState<'briefs' | 'research' | 'strategy' | 'cost'>('briefs');
+  const [activeTab, setActiveTab] = React.useState<
+    'briefs' | 'research' | 'strategy' | 'content-plan' | 'cost'
+  >('briefs');
   const [activeCreativeContext, setActiveCreativeContext] = React.useState<{
     id: string;
     version: number;
@@ -406,12 +410,22 @@ function CampaignWorkspaceInner({
           </div>
         </div>
 
-        <Link href={`/campaigns/${campaign.id}/studio`}>
-          <Button type="button" variant="primary" size="sm">
-            <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-            {t('openStudioBtn')}
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/workflows?campaignId=${campaign.id}&campaignName=${encodeURIComponent(campaign.name)}`}
+          >
+            <Button type="button" variant="outline" size="sm">
+              <Workflow className="mr-1.5 h-3.5 w-3.5" />
+              {isEn ? 'Automate Weekly' : 'Đặt lịch AI định kỳ'}
+            </Button>
+          </Link>
+          <Link href={`/campaigns/${campaign.id}/studio`}>
+            <Button type="button" variant="primary" size="sm">
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+              {t('openStudioBtn')}
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Guided 3-Step Campaign Banner */}
@@ -456,20 +470,41 @@ function CampaignWorkspaceInner({
           {isEn ? '2. Pick AI Ideas' : '2. Chọn ý tưởng AI'}
         </button>
         <span className="text-[var(--text-muted)]">→</span>
+        <button
+          type="button"
+          onClick={() => setActiveTab('content-plan')}
+          className={`flex cursor-pointer items-center gap-1.5 font-semibold ${
+            activeTab === 'content-plan' ? 'text-[var(--brand-primary)]' : 'text-[var(--text-body)]'
+          }`}
+        >
+          <span
+            className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${
+              activeTab === 'content-plan'
+                ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-foreground)]'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)]'
+            }`}
+          >
+            3
+          </span>
+          {isEn ? '3. Content Plan' : '3. Kế hoạch nội dung'}
+        </button>
+        <span className="text-[var(--text-muted)]">→</span>
         <Link
           href={`/campaigns/${campaign.id}/studio`}
           className="flex items-center gap-1.5 font-semibold text-[var(--brand-accent-ink)] hover:underline"
         >
           <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] text-[var(--text-muted)]">
-            3
+            4
           </span>
-          {isEn ? '3. Write Posts & Images in Studio' : '3. Viết bài & Tạo ảnh trong Studio'}
+          {isEn ? '4. Auto-Produce & Review' : '4. Sản xuất & Duyệt'}
         </Link>
       </div>
 
       <Tabs
         value={activeTab}
-        onValueChange={(val) => setActiveTab(val as 'briefs' | 'research' | 'strategy' | 'cost')}
+        onValueChange={(val) =>
+          setActiveTab(val as 'briefs' | 'research' | 'strategy' | 'content-plan' | 'cost')
+        }
       >
         <TabsList>
           <TabsTrigger value="briefs">
@@ -481,6 +516,9 @@ function CampaignWorkspaceInner({
           </TabsTrigger>
           <TabsTrigger value="strategy">
             {t('tabs.strategy')} ({latestBatchConcepts.length})
+          </TabsTrigger>
+          <TabsTrigger value="content-plan">
+            {isEn ? 'Content Plan' : 'Kế hoạch nội dung'}
           </TabsTrigger>
           <TabsTrigger value="cost">{t('tabs.cost')}</TabsTrigger>
         </TabsList>
@@ -1164,6 +1202,16 @@ function CampaignWorkspaceInner({
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+        {/* Content Plan Tab */}
+        <TabsContent value="content-plan">
+          <ContentPlanPanel
+            scope={scope}
+            campaignId={campaign.id}
+            concepts={latestBatchConcepts}
+            hasStrategy={strategies.length > 0}
+            onGoToConcepts={() => setActiveTab('strategy')}
+          />
         </TabsContent>
       </Tabs>
 
