@@ -918,4 +918,12 @@ export const API_ENDPOINTS = {
     GOVERNANCE_APPROVE_VERSION: (versionId: string) =>
       `/admin/governance-rules/versions/${versionId}/approve`,
   },
+  MCP: {
+    CONNECTIONS: '/mcp/connections',
+    CONNECTION_BY_ID: (connectionId: string) => `/mcp/connections/${connectionId}`,
+    REVOKE_CONNECTION: (connectionId: string) => `/mcp/connections/${connectionId}/revoke`,
+    ACTION_BY_ID: (actionId: string) => `/mcp/actions/${actionId}`,
+    CONFIRM_ACTION: (actionId: string) => `/mcp/actions/${actionId}/confirm`,
+    REJECT_ACTION: (actionId: string) => `/mcp/actions/${actionId}/reject`,
+  },
 } as const;
