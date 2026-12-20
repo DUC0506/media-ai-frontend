@@ -400,6 +400,8 @@ export const API_ENDPOINTS = {
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/insights`,
     SELECTION: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
       `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/selection`,
+    MARKET_INTEL_BASE: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>
+      `/organizations/${orgId}/workspaces/${workspaceId}/brands/${brandId}/campaigns/${campaignId}/research/market-intel`,
   },
   CREATIVE_CONTEXT: {
     PREVIEW: (orgId: string, workspaceId: string, brandId: string, campaignId: string) =>

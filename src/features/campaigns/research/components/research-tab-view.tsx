@@ -45,6 +45,7 @@ import type {
   ResearchSourceCategory,
 } from '../types/research.types';
 import { CreativeContextPreviewDialog } from './creative-context-preview-dialog';
+import { MarketIntelligencePanel } from './market-intelligence-panel';
 
 const CATEGORY_TABS: Array<{ key: 'ALL' | ResearchSourceCategory; en: string; vi: string }> = [
   { key: 'ALL', en: 'All Sources', vi: 'Tất cả nguồn' },
@@ -303,6 +304,22 @@ export function ResearchTabView({
                   onClick={() => setMode('EXPLORE')}
                 >
                   {isEn ? 'Explore Research' : 'Khám phá chi tiết'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={mode === 'STANDARD' ? 'primary' : 'soft'}
+                  onClick={() => setMode('STANDARD')}
+                >
+                  {isEn ? 'Standard' : 'Tiêu chuẩn'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={mode === 'DEEP' ? 'primary' : 'soft'}
+                  onClick={() => setMode('DEEP')}
+                >
+                  {isEn ? 'Deep Research' : 'Nghiên cứu sâu'}
                 </Button>
               </div>
             </div>
@@ -699,6 +716,14 @@ export function ResearchTabView({
               })}
             </div>
           )}
+
+          <MarketIntelligencePanel
+            scope={scope}
+            campaignId={campaignId}
+            mode={mode}
+            locale={locale}
+            onEvidenceUpdated={() => void evidenceQuery.refetch()}
+          />
         </div>
       </div>
 

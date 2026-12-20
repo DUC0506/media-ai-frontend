@@ -367,4 +367,137 @@ describe('ResearchTabView', () => {
       expect(screen.getByText(/Source URL must use HTTPS/i)).toBeInTheDocument();
     });
   });
+
+  it('plans Chinese queries, discovers Douyin/RedNote candidates, and opens cost-gated deep research dialog', async () => {
+    const user = userEvent.setup();
+    const miBase = `${base}/research/market-intel`;
+    let candidatesState: Array<Record<string, unknown>> = [];
+
+    server.use(
+      http.get(`${base}/research`, () =>
+        wrap({
+          session: null,
+          activePlan: null,
+          availableSources: [],
+          evidenceCount: 0,
+          insightCount: 0,
+          selections: [],
+        })
+      ),
+      http.get(`${base}/research/evidence`, () => wrap({ content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 })),
+      http.get(`${base}/research/insights`, () => wrap({ content: [], page: 0, size: 50, totalElements: 0, totalPages: 0 })),
+      http.get(`${base}/creative-context`, () => wrap([])),
+      http.get(`${miBase}/budget`, () =>
+        wrap({
+          periodKey: '2026-12',
+          currency: 'USD',
+          globalCapMicroUsd: 10000000,
+          globalReservedMicroUsd: 0,
+          globalSpentMicroUsd: 10000,
+          globalAvailableMicroUsd: 9990000,
+          globalAlertThresholdReached: false,
+          orgCapMicroUsd: 10000000,
+          orgAvailableMicroUsd: 9990000,
+        })
+      ),
+      http.get(`${miBase}/candidates`, () => wrap(candidatesState)),
+      http.get(`${miBase}/playbooks`, () => wrap([])),
+      http.post(`${miBase}/query-plan`, () =>
+        wrap([
+          {
+            id: 'q-1',
+            platform: 'DOUYIN',
+            originalVietnameseObjective: 'Skincare da dầu',
+            chineseQuery: '油皮 护肤 营销 测评',
+            vietnameseExplanation: 'Tìm video xu hướng trên Douyin',
+            aiGenerated: false,
+            userApproved: false,
+            status: 'PLANNED',
+          },
+        ])
+      ),
+      http.put(`${miBase}/query-plan/approve`, () => wrap([])),
+      http.post(`${miBase}/discover`, () => {
+        candidatesState = [
+          {
+            id: 'cand-1',
+            platform: 'DOUYIN',
+            providerCode: 'FAKE_PROVIDER',
+            externalContentId: 'dy_1',
+            canonicalUrl: 'https://www.douyin.com/video/1',
+            title: '油皮护肤3步法',
+            contentExcerpt: '3s oil-control hook',
+            authorHandle: '@lab',
+            metrics: { likeCount: 1200 },
+            relevanceScore: 0.85,
+            relevanceExplanation: 'Khớp từ khóa',
+            status: 'DISCOVERED',
+            evidenceId: null,
+          },
+        ];
+        return wrap({
+          researchSessionId: 'sess-1',
+          newCandidates: candidatesState,
+          platformStatuses: { DOUYIN: { status: 'SUCCEEDED' } },
+          totalDiscovered: 1,
+          newlySaved: 1,
+        });
+      }),
+      http.put(`${miBase}/candidates/cand-1/status`, () => {
+        candidatesState = [{ ...candidatesState[0], status: 'SELECTED' }];
+        return wrap(candidatesState[0]);
+      }),
+      http.post(`${miBase}/deep-research/estimate`, () =>
+        wrap({
+          researchSessionId: 'sess-1',
+          providerCode: 'FAKE_PROVIDER',
+          estimateVersion: 1,
+          selectionHash: 'hash-1',
+          candidateIds: ['cand-1'],
+          plannedEndpoints: ['douyin.detail'],
+          cachedItemCount: 0,
+          billableCallCount: 1,
+          estimatedProviderMicroUsd: 1000,
+          estimatedAiMicroUsd: 0,
+          globalAvailableMicroUsd: 9990000,
+          orgAvailableMicroUsd: 9990000,
+          withinBudget: true,
+        })
+      )
+    );
+
+    renderWithProviders(
+      <ResearchTabView
+        scope={scope}
+        campaignId={campaignId}
+        currentBrief={undefined}
+        locale="en"
+        onContextReadyForStrategy={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Market Intelligence \(Douyin & RedNote\)/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /1\. Plan Chinese Queries/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/2\. Approve & Discover Candidates/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /2\. Approve & Discover Candidates/i }));
+    await waitFor(() => {
+      expect(screen.getByText('油皮护肤3步法')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Select$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /3\. Estimate Deep Research \(1\)/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /3\. Estimate Deep Research \(1\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Confirm Deep Research Cost/i)).toBeInTheDocument();
+    });
+  });
 });

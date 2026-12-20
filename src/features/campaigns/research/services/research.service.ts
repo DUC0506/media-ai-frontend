@@ -8,7 +8,21 @@ import type {
   CampaignResearchSelection,
   CampaignResearchSession,
   CreativeContextPreview,
+  DeepResearchEstimate,
+  GroundedInsightView,
+  HandoffContentFormat,
+  InsightLifecycleStatus,
+  MarketPlatform,
+  MarketResearchCandidate,
+  MarketResearchQuery,
+  MarketingPlaybook,
+  PlaybookProvenanceTier,
+  ProviderBudgetSummary,
   ReliabilityStatus,
+  ResearchAdaptation,
+  ResearchCandidateStatus,
+  ResearchContentAngle,
+  ResearchContentHandoff,
   ResearchEvidence,
   ResearchEvidenceType,
   ResearchInsight,
@@ -233,6 +247,279 @@ export const campaignResearchService = {
         campaignId
       )
     );
+    return res.data;
+  },
+
+  async planMarketQueries(
+    scope: BrandScope,
+    campaignId: string,
+    payload: {
+      vietnameseObjective: string;
+      productCategory?: string;
+      sourceMarket?: string;
+      targetMarket?: string;
+      platforms?: MarketPlatform[];
+      mode?: ResearchMode;
+    }
+  ): Promise<MarketResearchQuery[]> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<MarketResearchQuery[]>(`${base}/query-plan`, payload);
+    return res.data;
+  },
+
+  async approveMarketQueries(
+    scope: BrandScope,
+    campaignId: string,
+    queries: Array<{ queryId: string; editedChineseQuery?: string }>
+  ): Promise<MarketResearchQuery[]> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.put<MarketResearchQuery[]>(`${base}/query-plan/approve`, { queries });
+    return res.data;
+  },
+
+  async discoverMarketCandidates(
+    scope: BrandScope,
+    campaignId: string,
+    providerCode?: string
+  ): Promise<{
+    researchSessionId: string;
+    newCandidates: MarketResearchCandidate[];
+    platformStatuses: Record<string, unknown>;
+    totalDiscovered: number;
+    newlySaved: number;
+  }> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<{
+      researchSessionId: string;
+      newCandidates: MarketResearchCandidate[];
+      platformStatuses: Record<string, unknown>;
+      totalDiscovered: number;
+      newlySaved: number;
+    }>(`${base}/discover`, providerCode ? { providerCode } : {}, withIdempotencyKey());
+    return res.data;
+  },
+
+  async listMarketCandidates(
+    scope: BrandScope,
+    campaignId: string
+  ): Promise<MarketResearchCandidate[]> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.get<MarketResearchCandidate[]>(`${base}/candidates`);
+    return res.data;
+  },
+
+  async updateCandidateStatus(
+    scope: BrandScope,
+    campaignId: string,
+    candidateId: string,
+    status: ResearchCandidateStatus
+  ): Promise<MarketResearchCandidate> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.put<MarketResearchCandidate>(`${base}/candidates/${candidateId}/status`, {
+      status,
+    });
+    return res.data;
+  },
+
+  async getMarketBudget(scope: BrandScope, campaignId: string): Promise<ProviderBudgetSummary> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.get<ProviderBudgetSummary>(`${base}/budget`);
+    return res.data;
+  },
+
+  async estimateDeepResearch(
+    scope: BrandScope,
+    campaignId: string,
+    payload: {
+      candidateIds?: string[];
+      mode?: ResearchMode;
+      includeComments?: boolean;
+      forceRefresh?: boolean;
+      providerCode?: string;
+    }
+  ): Promise<DeepResearchEstimate> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<DeepResearchEstimate>(`${base}/deep-research/estimate`, payload);
+    return res.data;
+  },
+
+  async confirmDeepResearch(
+    scope: BrandScope,
+    campaignId: string,
+    payload: {
+      candidateIds?: string[];
+      mode?: ResearchMode;
+      includeComments?: boolean;
+      forceRefresh?: boolean;
+      providerCode?: string;
+      expectedSelectionHash: string;
+      expectedEstimateVersion: number;
+    }
+  ): Promise<unknown> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post(`${base}/deep-research/confirm`, payload, withIdempotencyKey());
+    return res.data;
+  },
+
+  async synthesizeGroundedInsights(
+    scope: BrandScope,
+    campaignId: string
+  ): Promise<GroundedInsightView[]> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<GroundedInsightView[]>(`${base}/insights/synthesize-grounded`, {});
+    return res.data;
+  },
+
+  async adaptInsight(
+    scope: BrandScope,
+    campaignId: string,
+    insightId: string
+  ): Promise<ResearchAdaptation> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<ResearchAdaptation>(`${base}/insights/${insightId}/adapt`, {
+      sourceMarket: 'CN',
+      targetMarket: 'VN',
+    });
+    return res.data;
+  },
+
+  async generateAngles(
+    scope: BrandScope,
+    campaignId: string,
+    insightId: string
+  ): Promise<ResearchContentAngle[]> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<ResearchContentAngle[]>(`${base}/insights/${insightId}/angles`, {});
+    return res.data;
+  },
+
+  async createDraftHandoff(
+    scope: BrandScope,
+    campaignId: string,
+    angleId: string,
+    contentFormat: HandoffContentFormat
+  ): Promise<ResearchContentHandoff> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<ResearchContentHandoff>(`${base}/angles/${angleId}/handoff`, {
+      contentFormat,
+      includeVideoIdeaReference: true,
+    });
+    return res.data;
+  },
+
+  async listPlaybooks(scope: BrandScope, campaignId: string): Promise<MarketingPlaybook[]> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.get<MarketingPlaybook[]>(`${base}/playbooks`);
+    return res.data;
+  },
+
+  async validateAdaptation(
+    scope: BrandScope,
+    campaignId: string,
+    adaptationId: string,
+    outcome: InsightLifecycleStatus,
+    experimentId: string
+  ): Promise<ResearchAdaptation> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<ResearchAdaptation>(`${base}/adaptations/${adaptationId}/validate`, {
+      outcome,
+      experimentId,
+      experimentProofConfirmed: outcome === 'VALIDATED',
+      measurementPeriodDays: 14,
+      reasoning: 'Target-market experiment feedback recorded from Campaign Research',
+    });
+    return res.data;
+  },
+
+  async promotePlaybook(
+    scope: BrandScope,
+    campaignId: string,
+    payload: {
+      category: string;
+      title: string;
+      patternSummary: string;
+      provenanceTier: PlaybookProvenanceTier;
+      sourceInsightId?: string;
+      sourceAdaptationId?: string;
+    }
+  ): Promise<MarketingPlaybook> {
+    const base = API_ENDPOINTS.CAMPAIGN_RESEARCH.MARKET_INTEL_BASE(
+      scope.orgId,
+      scope.workspaceId,
+      scope.brandId,
+      campaignId
+    );
+    const res = await apiClient.post<MarketingPlaybook>(`${base}/playbooks`, payload);
     return res.data;
   },
 };

@@ -1,4 +1,127 @@
-export type ResearchMode = 'QUICK' | 'EXPLORE';
+export type ResearchMode = 'QUICK' | 'EXPLORE' | 'STANDARD' | 'DEEP';
+
+export type MarketPlatform = 'DOUYIN' | 'REDNOTE';
+
+export type ResearchCandidateStatus = 'DISCOVERED' | 'SELECTED' | 'REJECTED' | 'SAVED' | 'COLLECTED';
+
+export type InsightLifecycleStatus = 'DISCOVERED' | 'ADAPTED' | 'VALIDATED' | 'REJECTED' | 'INCONCLUSIVE';
+
+export type HandoffContentFormat = 'TEXT_POST' | 'SINGLE_IMAGE' | 'CAROUSEL';
+
+export type PlaybookProvenanceTier = 'SOURCE_INSPIRATION' | 'UNVALIDATED_HYPOTHESIS' | 'VALIDATED_LEARNING';
+
+export interface MarketResearchQuery {
+  id: string;
+  platform: MarketPlatform;
+  originalVietnameseObjective: string;
+  chineseQuery: string;
+  vietnameseExplanation: string | null;
+  aiGenerated: boolean;
+  userApproved: boolean;
+  status: string;
+}
+
+export interface MarketResearchCandidate {
+  id: string;
+  platform: MarketPlatform;
+  providerCode: string;
+  externalContentId: string;
+  canonicalUrl: string | null;
+  title: string | null;
+  contentExcerpt: string | null;
+  authorHandle: string | null;
+  metrics: Record<string, unknown>;
+  relevanceScore: number;
+  relevanceExplanation: string | null;
+  status: ResearchCandidateStatus;
+  evidenceId: string | null;
+}
+
+export interface ProviderBudgetSummary {
+  periodKey: string;
+  currency: string;
+  globalCapMicroUsd: number;
+  globalReservedMicroUsd: number;
+  globalSpentMicroUsd: number;
+  globalAvailableMicroUsd: number;
+  globalAlertThresholdReached: boolean;
+  orgCapMicroUsd: number;
+  orgAvailableMicroUsd: number;
+}
+
+export interface DeepResearchEstimate {
+  researchSessionId: string;
+  providerCode: string;
+  estimateVersion: number;
+  selectionHash: string;
+  candidateIds: string[];
+  plannedEndpoints: string[];
+  cachedItemCount: number;
+  billableCallCount: number;
+  estimatedProviderMicroUsd: number;
+  estimatedAiMicroUsd: number;
+  globalAvailableMicroUsd: number;
+  orgAvailableMicroUsd: number;
+  withinBudget: boolean;
+}
+
+export interface GroundedInsightView {
+  insight: ResearchInsight;
+  lifecycleStatus: InsightLifecycleStatus;
+  observedFact: string;
+  aiInterpretation: string;
+  marketingHypothesis: string;
+  limitations: string;
+  confidenceRubric: Record<string, unknown>;
+}
+
+export interface ResearchAdaptation {
+  id: string;
+  insightId: string;
+  sourceMarket: string;
+  targetMarket: string;
+  targetAudience: string | null;
+  culturalDifferences: string | null;
+  adaptedProposition: string;
+  proposedChannel: string | null;
+  proposedCreativeMechanism: string | null;
+  validationStatus: InsightLifecycleStatus;
+  linkedExperimentId: string | null;
+  userEdited: boolean;
+}
+
+export interface ResearchContentAngle {
+  id: string;
+  insightId: string;
+  title: string;
+  angleType: string;
+  coreMessage: string;
+  hook: string | null;
+  status: string;
+}
+
+export interface ResearchContentHandoff {
+  id: string;
+  angleId: string;
+  conceptTitle: string;
+  contentFormat: HandoffContentFormat;
+  headline: string | null;
+  caption: string | null;
+  status: 'DRAFT';
+  videoIdeaReference: Record<string, unknown> | null;
+}
+
+export interface MarketingPlaybook {
+  id: string;
+  sourceMarket: string;
+  targetMarket: string;
+  platform: string | null;
+  category: string;
+  title: string;
+  patternSummary: string;
+  provenanceTier: PlaybookProvenanceTier;
+  sourceExperimentId: string | null;
+}
 
 export type CampaignResearchSessionStatus =
   | 'DRAFT'
